@@ -9,3 +9,6 @@ export * from "./fx";
 export * from "./scope";
 export * from "./performance";
 export * from "./risk";
+export * from "./calendar";
+export * from "./periods";
+export * from "./snapshot";

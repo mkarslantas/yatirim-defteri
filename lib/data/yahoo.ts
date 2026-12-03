@@ -1,0 +1,57 @@
+import YahooFinance from "yahoo-finance2";
+import type { Bar, PriceProvider, Quote } from "./provider";
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Yahoo'nun günlük bar zaman damgasını borsa saat dilimindeki güne çevirir. */
+export function barDate(d: Date, timeZone: string): string {
+  return d.toLocaleDateString("sv-SE", { timeZone });
+}
+
+/**
+ * Yahoo Finance sağlayıcısı (`yahoo-finance2`). Resmi değildir, kırılabilir:
+ * geçmiş veri price_bars'ta saklanır, ağ yalnız artımlı güncelleme için gerekir.
+ * Not: Yahoo'nun günlük `close` değeri bölünmeye göre düzeltilmiştir, temettüye göre değil;
+ * `adjclose` ikisine göre de düzeltilmiştir.
+ */
+export class YahooProvider implements PriceProvider {
+  readonly name = "yahoo";
+  private yf = new YahooFinance({ suppressNotices: ["yahooSurvey"] });
+  constructor(private readonly delayMs = 250) {}
+
+  async quotes(tickers: string[]): Promise<Quote[]> {
+    if (!tickers.length) return [];
+    const res = await this.yf.quote(tickers, { return: "array" });
+    return res.map((q) => ({
+      ticker: q.symbol,
+      last: q.regularMarketPrice ?? NaN,
+      prevClose: q.regularMarketPreviousClose ?? null,
+      changePct: q.regularMarketChangePercent ?? null,
+      marketState: q.marketState ?? null,
+      time: q.regularMarketTime ? new Date(q.regularMarketTime).toISOString() : null,
+      currency: q.currency ?? null,
+      name: q.longName ?? q.shortName ?? null,
+    }));
+  }
+
+  async history(ticker: string, from: string, to?: string): Promise<Bar[]> {
+    // Sıralı çağrı + bekleme (§2 rate limit)
+    await sleep(this.delayMs);
+    const res = await this.yf.chart(ticker, to ? { period1: from, period2: to, interval: "1d" } : { period1: from, interval: "1d" });
+    const tz = res.meta.exchangeTimezoneName ?? "America/New_York";
+    const bars: Bar[] = [];
+    for (const q of res.quotes) {
+      if (q.close == null) continue;
+      bars.push({
+        date: barDate(q.date, tz),
+        open: q.open,
+        high: q.high,
+        low: q.low,
+        close: q.close,
+        adjClose: q.adjclose ?? null,
+        volume: q.volume,
+      });
+    }
+    return bars;
+  }
+}

@@ -1,0 +1,98 @@
+import { eq, max, sql } from "drizzle-orm";
+import { addDays } from "../engine/calendar";
+import type { DB } from "../db/client";
+import { priceBars, transactions } from "../db/schema";
+import { SYMBOLS, type Bar, type PriceProvider } from "./provider";
+
+/** Değerleme için borsa fiyatı gereken semboller: altın birimleri ve TEFAS fonları hariç. */
+export function isExchangeTicker(t: string): boolean {
+  return !t.startsWith("XAU_") && !t.startsWith("TEFAS:");
+}
+
+export const BENCHMARK_TICKERS = [SYMBOLS.spx, SYMBOLS.ndx, SYMBOLS.ixic, SYMBOLS.gold, SYMBOLS.usdtry] as const;
+
+export interface SyncReport {
+  updated: Record<string, number>;
+  failed: Record<string, string>;
+}
+
+function upsertBars(db: DB, ticker: string, bars: Bar[]) {
+  for (const b of bars) {
+    const row = {
+      ticker,
+      date: b.date,
+      open: b.open?.toString() ?? null,
+      high: b.high?.toString() ?? null,
+      low: b.low?.toString() ?? null,
+      close: b.close.toString(),
+      adjClose: b.adjClose?.toString() ?? null,
+      volume: b.volume?.toString() ?? null,
+    };
+    db.insert(priceBars).values(row).onConflictDoUpdate({ target: [priceBars.ticker, priceBars.date], set: row }).run();
+  }
+}
+
+/**
+ * Geçmiş fiyatları doldurur / günceller. Her sembol için son kayıtlı günden itibaren
+ * (son 5 gün yeniden çekilir: Yahoo geç düzeltmelerini yakalar) ister.
+ * Bir sembolün hatası diğerlerini durdurmaz.
+ */
+export async function syncPrices(db: DB, provider: PriceProvider, opts: { from: string; to?: string; extra?: string[] }): Promise<SyncReport> {
+  const fromTx = db
+    .selectDistinct({ t: transactions.ticker })
+    .from(transactions)
+    .all()
+    .map((r) => r.t)
+    .filter(isExchangeTicker);
+  const tickers = [...new Set([...fromTx, ...BENCHMARK_TICKERS, ...(opts.extra ?? [])])].sort();
+  const report: SyncReport = { updated: {}, failed: {} };
+
+  for (const t of tickers) {
+    const last = db.select({ d: max(priceBars.date) }).from(priceBars).where(eq(priceBars.ticker, t)).get()?.d;
+    const from = last && last > opts.from ? addDays(last, -5) : opts.from;
+    try {
+      const bars = await provider.history(t, from, opts.to);
+      db.transaction((tx) => upsertBars(tx as unknown as DB, t, bars));
+      report.updated[t] = bars.length;
+    } catch (e) {
+      report.failed[t] = e instanceof Error ? e.message : String(e);
+    }
+  }
+
+  deriveSeries(db);
+  return report;
+}
+
+/** price_bars'tan fx_rates ve benchmarks tablolarını türetir. */
+export function deriveSeries(db: DB) {
+  db.transaction((tx) => {
+    tx.run(sql`
+      INSERT INTO fx_rates (pair, date, rate)
+      SELECT 'USDTRY', date, close FROM price_bars WHERE ticker = ${SYMBOLS.usdtry}
+      ON CONFLICT (pair, date) DO UPDATE SET rate = excluded.rate`);
+    tx.run(sql`
+      INSERT INTO benchmarks (date, spx_close, ndx_close, ixic_close, xau_usd, usdtry)
+      SELECT d.date,
+        (SELECT close FROM price_bars WHERE ticker = ${SYMBOLS.spx} AND date = d.date),
+        (SELECT close FROM price_bars WHERE ticker = ${SYMBOLS.ndx} AND date = d.date),
+        (SELECT close FROM price_bars WHERE ticker = ${SYMBOLS.ixic} AND date = d.date),
+        (SELECT close FROM price_bars WHERE ticker = ${SYMBOLS.gold} AND date = d.date),
+        (SELECT close FROM price_bars WHERE ticker = ${SYMBOLS.usdtry} AND date = d.date)
+      FROM (SELECT DISTINCT date FROM price_bars WHERE ticker IN (${SYMBOLS.spx}, ${SYMBOLS.ndx}, ${SYMBOLS.ixic})) d
+      WHERE true -- SQLite: SELECT'li upsert'te ON CONFLICT ayrıştırması için gerekli
+      ON CONFLICT (date) DO UPDATE SET
+        spx_close = excluded.spx_close, ndx_close = excluded.ndx_close, ixic_close = excluded.ixic_close,
+        xau_usd = excluded.xau_usd, usdtry = excluded.usdtry`);
+  });
+}
+
+/** Sembollerin sağlayıcıda karşılığı var mı (§13 sembol kontrolü). */
+export async function checkTickers(provider: PriceProvider, tickers: string[]): Promise<{ ok: string[]; missing: string[] }> {
+  const qs = await provider.quotes(tickers);
+  const found = new Set(qs.filter((q) => Number.isFinite(q.last)).map((q) => q.ticker));
+  return { ok: tickers.filter((t) => found.has(t)), missing: tickers.filter((t) => !found.has(t)) };
+}
+
+export const lastBarDate = (db: DB, ticker: string) =>
+  db.select({ d: max(priceBars.date) }).from(priceBars).where(eq(priceBars.ticker, ticker)).get()?.d ?? null;
+

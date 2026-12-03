@@ -1,0 +1,191 @@
+import { asc } from "drizzle-orm";
+import type { DB } from "./db/client";
+import { loadLedger } from "./db/ledger";
+import { accounts, benchmarks, instruments, owners, themes } from "./db/schema";
+import { SYMBOLS } from "./data/provider";
+import {
+  D,
+  Decimal,
+  ZERO,
+  benchmarkChange,
+  cashBalance,
+  periodFromSeries,
+  replayLedger,
+  sameAsAll,
+  sum,
+
+  weightOf,
+  PERIOD_LABELS,
+  type Currency,
+  type PeriodKey,
+  type PeriodOutcome,
+  type Scope,
+} from "./engine";
+import { liveQuotes } from "./quotes";
+import { scopeSeries } from "./snapshots";
+
+export interface PositionRow {
+  ticker: string;
+  accountIds: string[];
+  pockets: string[];
+  qty: Decimal;
+  avgCost: Decimal;
+  cost: Decimal;
+  price: Decimal | null;
+  value: Decimal;
+  today: Decimal;
+  todayPct: Decimal | null;
+  unrealized: Decimal;
+  unrealizedPct: Decimal;
+  weight: Decimal;
+  theme: string | null;
+}
+
+export interface PeriodCard extends PeriodOutcome {
+  label: string;
+  bench: { spx: Decimal | null; ndx: Decimal | null; ixic: Decimal | null };
+}
+
+export interface Portfolio {
+  scope: Scope;
+  currency: Currency;
+  usdTry: Decimal | null;
+  delayed: boolean;
+  asOf: string | null;
+  /** Hisse tarafı (USD) */
+  equityUsd: Decimal;
+  cashUsd: Decimal;
+  totalUsd: Decimal;
+  todayUsd: Decimal;
+  todayPct: Decimal | null;
+  unrealizedUsd: Decimal;
+  realizedUsd: Decimal;
+  positions: PositionRow[];
+  periods: PeriodCard[];
+  mergedYtd: boolean;
+  series: { date: string; value: number }[];
+  byTheme: { label: string; color: string; value: number }[];
+  hasStockAccounts: boolean;
+}
+
+/**
+ * Hisse Portföyü ekranının verisi (§9.1). Hisse tarafı USD'de kalır (§4.14);
+ * toplamlar ve dönem kartları gösterim biriminde.
+ */
+export async function getPortfolio(db: DB, scope: Scope, currency: Currency): Promise<Portfolio> {
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "America/New_York" });
+  const { txs, cash, shares } = loadLedger(db);
+  const brokers = db.select().from(accounts).all().filter((a) => a.kind === "BROKER_US");
+  const inScope = brokers.filter((a) => !weightOf(scope, a.id, today, shares).isZero());
+  const w = (accountId: string) => weightOf(scope, accountId, today, shares);
+
+  const ledger = replayLedger(txs.filter((t) => inScope.some((a) => a.id === t.accountId)));
+  const tickers = [...new Set([...ledger.positions.values()].map((p) => p.ticker))];
+  const live = await liveQuotes(db, tickers);
+  const usdTry = live.quotes.get(SYMBOLS.usdtry)?.last;
+
+  const meta = new Map(db.select().from(instruments).all().map((i) => [i.ticker, i]));
+  const themeRows = new Map(db.select().from(themes).all().map((t) => [t.id, t]));
+
+  // Aynı sembol farklı hesap/ceplerde ise birleştirilir (pay oranıyla).
+  const agg = new Map<string, { qty: Decimal; cost: Decimal; accountIds: Set<string>; pockets: Set<string> }>();
+  for (const p of ledger.positions.values()) {
+    const k = w(p.accountId);
+    const a = agg.get(p.ticker) ?? { qty: ZERO, cost: ZERO, accountIds: new Set(), pockets: new Set() };
+    a.qty = a.qty.plus(p.qty.times(k));
+    a.cost = a.cost.plus(p.cost.times(k));
+    a.accountIds.add(p.accountId);
+    a.pockets.add(p.pocketId);
+    agg.set(p.ticker, a);
+  }
+
+  const cashUsd = sum(inScope.map((a) => cashBalance(a.id, txs, cash).times(w(a.id))));
+  let positions: PositionRow[] = [...agg.entries()].map(([ticker, a]) => {
+    const q = live.quotes.get(ticker);
+    const price = q ? D(q.last) : null;
+    const value = price ? a.qty.times(price) : ZERO;
+    const today = q?.prevClose != null && price ? price.minus(q.prevClose).times(a.qty) : ZERO;
+    const unrealized = price ? value.minus(a.cost) : ZERO;
+    return {
+      ticker,
+      accountIds: [...a.accountIds],
+      pockets: [...a.pockets].sort(),
+      qty: a.qty,
+      avgCost: a.cost.div(a.qty),
+      cost: a.cost,
+      price,
+      value,
+      today,
+      todayPct: q?.prevClose ? price!.div(q.prevClose).minus(1) : null,
+      unrealized,
+      unrealizedPct: a.cost.isZero() ? ZERO : unrealized.div(a.cost),
+      weight: ZERO,
+      theme: meta.get(ticker)?.themeId ?? null,
+    };
+  });
+  const equityUsd = sum(positions.map((p) => p.value));
+  const totalUsd = equityUsd.plus(cashUsd);
+  positions = positions
+    .map((p) => ({ ...p, weight: totalUsd.isZero() ? ZERO : p.value.div(totalUsd) }))
+    .sort((a, b) => b.value.comparedTo(a.value));
+  const todayUsd = sum(positions.map((p) => p.today));
+  const yesterday = totalUsd.minus(todayUsd);
+
+  // Dönem kartları: değer kayıtlarından, gösterim biriminde
+  const series = scopeSeries(db, scope, currency);
+  const bench = db.select().from(benchmarks).orderBy(asc(benchmarks.date)).all();
+  const col = (k: "spxClose" | "ndxClose" | "ixicClose") =>
+    bench.filter((b) => b[k] != null).map((b) => ({ date: b.date, close: b[k]! }));
+  const merged = sameAsAll(series);
+  const keys: PeriodKey[] = merged ? ["1H", "MTD", "1A", "ALL"] : ["1H", "MTD", "1A", "YTD", "ALL"];
+  const end = series[series.length - 1]?.date;
+  const periods: PeriodCard[] = keys
+    .map((k) => periodFromSeries(series, k))
+    .filter((p): p is PeriodOutcome => p !== null)
+    .map((p) => ({
+      ...p,
+      label: merged && p.key === "ALL" ? "Yıl başından · kayıttan beri" : PERIOD_LABELS[p.key],
+      bench: {
+        spx: benchmarkChange(col("spxClose"), p.startDate, end!),
+        ndx: benchmarkChange(col("ndxClose"), p.startDate, end!),
+        ixic: benchmarkChange(col("ixicClose"), p.startDate, end!),
+      },
+    }));
+
+  const themeTotals = new Map<string, number>();
+  for (const p of positions) themeTotals.set(p.theme ?? "", (themeTotals.get(p.theme ?? "") ?? 0) + p.value.toNumber());
+  const byTheme = [...themeTotals.entries()]
+    .map(([id, value]) => ({
+      label: id ? (themeRows.get(id)?.label ?? id) : "Temasız",
+      color: id ? (themeRows.get(id)?.color ?? "#64748b") : "#64748b",
+      value,
+    }))
+    .sort((a, b) => b.value - a.value);
+  if (cashUsd.gt(0)) byTheme.push({ label: "Nakit", color: "#94a3b8", value: cashUsd.toNumber() });
+
+  return {
+    scope,
+    currency,
+    usdTry: usdTry ? D(usdTry) : null,
+    delayed: live.delayed,
+    asOf: live.asOf,
+    equityUsd,
+    cashUsd,
+    totalUsd,
+    todayUsd,
+    todayPct: yesterday.isZero() ? null : todayUsd.div(yesterday),
+    unrealizedUsd: sum(positions.map((p) => p.unrealized)),
+    realizedUsd: sum(ledger.realizations.map((r) => r.pnl.times(w(r.accountId)))),
+    positions,
+    periods,
+    mergedYtd: merged,
+    series: series.map((p) => ({ date: p.date, value: p.value.toDecimalPlaces(2).toNumber() })),
+    byTheme,
+    hasStockAccounts: inScope.length > 0,
+  };
+}
+
+export function listOwners(db: DB) {
+  return db.select().from(owners).orderBy(asc(owners.sort)).all();
+}
+
