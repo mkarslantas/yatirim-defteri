@@ -1,0 +1,22 @@
+{
+  "_note": "Kaynak sitedeki Tema dağılımı ve pozisyon etiketlerinden çıkarıldı. Kullanıcı uygulamadan değiştirebilmeli.",
+  "themes": {
+    "beyin": { "label": "Beyin / GPU-CPU-MEM", "color": "#a78bfa", "tickers": ["NVDA", "MU", "AMD"] },
+    "bulut": { "label": "Bulut", "color": "#34d399", "tickers": ["AMZN", "GOOGL", "NBIS", "ORCL"] },
+    "uzay": { "label": "Uzay / SPACE", "color": "#f472b6", "tickers": ["SPCX", "RKLB", "NASA"] },
+    "enerji": { "label": "Enerji / ENERGY", "color": "#fbbf24", "tickers": ["BE", "CLS", "EOSE", "CEG"] },
+    "tip": { "label": "Tıp Devrimi", "color": "#60a5fa", "tickers": ["TEM"] },
+    "fiziksel": { "label": "Fiziksel AI / Robotik", "color": "#fb923c", "tickers": ["TSLA"] }
+  },
+  "unthemed_label": "Temasız",
+  "cash_label": "Nakit",
+  "position_tags": {
+    "NVDA": "Beyin", "MU": "Beyin", "TSLA": "Fiziksel", "TEM": "Tıp Devrimi",
+    "AMZN": "Geçici", "RKLB": "Uzay", "SPCX": "Uzay", "NASA": "Uzay",
+    "CLS": "Enerji", "EOSE": "Enerji"
+  },
+  "sector_overrides": {
+    "SMH": "Technology",
+    "SPCX": "Industrials"
+  }
+}

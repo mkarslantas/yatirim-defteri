@@ -1,0 +1,21 @@
+{
+  "_note": "İlk kurulum. İsimler ve renkler uygulamadaki Hesaplar sayfasından değiştirilebilir. Eşin hesapları boş başlar.",
+  "owners": [
+    { "id": "mustafa", "name": "Mustafa", "short": "Ben", "color": "#60a5fa", "sort": 1 },
+    { "id": "es", "name": "Eşim", "short": "Eşim", "color": "#f472b6", "sort": 2 }
+  ],
+  "accounts": [
+    {
+      "id": "mustafa-us-broker",
+      "name": "Mustafa · ABD Aracı Kurum",
+      "kind": "BROKER_US",
+      "currency": "USD",
+      "opened_at": "2026-08-29",
+      "owners": [{ "owner_id": "mustafa", "share": 1.0 }],
+      "seed_transactions": "seed/transactions.csv",
+      "seed_cash_target": 20.0
+    }
+  ],
+  "display_currency_default": "TRY",
+  "scope_default": "family"
+}
