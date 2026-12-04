@@ -35,6 +35,10 @@ export class FallbackProvider implements PriceProvider {
     for (const p of [this.primary, this.fallback]) if (p?.splits) return p.splits(ticker, from);
     return [];
   }
+  async search(query: string) {
+    for (const p of [this.primary, this.fallback]) if (p?.search) return p.search(query);
+    return [];
+  }
 }
 
 export function getProvider(): PriceProvider {

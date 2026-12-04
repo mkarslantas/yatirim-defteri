@@ -63,4 +63,18 @@ export class YahooProvider implements PriceProvider {
       .filter((s) => s.numerator > 0 && s.denominator > 0)
       .map((s) => ({ date: barDate(s.date, tz), ratio: String(s.numerator / s.denominator) }));
   }
+
+  async search(query: string): Promise<{ symbol: string; name: string; exchange: string | null }[]> {
+    const res = await this.yf.search(query, { quotesCount: 10, newsCount: 0 });
+    const out: { symbol: string; name: string; exchange: string | null }[] = [];
+    for (const q of res.quotes) {
+      if (!("isYahooFinance" in q) || !q.isYahooFinance) continue;
+      if (q.quoteType !== "EQUITY" && q.quoteType !== "ETF") continue;
+      // ABD dışı borsalar (".IS", ".L" …) hariç: hesap ABD aracı kurumu
+      if (q.symbol.includes(".")) continue;
+      const name = ("longname" in q && q.longname) || ("shortname" in q && q.shortname) || q.symbol;
+      out.push({ symbol: q.symbol, name: String(name), exchange: "exchDisp" in q ? (q.exchDisp as string) ?? null : null });
+    }
+    return out;
+  }
 }

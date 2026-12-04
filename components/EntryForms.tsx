@@ -2,6 +2,7 @@
 
 import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import { submitCash, submitTransaction, type FormState } from "@/app/actions";
+import { TickerInput } from "./TickerInput";
 
 interface Account {
   id: string;
@@ -126,7 +127,7 @@ export function TransactionForm({ people, fixedOwner, pockets, today }: { people
         </label>
         <label className={label}>
           <span className="text-muted">Sembol</span>
-          <input name="ticker" placeholder="NVDA" required autoCapitalize="characters" className={`${input} uppercase`} />
+          <TickerInput className={`${input} uppercase`} />
         </label>
         <label className={label}>
           <span className="text-muted">Cep</span>

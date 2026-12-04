@@ -1,4 +1,5 @@
 import { desc } from "drizzle-orm";
+import Link from "next/link";
 import { removeCash, removeTransaction } from "@/app/actions";
 import { getDb } from "@/lib/db/client";
 import { accounts, cashMovements, transactions } from "@/lib/db/schema";
@@ -51,7 +52,10 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         detail: `${qty(D(t.qty))} × ${money(D(t.price), accCcy.get(t.accountId))}${t.note ? ` · ${t.note}` : ""}`,
         amount: money(D(t.qty).times(t.price), accCcy.get(t.accountId)),
         del: () => (
-          <form action={removeTransaction}>
+          <form action={removeTransaction} className="flex items-center gap-3">
+            <Link href={`/islemler/duzenle?t=${t.id}`} className="text-xs text-muted hover:text-foreground">
+              Düzenle
+            </Link>
             <input type="hidden" name="id" value={t.id} />
             <button className="text-xs text-muted hover:text-down" title="Sil">
               Sil
@@ -76,7 +80,12 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
             detail: [c.ticker, c.note].filter(Boolean).join(" · "),
             amount: money(D(c.amount), c.currency),
             del: () => (
-              <form action={removeCash}>
+              <form action={removeCash} className="flex items-center gap-3">
+                {c.type !== "TRANSFER_IN" && c.type !== "TRANSFER_OUT" && (
+                  <Link href={`/islemler/duzenle?c=${c.id}`} className="text-xs text-muted hover:text-foreground">
+                    Düzenle
+                  </Link>
+                )}
                 <input type="hidden" name="id" value={c.id} />
                 <button className="text-xs text-muted hover:text-down" title="Sil">
                   Sil
