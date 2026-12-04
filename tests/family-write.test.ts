@@ -300,3 +300,24 @@ describe("sayı girişi", () => {
     expect(["1.234,56", "250.000", "12,5", "12.5", "1.912345", "0,000123", "7"].map((v) => decimal.parse(v))).toEqual(["1234.56", "250000", "12.5", "12.5", "1.912345", "0.000123", "7"]);
   });
 });
+
+describe("sıfırlama", () => {
+  it("yedek alır; hesap ve kayıtlar silinir, kişiler ve fiyatlar kalır; sonra ortak hesap açılabilir", async () => {
+    const { resetLedger } = await import("@/lib/db/reset");
+    const db = await fresh(true);
+    const bars = db.select().from(s.priceBars).all().length;
+    const dir = mkdtempSync(path.join(os.tmpdir(), "ydr-"));
+    const r = resetLedger(db, dir, "t");
+    expect(r.counts.islem).toBe(40);
+    expect(r.counts.hesap).toBe(1);
+    expect(db.select().from(s.accounts).all()).toHaveLength(0);
+    expect(db.select().from(s.owners).all()).toHaveLength(2);
+    expect(db.select().from(s.priceBars).all()).toHaveLength(bars);
+    const old = openDb(r.backup);
+    expect(old.select().from(s.transactions).all()).toHaveLength(40);
+    old.$client.close();
+    const midas = createAccount(db, { name: "Ortak · Midas", kind: "BROKER_US", owners: ["mustafa", "es"], openedAt: "2026-12-04" });
+    expect(ensureBrokerAccount(db, "es", "2026-12-04")).toBe(midas);
+    expect(ensureBrokerAccount(db, "mustafa", "2026-12-04")).toBe(midas);
+  });
+});
