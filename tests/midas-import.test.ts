@@ -99,4 +99,12 @@ describe("Midas ekstresi içe aktarma", () => {
     expect(rows).toHaveLength(1);
     expect(Number(rows[0].qty) * Number(rows[0].price)).toBeCloseTo(3252.25, 6);
   });
+
+  it("defter başlangıcı en eski hesabın açılışına çekilir (grafik ilk işlemden başlar)", async () => {
+    const db = fresh();
+    const { ledgerStart } = await import("@/lib/snapshots");
+    expect(ledgerStart(db)).toBe("2026-08-29");
+    createAccount(db, { name: "Mustafa · Midas", kind: "BROKER_US", owners: ["mustafa"], openedAt: "2023-07-01" });
+    expect(ledgerStart(db)).toBe("2023-07-01");
+  });
 });

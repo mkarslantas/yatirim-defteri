@@ -38,7 +38,7 @@ export default async function DepositsPage() {
           <h2 className="font-medium">Vade takvimi</h2>
           <div className="flex gap-2 overflow-x-auto pb-1">
             {rows.map((r) => (
-              <div key={r.id} className={`shrink-0 rounded-lg border px-3 py-2 text-xs ${r.daysLeft <= 0 ? "border-amber-500/50 text-amber-300" : r.daysLeft <= 7 ? "border-sky-400/50" : "border-border"}`}>
+              <div key={r.id} className={`shrink-0 rounded-lg border px-3 py-2 text-xs ${r.daysLeft <= 0 ? "border-amber-500/50 text-amber-300" : r.daysLeft <= 7 ? "border-seafoam/50" : "border-border"}`}>
                 <div className="num font-medium">{trDate(r.maturityDate)}</div>
                 <div className="text-muted">{r.accountName}</div>
                 <div className="num">{money(w(r, r.maturityNet), r.currency, 0)}</div>
@@ -81,7 +81,7 @@ export default async function DepositsPage() {
               </dl>
               <div className="flex flex-wrap gap-2 text-sm">
                 <details className="group w-full rounded-lg border border-border p-3" open={r.daysLeft <= 0}>
-                  <summary className="cursor-pointer text-sky-400">Vade doldu / yenile</summary>
+                  <summary className="cursor-pointer text-seafoam">Vade doldu / yenile</summary>
                   <div className="pt-3">
                     <RenewForm
                       id={r.id}

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, isNull, lt } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNull, lt, min } from "drizzle-orm";
 import type { DB } from "./db/client";
 import { loadLedger } from "./db/ledger";
 import { DbPriceBook } from "./db/pricebook";
@@ -30,7 +30,15 @@ export function setting(db: DB, key: string): string | undefined {
   return db.select().from(appSettings).where(eq(appSettings.key, key)).get()?.value;
 }
 
-export const ledgerStart = (db: DB) => setting(db, "ledger_start") ?? LEDGER_START_DEFAULT;
+/**
+ * Defterin başladığı gün: ayar (ilk kurulum 29 Ağustos 2026) ya da daha eski açılmış bir hesap varsa onun açılışı.
+ * Geçmiş ekstreler içe aktarılınca grafik ve dönem getirileri ilk işlemden başlar.
+ */
+export function ledgerStart(db: DB): string {
+  const configured = setting(db, "ledger_start") ?? LEDGER_START_DEFAULT;
+  const first = db.select({ d: min(accounts.openedAt) }).from(accounts).get()?.d;
+  return first && first < configured ? first : configured;
+}
 export const openingMode = (db: DB): OpeningMode => (setting(db, "opening_mode") === "entry" ? "entry" : "close");
 export const goldSpread = (db: DB) => setting(db, "gold_spread") ?? "0";
 

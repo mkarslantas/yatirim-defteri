@@ -108,7 +108,7 @@ export function TickerInput({ name = "ticker", defaultValue = "", className = ""
                 e.preventDefault();
                 pick(h);
               }}
-              className={`flex cursor-pointer items-baseline gap-2 px-3 py-2 text-sm ${i === active ? "bg-sky-500/15" : "hover:bg-white/5"}`}
+              className={`flex cursor-pointer items-baseline gap-2 px-3 py-2 text-sm ${i === active ? "bg-accent/20" : "hover:bg-white/5"}`}
             >
               <span className="num font-medium">{h.symbol}</span>
               <span className="truncate text-muted">{h.name}</span>

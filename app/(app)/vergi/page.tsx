@@ -4,6 +4,7 @@ import { getDb } from "@/lib/db/client";
 import { owners } from "@/lib/db/schema";
 import { money, qty } from "@/lib/format";
 import { getPrefs } from "@/lib/prefs";
+import { ledgerStart } from "@/lib/snapshots";
 import { taxReport } from "@/lib/tax";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +20,8 @@ export default async function TaxPage({ searchParams }: { searchParams: Promise<
   const ownerId = q.kisi ?? (scope.kind === "owner" ? scope.ownerId : os[0]?.id);
   const thisYear = new Date().getFullYear();
   const year = Number(q.yil) || thisYear;
+  const firstYear = Math.min(thisYear - 1, Number(ledgerStart(db).slice(0, 4)));
+  const years = Array.from({ length: thisYear - firstYear + 1 }, (_, i) => firstYear + i);
   const r = taxReport(db, ownerId, year);
   const link = (k: string, y: number) => `/vergi?kisi=${k}&yil=${y}`;
 
@@ -31,12 +34,12 @@ export default async function TaxPage({ searchParams }: { searchParams: Promise<
           </Link>
         ))}
         <span className="mx-2 text-border">|</span>
-        {[thisYear - 1, thisYear].map((y) => (
-          <Link key={y} href={link(ownerId, y)} className={`num rounded-full border px-3 py-1 ${y === year ? "border-sky-400 text-sky-400" : "border-border text-muted"}`}>
+        {years.map((y) => (
+          <Link key={y} href={link(ownerId, y)} className={`num rounded-full border px-3 py-1 ${y === year ? "border-seafoam text-seafoam" : "border-border text-muted"}`}>
             {y}
           </Link>
         ))}
-        <a href={`/vergi/csv?kisi=${ownerId}&yil=${year}`} className="ml-auto rounded-md bg-sky-500 px-3 py-1.5 font-medium text-white hover:bg-sky-400">
+        <a href={`/vergi/csv?kisi=${ownerId}&yil=${year}`} className="ml-auto rounded-md bg-accent px-3 py-1.5 font-medium text-white hover:bg-accent-strong">
           CSV indir
         </a>
       </div>

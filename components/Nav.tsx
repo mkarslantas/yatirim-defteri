@@ -45,7 +45,7 @@ export function Nav() {
           {l.label}
         </Link>
       ))}
-      <Link href="/islem-ekle" className="ml-1 rounded-md bg-sky-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-400">
+      <Link href="/islem-ekle" className="ml-1 rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-white hover:bg-accent-strong">
         + Ekle
       </Link>
     </nav>
@@ -64,9 +64,9 @@ export function MobileTabs() {
         <Link
           key={l.href}
           href={l.href}
-          className={`flex flex-col items-center gap-0.5 py-2 text-xs ${active(l.href) ? "text-sky-400" : "text-muted"}`}
+          className={`flex flex-col items-center gap-0.5 py-2 text-xs ${active(l.href) ? "text-seafoam" : "text-muted"}`}
         >
-          <span aria-hidden className={`leading-none ${l.href === "/islem-ekle" ? "flex h-6 w-6 items-center justify-center rounded-full bg-sky-500 text-white" : "text-base"}`}>
+          <span aria-hidden className={`leading-none ${l.href === "/islem-ekle" ? "flex h-6 w-6 items-center justify-center rounded-full bg-accent text-white" : "text-base"}`}>
             {l.icon}
           </span>
           {l.label}

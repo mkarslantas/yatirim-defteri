@@ -24,7 +24,7 @@ export default async function OverviewPage() {
     return (
       <div className="space-y-3 rounded-lg border border-border bg-surface p-6 text-sm">
         <p>Bu kapsamda henüz hesap yok.</p>
-        <Link href="/hesaplar" className="inline-block rounded-md bg-sky-500 px-4 py-2 font-medium text-white">
+        <Link href="/hesaplar" className="inline-block rounded-md bg-accent px-4 py-2 font-medium text-white">
           Hesap ekle
         </Link>
       </div>
@@ -60,7 +60,7 @@ export default async function OverviewPage() {
         </div>
         <div className="rounded-xl border border-border bg-surface p-5">
           <h2 className="mb-3 text-xs uppercase tracking-wide text-muted">Varlık dağılımı</h2>
-          <Donut data={o.allocation} />
+          <Donut data={o.allocation.map(({ display: _d, ...a }) => (void _d, a))} />
           {scope.kind === "family" && o.byOwner.length > 1 && (
             <div className="mt-4 space-y-1">
               <div className="flex h-2 overflow-hidden rounded-full">
@@ -139,7 +139,7 @@ export default async function OverviewPage() {
       <section className="space-y-2">
         <div className="flex items-baseline justify-between">
           <h2 className="font-medium">Hesaplar ({o.accounts.length})</h2>
-          <Link href="/hesaplar" className="text-sm text-sky-400">
+          <Link href="/hesaplar" className="text-sm text-seafoam">
             Yönet
           </Link>
         </div>
@@ -152,7 +152,7 @@ export default async function OverviewPage() {
                   <span className="flex items-center gap-2 text-xs text-muted">
                     <OwnerChips owners={a.owners} />
                     {a.weight.lt(1) && <span>payın {pct(a.weight, 0)}</span>}
-                    {a.lastSnapshot && <span>kayıt {a.lastSnapshot.slice(8)}.{a.lastSnapshot.slice(5, 7)}</span>}
+                    {a.lastSnapshot && <span title="Son değer kaydı">son kayıt {a.lastSnapshot.slice(8)}.{a.lastSnapshot.slice(5, 7)}</span>}
                   </span>
                 </span>
                 <span className="num shrink-0 text-right">

@@ -4,7 +4,7 @@ const ITEMS = [
   { href: "/altin", label: "Altın", sub: "Çeyrek, gram, bilezik… güncel değer ve K/Z" },
   { href: "/fonlar", label: "Fonlar", sub: "TEFAS fonları ve fiyat güncelleme" },
   { href: "/hesaplar", label: "Hesaplar", sub: "Hesap ekle, sahipler, aile içi transfer" },
-  { href: "/islemler", label: "İşlemler", sub: "Tüm kayıtlar, silme" },
+  { href: "/islemler", label: "İşlemler", sub: "Tüm kayıtlar, düzenleme ve silme" },
   { href: "/kapananlar", label: "Kapananlar", sub: "Tamamen satılmış pozisyonlar" },
   { href: "/vergi", label: "Vergi dökümü", sub: "Kişi ve yıl bazında satışlar ve faiz, CSV" },
 ];

@@ -37,7 +37,7 @@ export default async function AddPage({ searchParams }: { searchParams: Promise<
     <div className="mx-auto max-w-2xl space-y-4">
       <nav className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 text-sm">
         {TABS.map(([k, l]) => (
-          <Link key={k} href={`/islem-ekle?tur=${k}`} className={`shrink-0 rounded-full border px-3 py-1.5 ${tab === k ? "border-sky-400 text-sky-400" : "border-border text-muted"}`}>
+          <Link key={k} href={`/islem-ekle?tur=${k}`} className={`shrink-0 rounded-full border px-3 py-1.5 ${tab === k ? "border-seafoam text-seafoam" : "border-border text-muted"}`}>
             {l}
           </Link>
         ))}

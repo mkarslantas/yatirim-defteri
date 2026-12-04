@@ -2,7 +2,7 @@ import { getDb } from "@/lib/db/client";
 import { loadLedger } from "@/lib/db/ledger";
 import { GOLD_UNITS, closedPositions, replayLedger, sum, weightOf } from "@/lib/engine";
 import { accounts } from "@/lib/db/schema";
-import { money, pct, tone } from "@/lib/format";
+import { money, pct, tone, trDate } from "@/lib/format";
 import { getPrefs } from "@/lib/prefs";
 
 export const dynamic = "force-dynamic";
@@ -36,7 +36,7 @@ export default async function ClosedPage() {
         </span>
       </div>
       <div className="overflow-x-auto rounded-lg border border-border">
-        <table className="w-full text-sm">
+        <table className="w-full min-w-[520px] text-sm">
           <thead className="bg-surface text-left text-muted">
             <tr>
               <th className="px-3 py-2 font-normal">Sembol</th>
@@ -50,7 +50,7 @@ export default async function ClosedPage() {
             {rows.map((c) => (
               <tr key={`${c.accountId}-${c.ticker}`} className="border-t border-border">
                 <td className="px-3 py-2 font-medium">{GOLD_UNITS[c.ticker]?.label ?? c.ticker.replace("TEFAS:", "Fon ")}</td>
-                <td className="num px-3 py-2 text-muted">{c.lastSale}</td>
+                <td className="num px-3 py-2 text-muted">{trDate(c.lastSale)}</td>
                 <td className="num px-3 py-2 text-right">{money(c.cost.times(c.w), c.ccy, 0)}</td>
                 <td className={`num px-3 py-2 text-right ${tone(c.pnl)}`}>{money(c.pnl.times(c.w), c.ccy, 2, true)}</td>
                 <td className={`num px-3 py-2 text-right ${tone(c.pnl)}`}>{pct(c.pct, 2, true)}</td>

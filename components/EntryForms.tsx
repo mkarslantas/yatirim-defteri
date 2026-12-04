@@ -10,7 +10,7 @@ interface Account {
   currency: "USD" | "TRY";
 }
 
-export const input = "w-full rounded-md border border-border bg-background px-3 py-2 outline-none focus:border-sky-400";
+export const input = "w-full rounded-md border border-border bg-background px-3 py-2 outline-none focus:border-seafoam";
 export const label = "block space-y-1 text-sm";
 
 /**
@@ -162,7 +162,7 @@ export function TransactionForm({ people, fixedOwner, pockets, today }: { people
         </label>
       )}
       <div className="flex items-center gap-3">
-        <button disabled={pending} className="rounded-md bg-sky-500 px-4 py-2 font-medium text-white hover:bg-sky-400 disabled:opacity-50">
+        <button disabled={pending} className="rounded-md bg-accent px-4 py-2 font-medium text-white hover:bg-accent-strong disabled:opacity-50">
           {pending ? "Kaydediliyor…" : "Kaydet"}
         </button>
         <Result state={state} />
@@ -237,7 +237,7 @@ export function CashForm({ accounts, today }: { accounts: Account[]; today: stri
         </>
       )}
       <div className="flex items-center gap-3">
-        <button disabled={pending} className="rounded-md bg-sky-500 px-4 py-2 font-medium text-white hover:bg-sky-400 disabled:opacity-50">
+        <button disabled={pending} className="rounded-md bg-accent px-4 py-2 font-medium text-white hover:bg-accent-strong disabled:opacity-50">
           {pending ? "Kaydediliyor…" : "Kaydet"}
         </button>
         <Result state={state} />

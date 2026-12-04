@@ -1,26 +1,37 @@
 @import "tailwindcss";
 
-/* Koyu tema varsayılan (§1). Sayılar her zaman eş genişlikli yazı tipiyle. */
+/*
+ * Tema: Ocean Depths. Koyu lacivert zemin, camgöbeği vurgu, deniz köpüğü ikincil, krem yazı.
+ * Yazı tipi DejaVu Sans (app/fonts, uygulamayla birlikte gelir). Rakamlar tablo hizalı.
+ */
 :root {
-  --background: #0d1218;
-  --surface: #141b23;
-  --border: #233040;
-  --foreground: #e6edf3;
-  --muted: #8b98a5;
-  --up: #34d399;
-  --down: #f87171;
+  --background: #1a2332; /* Deep Navy */
+  --surface: #212c3e;
+  --surface-2: #283548;
+  --border: #33445b;
+  --foreground: #f1faee; /* Cream */
+  --muted: #93a9b4;
+  --accent: #2d8b8b; /* Teal */
+  --accent-strong: #33a0a0;
+  --seafoam: #a8dadc; /* Seafoam */
+  --up: #5fd4a0;
+  --down: #f08080;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
   --color-border: var(--border);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-seafoam: var(--seafoam);
   --color-up: var(--up);
   --color-down: var(--down);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --font-sans: var(--font-dejavu);
+  --font-mono: var(--font-dejavu);
 }
 
 body {
@@ -29,7 +40,23 @@ body {
   font-family: var(--font-sans), system-ui, sans-serif;
 }
 
+h1,
+h2,
+h3 {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* Rakamlar: aynı yazı tipi, eş genişlikli rakam */
 .num {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Tarih seçici takvim simgesi koyu zeminde görünsün */
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.85);
+}
+::selection {
+  background: rgb(45 139 139 / 0.45);
 }

@@ -17,7 +17,7 @@ export default async function PortfolioPage() {
     return (
       <div className="rounded-lg border border-border bg-surface p-6 text-sm text-muted">
         <p>Bu kişinin henüz hissesi yok.</p>
-        <Link href="/islem-ekle?tur=hisse" className="mt-3 inline-block rounded-md bg-sky-500 px-4 py-2 font-medium text-white">
+        <Link href="/islem-ekle?tur=hisse" className="mt-3 inline-block rounded-md bg-accent px-4 py-2 font-medium text-white">
           Hisse ekle
         </Link>
       </div>
@@ -114,7 +114,7 @@ export default async function PortfolioPage() {
               {p.positions.map((r) => (
                 <tr key={r.ticker} className="border-t border-border">
                   <td className="px-3 py-2">
-                    <Link href={`/islemler?sembol=${r.ticker}`} className="font-medium hover:text-sky-400">
+                    <Link href={`/islemler?sembol=${r.ticker}`} className="font-medium hover:text-seafoam">
                       {r.ticker}
                     </Link>
                     <span className="ml-2 text-xs text-muted">{r.pockets.join(" ")}</span>

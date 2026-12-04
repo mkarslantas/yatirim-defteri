@@ -27,7 +27,7 @@ export interface AccountChoice {
 }
 
 const card = "space-y-4 rounded-xl border border-border bg-surface p-5";
-const btn = "rounded-md bg-sky-500 px-4 py-2 font-medium text-white hover:bg-sky-400 disabled:opacity-50";
+const btn = "rounded-md bg-accent px-4 py-2 font-medium text-white hover:bg-accent-strong disabled:opacity-50";
 
 function useForm(action: (s: FormState, fd: FormData) => Promise<FormState>) {
   const [state, act, pending] = useActionState(action, null);
@@ -158,7 +158,7 @@ export function OwnerForm({ owner, nextColor }: { owner?: { id: string; name: st
         <span className="text-muted">Renk</span>
         <input name="color" type="color" defaultValue={owner?.color ?? nextColor ?? "#34d399"} className="h-10 w-full rounded-md border border-border bg-background p-1" />
       </label>
-      <button disabled={pending} className={owner ? "rounded-md border border-border px-3 py-2 text-sm hover:border-sky-400" : btn}>
+      <button disabled={pending} className={owner ? "rounded-md border border-border px-3 py-2 text-sm hover:border-seafoam" : btn}>
         {pending ? "…" : owner ? "Kaydet" : "Ekle"}
       </button>
       {state && (
@@ -194,7 +194,7 @@ export function AccountForm({ owners, kinds, today, defaultOwner }: { owners: { 
           <legend className="text-muted">Kimin {who.length > 1 && <span className="text-xs">(eşit pay: %{Math.round(10000 / who.length) / 100})</span>}</legend>
           <div className="flex flex-wrap gap-1.5 pt-1">
             {owners.map((o) => (
-              <label key={o.id} className={`cursor-pointer rounded-full border px-3 py-1.5 text-sm ${picked.includes(o.id) ? "border-sky-400 text-foreground" : "border-border text-muted"}`}>
+              <label key={o.id} className={`cursor-pointer rounded-full border px-3 py-1.5 text-sm ${picked.includes(o.id) ? "border-seafoam text-foreground" : "border-border text-muted"}`}>
                 <input
                   type="checkbox"
                   name="owners"
@@ -325,7 +325,7 @@ export function DepositForm({ accounts, today }: { accounts: AccountChoice[]; to
         <label className={label}>
           <span className="flex justify-between text-muted">
             {byTerm ? "Vade (gün)" : "Vade tarihi"}
-            <button type="button" onClick={() => setByTerm(!byTerm)} className="text-xs text-sky-400">
+            <button type="button" onClick={() => setByTerm(!byTerm)} className="text-xs text-seafoam">
               {byTerm ? "tarih gir" : "gün gir"}
             </button>
           </span>
@@ -562,7 +562,7 @@ export function FundPriceForm({ code, today }: { code: string; today: string }) 
       <input type="hidden" name="code" value={code} />
       <input name="date" type="date" defaultValue={today} className={`${input} w-40`} />
       <input name="price" inputMode="decimal" required placeholder="Fiyat" className={`${input} num w-32`} />
-      <button disabled={pending} className="rounded-md border border-border px-3 py-2 text-sm hover:border-sky-400">
+      <button disabled={pending} className="rounded-md border border-border px-3 py-2 text-sm hover:border-seafoam">
         {pending ? "…" : "Güncelle"}
       </button>
       <Result state={state} />

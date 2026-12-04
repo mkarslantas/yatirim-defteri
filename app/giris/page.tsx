@@ -31,11 +31,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             autoComplete="current-password"
             required
             autoFocus
-            className="w-full rounded-md border border-border bg-background px-3 py-2 outline-none focus:border-sky-400"
+            className="w-full rounded-md border border-border bg-background px-3 py-2 outline-none focus:border-seafoam"
           />
         </label>
         {hata && <p className="text-sm text-down">Şifre yanlış.</p>}
-        <button className="w-full rounded-md bg-sky-500 px-3 py-2 font-medium text-white hover:bg-sky-400">Giriş</button>
+        <button className="w-full rounded-md bg-accent px-3 py-2 font-medium text-white hover:bg-accent-strong">Giriş</button>
       </form>
     </main>
   );

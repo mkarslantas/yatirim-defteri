@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Ailenin yatırım defteri",
     start_url: "/",
     display: "standalone",
-    background_color: "#0d1218",
-    theme_color: "#0d1218",
+    background_color: "#1a2332",
+    theme_color: "#1a2332",
     lang: "tr",
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
