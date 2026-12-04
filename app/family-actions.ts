@@ -18,6 +18,7 @@ import {
   setGoldSpread,
   updateOwner,
 } from "@/lib/family-write";
+import { backfillFrom } from "@/lib/jobs";
 import { LedgerError } from "@/lib/ledger-write";
 import type { FormState } from "./actions";
 
@@ -34,9 +35,11 @@ const str = (fd: FormData, k: string) => {
 };
 const on = (fd: FormData, k: string) => fd.get(k) === "on";
 
-function run(f: () => unknown, message = "Kaydedildi."): FormState {
+/** Kaydeder; geçmiş tarihliyse o günden önceki fiyat/kur geçmişini de çeker. */
+async function run(f: () => unknown, message = "Kaydedildi.", date?: unknown): Promise<FormState> {
   try {
     f();
+    if (typeof date === "string" && date) await backfillFrom(getDb(), date);
     revalidatePath("/", "layout");
     return { ok: true, message };
   } catch (e) {
@@ -57,6 +60,7 @@ export async function submitAccount(_: FormState, fd: FormData): Promise<FormSta
         openingCash: str(fd, "openingCash"),
       }),
     "Hesap eklendi.",
+    fd.get("openedAt"),
   );
 }
 
@@ -75,6 +79,8 @@ export async function submitTransfer(_: FormState, fd: FormData): Promise<FormSt
       toAmount: str(fd, "toAmount"),
       note: str(fd, "note"),
     }),
+    undefined,
+    fd.get("date"),
   );
 }
 
@@ -94,6 +100,7 @@ export async function submitDeposit(_: FormState, fd: FormData): Promise<FormSta
         note: str(fd, "note"),
       }),
     "Mevduat eklendi.",
+    fd.get("startDate"),
   );
 }
 
@@ -117,6 +124,7 @@ export async function submitBreak(_: FormState, fd: FormData): Promise<FormState
   return run(
     () => breakDeposit(getDb(), { id: Number(fd.get("id")), date: String(fd.get("date")), amount: String(fd.get("amount") ?? "") }),
     "Bozdurma kaydedildi.",
+    fd.get("date"),
   );
 }
 
@@ -131,6 +139,8 @@ export async function submitGold(_: FormState, fd: FormData): Promise<FormState>
       price: String(fd.get("price") ?? ""),
       note: str(fd, "note"),
     }),
+    undefined,
+    fd.get("date"),
   );
 }
 
@@ -155,6 +165,8 @@ export async function submitFund(_: FormState, fd: FormData): Promise<FormState>
       price: String(fd.get("price") ?? ""),
       note: str(fd, "note"),
     }),
+    undefined,
+    fd.get("date"),
   );
 }
 

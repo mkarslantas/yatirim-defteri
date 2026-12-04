@@ -105,4 +105,18 @@ describe("fiyat eşitleme ve değer kayıtları (kayıtlı veriyle, ağsız)", (
     expect(tl[tl.length - 1].value.div(usd[usd.length - 1].value).toNumber()).toBeCloseTo(42, 6);
     expect(scopeSeries(db, { kind: "owner", ownerId: "es" }, "TRY")).toEqual([]);
   });
+
+  it("geçmişe tarihli işlem: önceki fiyatlar çekilir, değer kayıtları o günden yazılır", async () => {
+    const db = fresh();
+    const late = Object.fromEntries(Object.entries(bars).map(([t, b]) => [t, b.filter((x) => x.date >= "2026-11-02")]));
+    await syncPrices(db, new FixtureProvider(late), { from: "2026-11-02" });
+    // Sıradan eşitleme: ilk bar from'a yakınsa geçmiş yeniden istenmez.
+    const again = await syncPrices(db, new FixtureProvider(bars), { from: "2026-10-30", backfillOnly: true });
+    expect(again.updated).toEqual({});
+    const rep = await syncPrices(db, new FixtureProvider(bars), { from: "2026-08-28", backfillOnly: true });
+    expect(rep.backfilled).toContain("NVDA");
+    expect(rep.backfilled).toContain("USDTRY=X");
+    const first = db.select().from(s.priceBars).orderBy(s.priceBars.date).get()!;
+    expect(first.date).toBe("2026-08-28");
+  });
 });

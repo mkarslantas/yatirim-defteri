@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { ZodError } from "zod";
 import { getDb } from "@/lib/db/client";
 import { ensureBrokerAccount } from "@/lib/family-write";
+import { backfillFrom } from "@/lib/jobs";
 import { LedgerError, addCash, addTransaction, deleteCash, deleteTransaction } from "@/lib/ledger-write";
 import { CURRENCY_COOKIE, SCOPE_COOKIE } from "@/lib/prefs";
 
@@ -48,6 +49,7 @@ export async function submitTransaction(_: FormState, fd: FormData): Promise<For
       note: String(fd.get("note") ?? ""),
       coverShortfall: fd.get("coverShortfall") === "on",
     });
+    await backfillFrom(db, String(fd.get("date")));
     revalidatePath("/", "layout");
     return { ok: true, message: Number(r.shortfall) > 0 ? `Kaydedildi. Eksik nakit ${r.shortfall} para yatırma olarak eklendi.` : "Kaydedildi." };
   } catch (e) {
@@ -66,6 +68,7 @@ export async function submitCash(_: FormState, fd: FormData): Promise<FormState>
       ticker: String(fd.get("ticker") ?? ""),
       note: String(fd.get("note") ?? ""),
     });
+    await backfillFrom(getDb(), String(fd.get("date")));
     revalidatePath("/", "layout");
     return { ok: true, message: "Kaydedildi." };
   } catch (e) {
