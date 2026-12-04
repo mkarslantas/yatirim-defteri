@@ -18,5 +18,8 @@
 | Altın fiyatı | GC=F + makas ayarı + elle fiyat (`gold_price_overrides`) | Banka/kuyumcu fiyatı farklı |
 | Fiyat geçmişi | Değerlemede düzeltilmemiş `close`; bölünmeler `corporate_actions` ile | `adj_close` × düzeltilmemiş adet çift düzeltme yapar |
 | Vergi | Yalnız döküm/dışa aktarma; vergi hesaplanmaz | §9.19; OPEN lotlarının gerçek alış bilgisi yok (`orig_acq_date`, `orig_cost` alanları hazır) |
-| Açılış değeri (9.696 $) | Adım 2'de gerçek kapanışlarla sınanacak | Giriş fiyatlarıyla 9.873,82 $ çıkıyor |
+| Açılış değeri (9.696 $) | Varsayılan: OPEN o günün (hafta sonuysa sonraki işlem gününün) kapanışıyla değerlenir; `app_settings.opening_mode = entry` ile giriş fiyatına çevrilebilir. `pnpm prices:check-opening` ikisini 9.696 $ ile karşılaştırır | Giriş fiyatlarıyla 9.873,82 $ çıkıyor |
+| Eksik fiyat | Bir sembolün hiç fiyatı yoksa o günden itibaren değer kaydı yazılmaz (sıfır değer kaydedilmez); fiyatı eski olan gün işaretlenir | Yanlış performans yerine boşluk |
+| Değer kaydı zamanı | 16:15 New York (yaz: 23:15, kış: 00:15 TSİ); son kayıt günü her eşitlemede yeniden yazılır | Kapanış sonrası düzeltmeler yakalanır |
+| Hisse ekranı para birimi | Pozisyonlar USD; toplamlar ve dönem kartları seçili birimde (TL ise her gün kendi kuruyla) | §4.14 |
 | Yedek | `VACUUM INTO`, bütünlük denetimi, 30 gün | WAL açıkken dosya kopyası güvenli değil |

@@ -4,10 +4,15 @@ type N = Decimal | number;
 const toNum = (v: N) => (typeof v === "number" ? v : v.toNumber());
 
 /** `156,67 $` — tr-TR biçimi, sembol sonda (§0). */
-export function money(v: N, currency: "USD" | "TRY" = "USD", digits = 2): string {
-  const s = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(toNum(v));
-  return `${s} ${currency === "USD" ? "$" : "₺"}`;
+export function money(v: N, currency: "USD" | "TRY" = "USD", digits = 2, signed = false): string {
+  const n = toNum(v);
+  const s = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(Math.abs(n));
+  const sign = n < 0 && s.replace(/[0,.]/g, "") !== "" ? "−" : signed && n > 0 ? "+" : "";
+  return `${sign}${s} ${currency === "USD" ? "$" : "₺"}`;
 }
+
+/** Değerin işaretine göre renk sınıfı */
+export const tone = (v: N | null | undefined) => (v == null ? "" : toNum(v) < 0 ? "text-down" : toNum(v) > 0 ? "text-up" : "");
 
 /** `%35,3` */
 export function pct(v: N, digits = 1, signed = false): string {

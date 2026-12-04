@@ -1,0 +1,89 @@
+"use server";
+
+import { cookies } from "next/headers";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { ZodError } from "zod";
+import { getDb } from "@/lib/db/client";
+import { LedgerError, addCash, addTransaction, deleteCash, deleteTransaction } from "@/lib/ledger-write";
+import { CURRENCY_COOKIE, SCOPE_COOKIE } from "@/lib/prefs";
+
+const YEAR = 365 * 86_400;
+
+export async function setScope(value: string) {
+  const jar = await cookies();
+  jar.set(SCOPE_COOKIE, value === "family" || value.startsWith("owner:") ? value : "family", { path: "/", maxAge: YEAR, sameSite: "lax" });
+  revalidatePath("/", "layout");
+}
+
+export async function setCurrency(value: "USD" | "TRY") {
+  const jar = await cookies();
+  jar.set(CURRENCY_COOKIE, value === "USD" ? "USD" : "TRY", { path: "/", maxAge: YEAR, sameSite: "lax" });
+  revalidatePath("/", "layout");
+}
+
+export type FormState = { ok: boolean; message: string } | null;
+
+function errorMessage(e: unknown): string {
+  if (e instanceof ZodError) return e.issues.map((i) => i.message).join(" · ");
+  if (e instanceof LedgerError) return e.message;
+  console.error(e);
+  return "Kaydedilemedi. Ayrıntı sunucu günlüğünde.";
+}
+
+export async function submitTransaction(_: FormState, fd: FormData): Promise<FormState> {
+  try {
+    const r = addTransaction(getDb(), {
+      accountId: String(fd.get("accountId")),
+      date: String(fd.get("date")),
+      ticker: String(fd.get("ticker")),
+      type: String(fd.get("type")) as "BUY",
+      qty: String(fd.get("qty")),
+      price: String(fd.get("price")),
+      fee: String(fd.get("fee") || "0"),
+      pocketId: String(fd.get("pocketId") || "P1"),
+      note: String(fd.get("note") ?? ""),
+      coverShortfall: fd.get("coverShortfall") === "on",
+    });
+    revalidatePath("/", "layout");
+    return { ok: true, message: Number(r.shortfall) > 0 ? `Kaydedildi. Eksik nakit ${r.shortfall} para yatırma olarak eklendi.` : "Kaydedildi." };
+  } catch (e) {
+    return { ok: false, message: errorMessage(e) };
+  }
+}
+
+export async function submitCash(_: FormState, fd: FormData): Promise<FormState> {
+  try {
+    addCash(getDb(), {
+      accountId: String(fd.get("accountId")),
+      date: String(fd.get("date")),
+      type: String(fd.get("type")) as "DEPOSIT",
+      amount: String(fd.get("amount")),
+      targetBalance: fd.get("targetBalance") === "on",
+      ticker: String(fd.get("ticker") ?? ""),
+      note: String(fd.get("note") ?? ""),
+    });
+    revalidatePath("/", "layout");
+    return { ok: true, message: "Kaydedildi." };
+  } catch (e) {
+    return { ok: false, message: errorMessage(e) };
+  }
+}
+
+export async function removeTransaction(fd: FormData) {
+  try {
+    deleteTransaction(getDb(), Number(fd.get("id")));
+  } catch (e) {
+    redirect(`/islemler?hata=${encodeURIComponent(errorMessage(e))}`);
+  }
+  revalidatePath("/", "layout");
+}
+
+export async function removeCash(fd: FormData) {
+  try {
+    deleteCash(getDb(), Number(fd.get("id")));
+  } catch (e) {
+    redirect(`/islemler?hata=${encodeURIComponent(errorMessage(e))}`);
+  }
+  revalidatePath("/", "layout");
+}

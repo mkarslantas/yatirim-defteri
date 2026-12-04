@@ -13,5 +13,5 @@ export async function middleware(req: NextRequest) {
 
 export const config = {
   // Giriş sayfası, Next iç dosyaları ve statik varlıklar hariç her şey korunur.
-  matcher: ["/((?!giris|_next/static|_next/image|favicon.ico|manifest.webmanifest).*)"],
+  matcher: ["/((?!giris|_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|icon-|apple-touch-icon).*)"],
 };

@@ -1,0 +1,114 @@
+import { desc } from "drizzle-orm";
+import { removeCash, removeTransaction } from "@/app/actions";
+import { getDb } from "@/lib/db/client";
+import { accounts, cashMovements, transactions } from "@/lib/db/schema";
+import { D, weightOf } from "@/lib/engine";
+import { loadLedger } from "@/lib/db/ledger";
+import { money, qty } from "@/lib/format";
+import { getPrefs } from "@/lib/prefs";
+
+export const dynamic = "force-dynamic";
+
+const TX_LABEL = { BUY: "Alış", SELL: "Satış", OPEN: "Zaten vardı" } as const;
+const CASH_LABEL: Record<string, string> = {
+  DEPOSIT: "Para yatırma",
+  WITHDRAW: "Para çekme",
+  ADJUST: "Düzeltme",
+  TRANSFER_IN: "Transfer (gelen)",
+  TRANSFER_OUT: "Transfer (giden)",
+  DIVIDEND: "Temettü",
+  WITHHOLDING_TAX: "Stopaj",
+  FEE: "Ücret",
+  INTEREST: "Faiz",
+  OPENING_BALANCE: "Açılış bakiyesi",
+};
+
+/** İşlemlerim (§9.3): işlem ve nakit hareketleri, en yeni üstte. */
+export default async function TransactionsPage({ searchParams }: { searchParams: Promise<{ sembol?: string; hata?: string }> }) {
+  const { sembol, hata } = await searchParams;
+  const { scope } = await getPrefs();
+  const db = getDb();
+  const { shares } = loadLedger(db);
+  const today = new Date().toISOString().slice(0, 10);
+  const accName = new Map(db.select().from(accounts).all().map((a) => [a.id, a.name]));
+  const visible = (id: string) => !weightOf(scope, id, today, shares).isZero();
+
+  type Row = { key: string; date: string; seq: number; account: string; what: string; detail: string; amount: string; del: () => React.ReactNode };
+  const rows: Row[] = [
+    ...db
+      .select()
+      .from(transactions)
+      .orderBy(desc(transactions.date), desc(transactions.seq))
+      .all()
+      .filter((t) => visible(t.accountId) && (!sembol || t.ticker === sembol))
+      .map((t) => ({
+        key: `t${t.id}`,
+        date: t.date,
+        seq: t.seq,
+        account: accName.get(t.accountId) ?? t.accountId,
+        what: `${TX_LABEL[t.type]} · ${t.ticker}`,
+        detail: `${qty(D(t.qty))} × ${money(D(t.price))}${t.note ? ` · ${t.note}` : ""}`,
+        amount: money(D(t.qty).times(t.price), "USD"),
+        del: () => (
+          <form action={removeTransaction}>
+            <input type="hidden" name="id" value={t.id} />
+            <button className="text-xs text-muted hover:text-down" title="Sil">
+              Sil
+            </button>
+          </form>
+        ),
+      })),
+    ...(sembol
+      ? []
+      : db
+          .select()
+          .from(cashMovements)
+          .orderBy(desc(cashMovements.date))
+          .all()
+          .filter((c) => visible(c.accountId))
+          .map((c) => ({
+            key: `c${c.id}`,
+            date: c.date,
+            seq: -1,
+            account: accName.get(c.accountId) ?? c.accountId,
+            what: CASH_LABEL[c.type] ?? c.type,
+            detail: [c.ticker, c.note].filter(Boolean).join(" · "),
+            amount: money(D(c.amount), c.currency),
+            del: () => (
+              <form action={removeCash}>
+                <input type="hidden" name="id" value={c.id} />
+                <button className="text-xs text-muted hover:text-down" title="Sil">
+                  Sil
+                </button>
+              </form>
+            ),
+          }))),
+  ].sort((a, b) => (a.date === b.date ? b.seq - a.seq : a.date < b.date ? 1 : -1));
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-baseline justify-between">
+        <h1 className="text-lg font-medium">İşlemlerim{sembol ? ` · ${sembol}` : ""}</h1>
+        <span className="text-sm text-muted">{rows.length} kayıt</span>
+      </div>
+      {hata && <p className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-down">{hata}</p>}
+      <ul className="divide-y divide-border rounded-lg border border-border">
+        {rows.map((r) => (
+          <li key={r.key} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+            <div className="min-w-0">
+              <div className="font-medium">{r.what}</div>
+              <div className="truncate text-xs text-muted">
+                <span className="num">{r.date}</span> · {r.account}
+                {r.detail ? ` · ${r.detail}` : ""}
+              </div>
+            </div>
+            <div className="flex shrink-0 items-center gap-3">
+              <span className="num">{r.amount}</span>
+              {r.del()}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

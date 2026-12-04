@@ -1,0 +1,42 @@
+/** Tüm dış veri bu arayüzden geçer (§2). Yahoo → FMP geçişi tek dosya değişikliği olur. */
+export interface Quote {
+  ticker: string;
+  last: number;
+  prevClose: number | null;
+  changePct: number | null;
+  /** Yahoo marketState: REGULAR, PRE, POST, CLOSED … */
+  marketState: string | null;
+  /** Fiyatın zamanı (ISO) */
+  time: string | null;
+  currency: string | null;
+  name: string | null;
+}
+
+export interface Bar {
+  /** İşlem günü, borsa saatine göre YYYY-MM-DD */
+  date: string;
+  open: number | null;
+  high: number | null;
+  low: number | null;
+  close: number;
+  adjClose: number | null;
+  volume: number | null;
+}
+
+export interface PriceProvider {
+  readonly name: string;
+  quotes(tickers: string[]): Promise<Quote[]>;
+  /** Günlük barlar, `from` dahil. */
+  history(ticker: string, from: string, to?: string): Promise<Bar[]>;
+}
+
+/** Sembol eşlemeleri (§2). */
+export const SYMBOLS = {
+  spx: "^GSPC",
+  ndx: "^NDX",
+  ixic: "^IXIC",
+  vix: "^VIX",
+  vxn: "^VXN",
+  usdtry: "USDTRY=X",
+  gold: "GC=F",
+} as const;
