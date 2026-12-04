@@ -86,4 +86,17 @@ describe("Midas ekstresi içe aktarma", () => {
     expect(again.trades + again.cash + again.dividends + again.adjustments.length).toBe(0);
     expect(db.select().from(s.transactions).all()).toHaveLength(2);
   });
+
+  it("elle girilmiş işlem ekstre gelince tekrar eklenmez, ekstreye göre düzeltilir", async () => {
+    const db = fresh();
+    const { addTransaction } = await import("@/lib/ledger-write");
+    const acc = createAccount(db, { name: "Ortak · Midas", kind: "BROKER_US", owners: ["mustafa"], openedAt: "2023-07-01" });
+    addTransaction(db, { accountId: acc, date: "2023-07-19", ticker: "NVDA", type: "BUY", qty: "6,913796768", price: "470,40", fee: "1.5", coverShortfall: true });
+    const rep = importMidas(db, acc, [parseMidas("a", july)]);
+    expect(rep.adopted).toBe(1);
+    expect(rep.trades).toBe(0);
+    const rows = db.select().from(s.transactions).all();
+    expect(rows).toHaveLength(1);
+    expect(Number(rows[0].qty) * Number(rows[0].price)).toBeCloseTo(3252.25, 6);
+  });
 });

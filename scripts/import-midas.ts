@@ -120,6 +120,7 @@ const source = () => "midas-import";
 function report(r: import("../lib/import/midas-import").ImportReport) {
   console.log(`\n${r.statements} ekstre (${r.from} → ${r.to})`);
   console.log(`  ${r.trades} alım/satım, ${r.cash} para hareketi, ${r.dividends} temettü eklendi; ${r.duplicates} satır zaten vardı`);
+  if (r.adopted) console.log(`  ${r.adopted} elle girilmiş işlem ekstreyle eşleşti ve ekstredeki tutara göre düzeltildi`);
   for (const s of r.splitsApplied) console.log(`  Bölünme: ${s.ticker} ${s.date} ×${s.ratio} (${s.trades} işlem düzeltildi)`);
   for (const a of r.adjustments) console.log(`  Nakit farkı düzeltmesi ${a.date}: ${a.amount} $`);
   for (const m of r.mismatches) console.log(`  ! ${m.month} ${m.ticker}: bizde ${m.ours}, ekstrede ${m.statement}`);

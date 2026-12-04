@@ -1,5 +1,5 @@
 import Decimal from "decimal.js";
-import { and, eq, like } from "drizzle-orm";
+import { and, eq, isNull, like } from "drizzle-orm";
 import type { DB } from "../db/client";
 import { loadLedger } from "../db/ledger";
 import { cashMovements, instruments, transactions } from "../db/schema";
@@ -24,6 +24,8 @@ export interface ImportReport {
   adjustments: { date: string; amount: string }[];
   /** Zaten eklenmiş olduğu için atlanan satırlar */
   duplicates: number;
+  /** Elle girilmiş, ekstreyle eşleşip düzeltilen işlemler */
+  adopted: number;
   /** Ekstredeki adetle uyuşmayan pozisyonlar (ay sonu) */
   mismatches: { month: string; ticker: string; ours: string; statement: string }[];
   skipped: string[];
@@ -53,6 +55,7 @@ export function importMidas(db: DB, accountId: string, statements: MidasStatemen
     dividends: 0,
     adjustments: [],
     duplicates: 0,
+    adopted: 0,
     mismatches: [],
     skipped: statements.flatMap((s) => s.skipped.map((x) => `${s.file}: ${x}`)),
     splitsApplied: [],
@@ -122,6 +125,22 @@ export function importMidas(db: DB, accountId: string, statements: MidasStatemen
           }
           const f = splitFactor(r.ticker, r.date);
           if (!f.eq(1)) splitHits.set(r.ticker, (splitHits.get(r.ticker) ?? 0) + 1);
+          const qty = D(r.qty).times(f);
+          const price = D(r.price).div(f).toDecimalPlaces(10).toString();
+          // Ekstre gelmeden elle girilmiş aynı işlem varsa yenisini ekleme: onu ekstreye göre düzelt
+          const manual = t
+            .select()
+            .from(transactions)
+            .where(and(eq(transactions.accountId, accountId), eq(transactions.date, r.date), eq(transactions.ticker, r.ticker), eq(transactions.type, r.side), isNull(transactions.importHash)))
+            .all()
+            .find((m) => D(m.qty).minus(qty).abs().lte("0.000001"));
+          if (manual) {
+            const after = t.update(transactions).set({ qty: qty.toString(), price, fee: r.fee, importHash: key }).where(eq(transactions.id, manual.id)).returning().get();
+            audit(t, "transactions", manual.id, "UPDATE", manual, after, source);
+            haveTx.add(key);
+            rep.adopted++;
+            continue;
+          }
           const row = t
             .insert(transactions)
             .values({
@@ -130,8 +149,8 @@ export function importMidas(db: DB, accountId: string, statements: MidasStatemen
               seq: nextSeq(r.date),
               ticker: r.ticker,
               type: r.side,
-              qty: D(r.qty).times(f).toString(),
-              price: D(r.price).div(f).toDecimalPlaces(10).toString(),
+              qty: qty.toString(),
+              price,
               fee: r.fee,
               pocketId: "P1",
               note: f.eq(1) ? "Midas ekstresi" : `Midas ekstresi (bölünme düzeltmesi ×${f.toString()}; ekstrede ${r.qty} adet)`,
