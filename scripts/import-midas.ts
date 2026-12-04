@@ -1,14 +1,15 @@
 /**
  * Midas aylık ekstrelerini (PDF) içe aktarır.
- * Kullanım: pnpm import:midas "<klasör veya pdf>" [--hesap "Ortak · Midas"] [--kisiler mustafa,es] [--dene]
+ * Kullanım: pnpm import:midas "<klasör veya pdf>" [--kisiler mustafa] [--hesap "Mustafa · Midas"] [--dene]
+ *  --kisiler  hesabın sahibi (varsayılan: ilk kişi). Eşin ekstreleri için: --kisiler es
  *  --dene   hiçbir şey yazmadan ne ekleneceğini gösterir
  * Aynı ekstreyi tekrar vermek güvenlidir: daha önce eklenen satırlar atlanır.
  */
 import { existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, inArray, ne } from "drizzle-orm";
 import { openDb } from "../lib/db/client";
-import { accounts, owners, transactions } from "../lib/db/schema";
+import { accountOwners, accounts, owners, transactions } from "../lib/db/schema";
 import { getProvider } from "../lib/data";
 import { backfillFrom } from "../lib/jobs";
 import { createAccount } from "../lib/family-write";
@@ -24,7 +25,7 @@ function arg(name: string) {
 async function main() {
   const target = process.argv.slice(2).find((a, i, all) => !a.startsWith("--") && !all[i - 1]?.startsWith("--hesap") && !all[i - 1]?.startsWith("--kisiler"));
   if (!target || !existsSync(target)) {
-    console.log('Kullanım: pnpm import:midas "<ekstre klasörü>" [--hesap "Ortak · Midas"] [--kisiler mustafa,es] [--dene]');
+    console.log('Kullanım: pnpm import:midas "<ekstre klasörü>" [--kisiler mustafa] [--hesap "Mustafa · Midas"] [--dene]');
     process.exit(1);
   }
   const dry = process.argv.includes("--dene");
@@ -41,22 +42,30 @@ async function main() {
   }
 
   const db = openDb();
-  const name = arg("--hesap") ?? "Ortak · Midas";
+  // Ekstre tek kişinin hesabıdır: varsayılan sahip ilk kişi (--kisiler ile değişir)
+  const all = db.select().from(owners).all().sort((a, b) => a.sort - b.sort);
+  const people = arg("--kisiler")?.split(",").map((s) => s.trim()) ?? all.slice(0, 1).map((o) => o.id);
+  const unknown = people.filter((p) => !all.some((o) => o.id === p));
+  if (unknown.length) {
+    console.log(`Kişi bulunamadı: ${unknown.join(", ")}. Kişiler: ${all.map((o) => `${o.id} (${o.name})`).join(", ")}`);
+    process.exit(1);
+  }
+  const name = arg("--hesap") ?? `${people.map((p) => all.find((o) => o.id === p)!.name).join(" + ")} · Midas`;
   let acc = db.select().from(accounts).where(and(eq(accounts.name, name), eq(accounts.kind, "BROKER_US"))).get();
+  // Aynı kişinin başka bir hisse hesabında işlem varsa hisseler iki kez sayılır
   const others = db
-    .select({ id: accounts.id, name: accounts.name })
+    .selectDistinct({ id: accounts.id, name: accounts.name })
     .from(accounts)
     .innerJoin(transactions, eq(transactions.accountId, accounts.id))
-    .where(and(eq(accounts.kind, "BROKER_US"), acc ? ne(accounts.id, acc.id) : undefined))
-    .groupBy(accounts.id)
+    .innerJoin(accountOwners, eq(accountOwners.accountId, accounts.id))
+    .where(and(eq(accounts.kind, "BROKER_US"), inArray(accountOwners.ownerId, people), acc ? ne(accounts.id, acc.id) : undefined))
     .all();
   if (others.length) {
-    console.log(`Dikkat: başka hisse hesaplarında da işlem var (${others.map((o) => o.name).join(", ")}).`);
+    console.log(`Dikkat: bu kişinin başka hisse hesabında da işlem var (${others.map((o) => o.name).join(", ")}).`);
     console.log("Aynı hisseler iki kez sayılmasın diye önce: pnpm db:reset -- --evet");
     process.exit(1);
   }
 
-  const people = arg("--kisiler")?.split(",").map((s) => s.trim()) ?? db.select().from(owners).all().sort((a, b) => a.sort - b.sort).slice(0, 2).map((o) => o.id);
   if (dry) console.log(`(deneme) Hesap: ${name}${acc ? "" : ` (yeni, sahipler: ${people.join(", ")})`}`);
 
   // Bölünmeler: ekstre dönemindeki her sembol için sağlayıcıdan
