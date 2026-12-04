@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+/* Koyu tema varsayılan (§1). Sayılar her zaman eş genişlikli yazı tipiyle. */
+:root {
+  --background: #0d1218;
+  --surface: #141b23;
+  --border: #233040;
+  --foreground: #e6edf3;
+  --muted: #8b98a5;
+  --up: #34d399;
+  --down: #f87171;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-up: var(--up);
+  --color-down: var(--down);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
