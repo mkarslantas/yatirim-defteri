@@ -54,4 +54,13 @@ export class YahooProvider implements PriceProvider {
     }
     return bars;
   }
+
+  async splits(ticker: string, from: string): Promise<{ date: string; ratio: string }[]> {
+    await sleep(this.delayMs);
+    const res = await this.yf.chart(ticker, { period1: from, interval: "1d", events: "split" });
+    const tz = res.meta.exchangeTimezoneName ?? "America/New_York";
+    return (res.events?.splits ?? [])
+      .filter((s) => s.numerator > 0 && s.denominator > 0)
+      .map((s) => ({ date: barDate(s.date, tz), ratio: String(s.numerator / s.denominator) }));
+  }
 }

@@ -28,6 +28,8 @@ export interface PriceProvider {
   quotes(tickers: string[]): Promise<Quote[]>;
   /** Günlük barlar, `from` dahil. */
   history(ticker: string, from: string, to?: string): Promise<Bar[]>;
+  /** Hisse bölünmeleri (ratio = yeni adet / eski adet). Desteklemeyen sağlayıcıda yok. */
+  splits?(ticker: string, from: string): Promise<{ date: string; ratio: string }[]>;
 }
 
 /** Sembol eşlemeleri (§2). */
