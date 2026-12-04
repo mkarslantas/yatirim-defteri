@@ -481,3 +481,24 @@ export function depositsView(db: DB, scope: Scope, today: string) {
   rows.sort((a, b) => (a.maturityDate < b.maturityDate ? -1 : 1));
   return { rows };
 }
+
+/** Hisse formu için kişiler ve hisse hesapları (kişinin sahibi olduğu, arşivlenmemiş). */
+export function stockPeople(db: DB) {
+  const day = istanbulToday();
+  const om = accountOwnersMap(db, day);
+  const brokers = db.select().from(accounts).orderBy(asc(accounts.name)).all().filter((a) => a.kind === "BROKER_US" && !a.archived);
+  return db
+    .select()
+    .from(owners)
+    .orderBy(asc(owners.sort))
+    .all()
+    .map((o) => ({
+      id: o.id,
+      name: o.name,
+      short: o.short,
+      color: o.color,
+      accounts: brokers
+        .filter((a) => (om.get(a.id) ?? []).some((x) => x.id === o.id))
+        .map((a) => ({ id: a.id, name: (om.get(a.id) ?? []).length > 1 ? `${a.name} (ortak)` : a.name })),
+    }));
+}

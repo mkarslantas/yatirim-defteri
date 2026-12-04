@@ -19,6 +19,7 @@ import {
   addTransfer,
   breakDeposit,
   createAccount,
+  ensureBrokerAccount,
   freeCashOn,
   renewOrCloseDeposit,
   updateOwner,
@@ -85,6 +86,19 @@ describe("kişiler", () => {
     expect(sh.filter((x) => x.accountId === shared).map((x) => x.shareBp)).toEqual([3_334, 3_333, 3_333]);
     expect(() => createAccount(db, { name: "Boş", kind: "CASH", owners: [], openedAt: "2026-09-01" })).toThrow();
     expect(() => updateOwner(db, "yok", { name: "X" })).toThrow(LedgerError);
+  });
+});
+
+describe("kişiye göre hisse", () => {
+  it("kişinin hisse hesabı yoksa bir kez açılır, sonra hep o kullanılır", async () => {
+    const db = await fresh();
+    expect(ensureBrokerAccount(db, "mustafa", "2026-12-01")).toBe("mustafa-us-broker");
+    const a = ensureBrokerAccount(db, "es", "2026-11-02");
+    const acc = db.select().from(s.accounts).where(eq(s.accounts.id, a)).get()!;
+    expect([acc.name, acc.kind, acc.currency, acc.openedAt]).toEqual(["Eşim · ABD Hisse", "BROKER_US", "USD", "2026-11-02"]);
+    expect(ensureBrokerAccount(db, "es", "2026-12-01")).toBe(a);
+    expect(db.select().from(s.accountOwners).where(eq(s.accountOwners.accountId, a)).all().map((x) => [x.ownerId, x.shareBp])).toEqual([["es", 10_000]]);
+    expect(() => ensureBrokerAccount(db, "yok", "2026-12-01")).toThrow(LedgerError);
   });
 });
 

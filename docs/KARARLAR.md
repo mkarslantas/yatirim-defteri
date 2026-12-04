@@ -31,3 +31,4 @@
 | Fon fiyatı | Elle giriş; alış/satış fiyatı o günün fiyatı olarak da kaydedilir; 3 iş gününden eski fiyat uyarılır. TEFAS çekici sonraya | TEFAS'ın resmi API'si yok |
 | Sayı girişi | Virgül varsa tr-TR (1.234,56); yoksa yalnız 3'lü gruplu nokta binliktir (250.000), diğer nokta ondalık (1.912345) | Fon fiyatı yazarken karışıklık |
 | Kişiler | İsim, kısa ad ve renk Hesaplar sayfasından değişir; çocuklar yeni kişi olarak eklenir. Hesap birden çok kişiye eşit payla ait olabilir | Mustafa, 4 Ara 2026: "Eşim" yerine isim, çocukların da adı |
+| Kişiye göre hisse | Kişi ekranından hisse eklerken kişi sabittir; kişinin hisse hesabı yoksa ilk hissede "<İsim> · ABD Hisse" açılır, tek hesap varsa sorulmaz. Hisse ekranının dönem kartları yalnız hisse hesaplarından | Mustafa, 4 Ara 2026 |

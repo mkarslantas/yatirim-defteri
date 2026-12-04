@@ -118,14 +118,17 @@ function AccountSelect({
 
 function TypeToggle({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: [string, string][] }) {
   return (
+    <>
+    <input type="hidden" name="type" value={value} />
     <div role="radiogroup" className={`grid gap-1 rounded-lg border border-border bg-background p-1 text-sm`} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
       {options.map(([v, l]) => (
         <label key={v} className={`cursor-pointer rounded-md py-1.5 text-center ${value === v ? "bg-surface font-medium" : "text-muted"}`}>
-          <input type="radio" name="type" value={v} checked={value === v} onChange={() => onChange(v)} className="sr-only" />
+          <input type="radio" value={v} checked={value === v} onChange={() => onChange(v)} className="sr-only" />
           {l}
         </label>
       ))}
     </div>
+    </>
   );
 }
 

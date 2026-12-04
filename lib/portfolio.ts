@@ -132,7 +132,8 @@ export async function getPortfolio(db: DB, scope: Scope, currency: Currency): Pr
   const yesterday = totalUsd.minus(todayUsd);
 
   // Dönem kartları: değer kayıtlarından, gösterim biriminde
-  const series = scopeSeries(db, scope, currency);
+  // Hisse ekranı yalnız hisse hesaplarının serisini kullanır (mevduat, altın, fon Genel Bakış'ta)
+  const series = scopeSeries(db, scope, currency, new Set(brokers.map((a) => a.id)));
   const bench = db.select().from(benchmarks).orderBy(asc(benchmarks.date)).all();
   const col = (k: "spxClose" | "ndxClose" | "ixicClose") =>
     bench.filter((b) => b[k] != null).map((b) => ({ date: b.date, close: b[k]! }));

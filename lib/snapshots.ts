@@ -155,13 +155,14 @@ export function catchUpSnapshots(db: DB, now: Date = new Date()): RebuildReport 
  * Kapsam serisi (§4.16): her gün Σ pay × gösterim birimine çevrilmiş hesap değeri.
  * Her gün kendi kuruyla çevrilir; kur yoksa o gün atlanır.
  */
-export function scopeSeries(db: DB, scope: Scope, display: Currency): ScopePoint[] {
+export function scopeSeries(db: DB, scope: Scope, display: Currency, onlyAccounts?: Set<string>): ScopePoint[] {
   const { shares } = loadLedger(db);
   const book = new DbPriceBook(db);
   const fx = book.fx.map((r) => ({ date: r.date, rate: r.v }));
   const rows = db.select().from(accountSnapshots).orderBy(asc(accountSnapshots.date)).all();
   const byDate = new Map<string, ScopePoint>();
   for (const r of rows) {
+    if (onlyAccounts && !onlyAccounts.has(r.accountId)) continue;
     const w = weightOf(scope, r.accountId, r.date, shares);
     if (w.isZero()) continue;
     if (r.currency !== display && !fx.some((f) => f.date <= r.date)) continue; // kur yok

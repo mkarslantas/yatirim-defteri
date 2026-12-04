@@ -5,7 +5,7 @@ import { DepositForm, FundForm, GoldForm, TransferForm } from "@/components/Fami
 import { getDb } from "@/lib/db/client";
 import { instruments, pockets } from "@/lib/db/schema";
 import { GOLD_UNITS } from "@/lib/engine";
-import { accountChoices } from "@/lib/family";
+import { accountChoices, stockPeople } from "@/lib/family";
 import { istanbulToday } from "@/lib/family-write";
 import { getPrefs } from "@/lib/prefs";
 
@@ -28,7 +28,8 @@ export default async function AddPage({ searchParams }: { searchParams: Promise<
   const db = getDb();
   const all = accountChoices(db, scope);
   const by = (...kinds: string[]) => accountChoices(db, scope, kinds);
-  const hasBroker = by("BROKER_US").some((a) => a.inScope);
+  // Kişi ekranında, kişinin hisse hesabı yoksa varsayılan sekme mevduat (eşin telefonu); ? tur=hisse ile her zaman hisse
+  const hasBroker = scope.kind === "family" || stockPeople(db).some((p) => p.id === scope.ownerId && p.accounts.length > 0);
   const tab: Tab = (TABS.find(([k]) => k === tur)?.[0] ?? (hasBroker ? "hisse" : "mevduat")) as Tab;
   const today = istanbulToday();
 
@@ -41,7 +42,7 @@ export default async function AddPage({ searchParams }: { searchParams: Promise<
           </Link>
         ))}
       </nav>
-      {tab === "hisse" && <TransactionForm accounts={by("BROKER_US")} pockets={db.select().from(pockets).orderBy(asc(pockets.sort)).all()} today={today} />}
+      {tab === "hisse" && <TransactionForm people={stockPeople(db)} fixedOwner={scope.kind === "owner" ? scope.ownerId : undefined} pockets={db.select().from(pockets).orderBy(asc(pockets.sort)).all()} today={today} />}
       {tab === "mevduat" && <DepositForm accounts={by("BANK_DEPOSIT", "CASH")} today={today} />}
       {tab === "altin" && <GoldForm accounts={by("GOLD", "CASH", "BANK_DEPOSIT").filter((a) => a.currency === "TRY")} units={Object.entries(GOLD_UNITS).map(([k, v]) => [k, v.label])} today={today} prices={{}} />}
       {tab === "fon" && (

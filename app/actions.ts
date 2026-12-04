@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { ZodError } from "zod";
 import { getDb } from "@/lib/db/client";
+import { ensureBrokerAccount } from "@/lib/family-write";
 import { LedgerError, addCash, addTransaction, deleteCash, deleteTransaction } from "@/lib/ledger-write";
 import { CURRENCY_COOKIE, SCOPE_COOKIE } from "@/lib/prefs";
 
@@ -33,8 +34,10 @@ function errorMessage(e: unknown): string {
 
 export async function submitTransaction(_: FormState, fd: FormData): Promise<FormState> {
   try {
-    const r = addTransaction(getDb(), {
-      accountId: String(fd.get("accountId")),
+    const db = getDb();
+    const accountId = fd.get("accountId") ? String(fd.get("accountId")) : ensureBrokerAccount(db, String(fd.get("ownerId") ?? ""), String(fd.get("date")));
+    const r = addTransaction(db, {
+      accountId,
       date: String(fd.get("date")),
       ticker: String(fd.get("ticker")),
       type: String(fd.get("type")) as "BUY",

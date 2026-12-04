@@ -16,7 +16,10 @@ export default async function PortfolioPage() {
   if (!p.hasStockAccounts)
     return (
       <div className="rounded-lg border border-border bg-surface p-6 text-sm text-muted">
-        Bu kapsamda hisse hesabı yok. Mevduat, altın ve fonlar Genel Bakış ekranında.
+        <p>Bu kişinin henüz hissesi yok.</p>
+        <Link href="/islem-ekle?tur=hisse" className="mt-3 inline-block rounded-md bg-sky-500 px-4 py-2 font-medium text-white">
+          Hisse ekle
+        </Link>
       </div>
     );
 

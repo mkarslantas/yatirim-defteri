@@ -125,6 +125,30 @@ export function updateOwner(db: DB, id: string, form: OwnerForm, source = "form"
   audit(db, "owners", id, "UPDATE", before, { ...before, ...next }, source);
 }
 
+/**
+ * Kişinin hisse hesabı: varsa ilk (tek sahipli öncelikli), yoksa "<İsim> · ABD Hisse" adıyla açılır.
+ * Kişi ekranından hisse eklerken hesap sorulmasın diye (Mustafa, 4 Ara 2026).
+ */
+export function ensureBrokerAccount(db: DB, ownerId: string, day: string): string {
+  const o = db.select().from(owners).where(eq(owners.id, ownerId)).get();
+  if (!o) throw new LedgerError("Kişi bulunamadı");
+  const mine = db
+    .select()
+    .from(accountOwners)
+    .where(eq(accountOwners.ownerId, ownerId))
+    .all()
+    .map((r) => r.accountId);
+  const brokers = db
+    .select()
+    .from(accounts)
+    .all()
+    .filter((a) => a.kind === "BROKER_US" && !a.archived && mine.includes(a.id));
+  const solo = brokers.find((a) => db.select().from(accountOwners).where(eq(accountOwners.accountId, a.id)).all().length === 1);
+  if (solo ?? brokers[0]) return (solo ?? brokers[0]).id;
+  const opened = day < istanbulToday() ? day : istanbulToday();
+  return createAccount(db, { name: `${o.name} · ABD Hisse`, kind: "BROKER_US", owners: [ownerId], openedAt: opened }, "auto");
+}
+
 export function setArchived(db: DB, id: string, archived: boolean, source = "form") {
   const a = getAccount(db, id);
   db.update(accounts).set({ archived }).where(eq(accounts.id, id)).run();
