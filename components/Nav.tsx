@@ -3,32 +3,51 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const LINKS = [
-  { href: "/", label: "Portföy", icon: "◧" },
-  { href: "/islemler", label: "İşlemler", icon: "≡" },
-  { href: "/islem-ekle", label: "Ekle", icon: "+" },
-  { href: "/kapananlar", label: "Kapananlar", icon: "✓" },
+const DESKTOP = [
+  { href: "/", label: "Genel Bakış" },
+  { href: "/hisse-portfoy", label: "Hisse" },
+  { href: "/altin", label: "Altın" },
+  { href: "/mevduat", label: "Mevduat" },
+  { href: "/fonlar", label: "Fonlar" },
+  { href: "/islemler", label: "İşlemler" },
+  { href: "/kapananlar", label: "Kapananlar" },
+  { href: "/hesaplar", label: "Hesaplar" },
+  { href: "/vergi", label: "Vergi" },
 ];
+
+const MOBILE = [
+  { href: "/", label: "Genel", icon: "◧" },
+  { href: "/hisse-portfoy", label: "Hisse", icon: "↗" },
+  { href: "/islem-ekle", label: "Ekle", icon: "+" },
+  { href: "/mevduat", label: "Mevduat", icon: "▤" },
+  { href: "/diger", label: "Diğer", icon: "⋯" },
+];
+
+/** "Diğer" sekmesi altındaki sayfalar aktif sayılır. */
+const MORE = ["/altin", "/fonlar", "/islemler", "/kapananlar", "/hesaplar", "/vergi", "/diger"];
 
 function useActive() {
   const path = usePathname();
-  return (h: string) => (h === "/" ? path === "/" : path.startsWith(h));
+  return (h: string) => (h === "/" ? path === "/" : h === "/diger" ? MORE.some((m) => path.startsWith(m)) : path.startsWith(h));
 }
 
-/** Masaüstü üst menü. */
+/** Masaüstü üst menü (§8). */
 export function Nav() {
   const active = useActive();
   return (
-    <nav className="hidden gap-1 sm:flex">
-      {LINKS.map((l) => (
+    <nav className="hidden flex-wrap items-center gap-1 md:flex">
+      {DESKTOP.map((l) => (
         <Link
           key={l.href}
           href={l.href}
-          className={`rounded-md px-3 py-1.5 text-sm ${active(l.href) ? "bg-surface text-foreground" : "text-muted hover:text-foreground"}`}
+          className={`rounded-md px-2.5 py-1.5 text-sm ${active(l.href) ? "bg-surface text-foreground" : "text-muted hover:text-foreground"}`}
         >
           {l.label}
         </Link>
       ))}
+      <Link href="/islem-ekle" className="ml-1 rounded-md bg-sky-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-400">
+        + Ekle
+      </Link>
     </nav>
   );
 }
@@ -40,14 +59,14 @@ export function Nav() {
 export function MobileTabs() {
   const active = useActive();
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden">
-      {LINKS.map((l) => (
+    <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+      {MOBILE.map((l) => (
         <Link
           key={l.href}
           href={l.href}
           className={`flex flex-col items-center gap-0.5 py-2 text-xs ${active(l.href) ? "text-sky-400" : "text-muted"}`}
         >
-          <span aria-hidden className="text-base leading-none">
+          <span aria-hidden className={`leading-none ${l.href === "/islem-ekle" ? "flex h-6 w-6 items-center justify-center rounded-full bg-sky-500 text-white" : "text-base"}`}>
             {l.icon}
           </span>
           {l.label}

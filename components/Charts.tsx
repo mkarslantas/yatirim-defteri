@@ -63,3 +63,33 @@ export function Donut({ data }: { data: { label: string; color: string; value: n
     </div>
   );
 }
+
+/** Varlık sınıflarına göre yığılmış değer grafiği (§9.0). */
+export function StackedChart({
+  data,
+  layers,
+  currency,
+}: {
+  data: Record<string, number | string>[];
+  layers: { key: string; label: string; color: string }[];
+  currency: "USD" | "TRY";
+}) {
+  if (data.length < 2) return <p className="py-10 text-center text-sm text-muted">Grafik için en az iki günlük değer kaydı gerekiyor.</p>;
+  const used = layers.filter((l) => data.some((d) => Number(d[l.key] ?? 0) > 0));
+  return (
+    <ResponsiveContainer width="100%" height={240}>
+      <AreaChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+        <XAxis dataKey="date" tick={{ fill: "#8b98a5", fontSize: 11 }} tickFormatter={(d: string) => `${d.slice(8)}.${d.slice(5, 7)}`} minTickGap={40} axisLine={false} tickLine={false} />
+        <YAxis hide />
+        <Tooltip
+          contentStyle={{ background: "#141b23", border: "1px solid #233040", borderRadius: 8, fontSize: 12 }}
+          labelStyle={{ color: "#8b98a5" }}
+          formatter={(v, name) => [fmt(Number(v), currency), used.find((l) => l.key === name)?.label ?? String(name)]}
+        />
+        {used.map((l) => (
+          <Area key={l.key} type="monotone" dataKey={l.key} stackId="1" stroke={l.color} fill={l.color} fillOpacity={0.35} strokeWidth={1.5} isAnimationActive={false} />
+        ))}
+      </AreaChart>
+    </ResponsiveContainer>
+  );
+}

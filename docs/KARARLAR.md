@@ -14,12 +14,19 @@
 | Sahiplik payları | Baz puan (10.000 = %100) + `effective_from`; toplam %100 değilse ret | Pay değişikliği geçmişi yeniden yazmasın |
 | Transferler | Her bacak kendi hesabının kapsam ağırlığıyla dış akış; aile kapsamında birbirini götürür | §4.16'nın genel hali |
 | Mevduat yenileme | Vade sonu net tutar yeni anapara | Şartname sessiz |
-| Fiziki altın | Gram dışında çeyrek / yarım / tam / 22 ayar birimleri (has altın içeriğiyle) | Gram/ons modeli ziynet altını karşılamıyor |
+| Fiziki altın | Gram dışında çeyrek / yarım / tam / ikibuçukluk / beşli / Ata-Reşat / Ata beşli / 22-18-14 ayar gram (has altın içeriğiyle) | Ailede her türden altın var; gram/ons modeli ziynet altını karşılamıyor |
 | Altın fiyatı | GC=F + makas ayarı + elle fiyat (`gold_price_overrides`) | Banka/kuyumcu fiyatı farklı |
 | Fiyat geçmişi | Değerlemede düzeltilmemiş `close`; bölünmeler `corporate_actions` ile | `adj_close` × düzeltilmemiş adet çift düzeltme yapar |
 | Vergi | Yalnız döküm/dışa aktarma; vergi hesaplanmaz | §9.19; OPEN lotlarının gerçek alış bilgisi yok (`orig_acq_date`, `orig_cost` alanları hazır) |
-| Açılış değeri (9.696 $) | Varsayılan: OPEN o günün (hafta sonuysa sonraki işlem gününün) kapanışıyla değerlenir; `app_settings.opening_mode = entry` ile giriş fiyatına çevrilebilir. `pnpm prices:check-opening` ikisini 9.696 $ ile karşılaştırır | Giriş fiyatlarıyla 9.873,82 $ çıkıyor |
+| Açılış değeri (9.696 $) | Varsayılan: OPEN o günün (hafta sonuysa sonraki işlem gününün) kapanışıyla değerlenir; `app_settings.opening_mode = entry` ile giriş fiyatına çevrilebilir. `pnpm prices:check-opening` ikisini 9.696 $ ile karşılaştırır | **Doğrulandı (4 Ara 2026, gerçek Yahoo verisi):** kapanışla 9.694,54 $ (fark −1,46 $, yuvarlama), girişle 9.873,82 $. Varsayılan doğru |
 | Eksik fiyat | Bir sembolün hiç fiyatı yoksa o günden itibaren değer kaydı yazılmaz (sıfır değer kaydedilmez); fiyatı eski olan gün işaretlenir | Yanlış performans yerine boşluk |
 | Değer kaydı zamanı | 16:15 New York (yaz: 23:15, kış: 00:15 TSİ); son kayıt günü her eşitlemede yeniden yazılır | Kapanış sonrası düzeltmeler yakalanır |
 | Hisse ekranı para birimi | Pozisyonlar USD; toplamlar ve dönem kartları seçili birimde (TL ise her gün kendi kuruyla) | §4.14 |
 | Yedek | `VACUUM INTO`, bütünlük denetimi, 30 gün | WAL açıkken dosya kopyası güvenli değil |
+| Genel Bakış başlığı | Toplam ve dönem kartları TL; dokununca USD (üst çubuktaki ₺/$ varsayılanı değiştirir) | Mustafa, 4 Ara 2026 |
+| Sonradan eklenen hesap | Hesabın ilk değer kaydında o gün var olan her şey "açılış eklenen" sayılır (dış akış hariç) | Eşin hesapları aileye eklenince kâr gibi görünmesin |
+| "Zaten vardı" mevduat | Girdiği gündeki değeriyle (işlemiş faiz dahil) açılış eklenen | Anaparayla eklense geçmiş faiz kâr sayılırdı |
+| Mevduat yenileme (oran değişimi) | Otomatik yenilenen mevduatın geçmiş dönemleri ayrı satırlara dökülür; son vadeden yeni oranla yeni dönem | Oran değişince geçmiş değer yeniden yazılmasın |
+| Stopaj varsayılanı | `config/tax.ts`: TL 6 aya kadar %17,5, 1 yıla kadar %15, üstü %10; USD %25 [VARSAYIM]; her mevduatta düzenlenir | Oranlar dönemsel değişiyor; dekont esas |
+| Fon fiyatı | Elle giriş; alış/satış fiyatı o günün fiyatı olarak da kaydedilir; 3 iş gününden eski fiyat uyarılır. TEFAS çekici sonraya | TEFAS'ın resmi API'si yok |
+| Sayı girişi | Virgül varsa tr-TR (1.234,56); yoksa yalnız 3'lü gruplu nokta binliktir (250.000), diğer nokta ondalık (1.912345) | Fon fiyatı yazarken karışıklık |

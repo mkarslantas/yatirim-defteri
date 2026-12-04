@@ -1,10 +1,12 @@
-import { and, asc, desc, eq, gte, lt } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNull, lt } from "drizzle-orm";
 import type { DB } from "./db/client";
 import { loadLedger } from "./db/ledger";
 import { DbPriceBook } from "./db/pricebook";
 import { accountSnapshots, accounts, appSettings, deposits } from "./db/schema";
 import {
   ZERO,
+  ASSET_CLASSES,
+  emptyParts,
   computeAccountSnapshots,
   nextTradingDay,
   nyDate,
@@ -14,6 +16,7 @@ import {
   toDisplay,
   tradingDays,
   weightOf,
+  type AssetClass,
   type Currency,
   type DepositRow,
   type OpeningMode,
@@ -39,7 +42,7 @@ export function lastDueTradingDay(now: Date = new Date()): string {
   return t;
 }
 
-function loadDeposits(db: DB): DepositRow[] {
+export function loadDeposits(db: DB): DepositRow[] {
   return db
     .select()
     .from(deposits)
@@ -125,6 +128,7 @@ export function rebuildSnapshots(db: DB, opts: { from?: string; to?: string } = 
             fxRate: fx?.v.toString() ?? null,
             fxDate: fx?.date ?? null,
             stalePrice: r.stale,
+            partsJson: JSON.stringify(Object.fromEntries(Object.entries(r.parts).map(([k, v]) => [k, v.toString()]))),
           })
           .run();
         report.rows++;
@@ -138,6 +142,9 @@ export function rebuildSnapshots(db: DB, opts: { from?: string; to?: string } = 
 
 /** Eksik günleri telafi eder: son kayıttan sonraki günleri yazar (Mac uyuduysa). */
 export function catchUpSnapshots(db: DB, now: Date = new Date()): RebuildReport | null {
+  // Varlık dağılımı sütunundan önce yazılmış kayıtlar varsa baştan yeniden hesapla (tek seferlik).
+  const old = db.select({ d: accountSnapshots.date }).from(accountSnapshots).where(isNull(accountSnapshots.partsJson)).get();
+  if (old) return rebuildSnapshots(db, { to: lastDueTradingDay(now) });
   const last = db.select({ d: accountSnapshots.date }).from(accountSnapshots).orderBy(desc(accountSnapshots.date)).get()?.d;
   const to = lastDueTradingDay(now);
   // Son kayıt günü de yeniden yazılır: o gün geç gelen fiyat düzeltmeleri yakalanır.
@@ -163,6 +170,12 @@ export function scopeSeries(db: DB, scope: Scope, display: Currency): ScopePoint
     p.value = p.value.plus(conv(r.valueNative));
     p.flow = p.flow.plus(conv(r.netExternalFlowNative));
     p.opening = p.opening.plus(conv(r.openingAddedNative));
+    if (r.partsJson) {
+      const parts = JSON.parse(r.partsJson) as Record<AssetClass, string>;
+      const acc = p.parts ?? emptyParts();
+      for (const k of ASSET_CLASSES) acc[k] = acc[k].plus(conv(parts[k] ?? "0"));
+      p.parts = acc;
+    }
     byDate.set(r.date, p);
   }
   return [...byDate.values()].sort((a, b) => (a.date < b.date ? -1 : 1));

@@ -6,13 +6,14 @@ import { accounts, auditLog, cashMovements, instruments, transactions } from "./
 import { D, cashBalance, replayLedger, txCashEffect, type TxInput } from "./engine";
 import { rebuildSnapshots } from "./snapshots";
 
-const decimal = z
+export const decimal = z
   .string()
   .trim()
-  .transform((v) => v.replace(/\./g, "").replace(",", ".")) // tr-TR: 1.234,56 → 1234.56
+  // tr-TR: "1.234,56" → 1234.56 · "250.000" → 250000 (binlik) · "1.912345" ya da "12.5" → ondalık nokta
+  .transform((v) => (v.includes(",") || /^\d{1,3}(\.\d{3})+$/.test(v) ? v.replace(/\./g, "").replace(",", ".") : v))
   .refine((v) => /^\d+(\.\d+)?$/.test(v), "Sayı girin (ör. 12,5)");
-const plainDecimal = z.union([z.number(), z.string()]).transform((v) => String(v)).pipe(decimal);
-const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tarih YYYY-AA-GG olmalı");
+export const plainDecimal = z.union([z.number(), z.string()]).transform((v) => String(v)).pipe(decimal);
+export const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tarih YYYY-AA-GG olmalı");
 
 export const txSchema = z.object({
   accountId: z.string().min(1),
@@ -51,7 +52,7 @@ export class LedgerError extends Error {
   name = "LedgerError";
 }
 
-const audit = (db: DB, table: string, rowId: string | number, action: "INSERT" | "DELETE", before: unknown, after: unknown, source: string) =>
+export const audit = (db: DB, table: string, rowId: string | number, action: "INSERT" | "UPDATE" | "DELETE", before: unknown, after: unknown, source: string) =>
   db
     .insert(auditLog)
     .values({

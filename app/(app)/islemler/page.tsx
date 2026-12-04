@@ -2,7 +2,7 @@ import { desc } from "drizzle-orm";
 import { removeCash, removeTransaction } from "@/app/actions";
 import { getDb } from "@/lib/db/client";
 import { accounts, cashMovements, transactions } from "@/lib/db/schema";
-import { D, weightOf } from "@/lib/engine";
+import { D, GOLD_UNITS, weightOf } from "@/lib/engine";
 import { loadLedger } from "@/lib/db/ledger";
 import { money, qty } from "@/lib/format";
 import { getPrefs } from "@/lib/prefs";
@@ -31,6 +31,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   const { shares } = loadLedger(db);
   const today = new Date().toISOString().slice(0, 10);
   const accName = new Map(db.select().from(accounts).all().map((a) => [a.id, a.name]));
+  const accCcy = new Map(db.select().from(accounts).all().map((a) => [a.id, a.currency]));
   const visible = (id: string) => !weightOf(scope, id, today, shares).isZero();
 
   type Row = { key: string; date: string; seq: number; account: string; what: string; detail: string; amount: string; del: () => React.ReactNode };
@@ -46,9 +47,9 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         date: t.date,
         seq: t.seq,
         account: accName.get(t.accountId) ?? t.accountId,
-        what: `${TX_LABEL[t.type]} · ${t.ticker}`,
-        detail: `${qty(D(t.qty))} × ${money(D(t.price))}${t.note ? ` · ${t.note}` : ""}`,
-        amount: money(D(t.qty).times(t.price), "USD"),
+        what: `${TX_LABEL[t.type]} · ${GOLD_UNITS[t.ticker]?.label ?? t.ticker.replace("TEFAS:", "Fon ")}`,
+        detail: `${qty(D(t.qty))} × ${money(D(t.price), accCcy.get(t.accountId))}${t.note ? ` · ${t.note}` : ""}`,
+        amount: money(D(t.qty).times(t.price), accCcy.get(t.accountId)),
         del: () => (
           <form action={removeTransaction}>
             <input type="hidden" name="id" value={t.id} />

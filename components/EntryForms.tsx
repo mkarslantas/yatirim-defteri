@@ -9,14 +9,14 @@ interface Account {
   currency: "USD" | "TRY";
 }
 
-const input = "w-full rounded-md border border-border bg-background px-3 py-2 outline-none focus:border-sky-400";
-const label = "block space-y-1 text-sm";
+export const input = "w-full rounded-md border border-border bg-background px-3 py-2 outline-none focus:border-sky-400";
+export const label = "block space-y-1 text-sm";
 
 /**
  * React 19 form eylemleri gönderimden sonra formu her zaman sıfırlar; hata olunca kullanıcı
  * girdisini kaybetmesin diye gönderimi elle yapıp yalnız başarıda sıfırlıyoruz.
  */
-function useKeepOnError(action: (fd: FormData) => void, state: FormState) {
+export function useKeepOnError(action: (fd: FormData) => void, state: FormState) {
   const ref = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (state?.ok) ref.current?.reset();
@@ -29,7 +29,7 @@ function useKeepOnError(action: (fd: FormData) => void, state: FormState) {
   return { ref, onSubmit };
 }
 
-function Result({ state }: { state: FormState }) {
+export function Result({ state }: { state: FormState }) {
   if (!state) return null;
   return <p className={`text-sm ${state.ok ? "text-up" : "text-down"}`}>{state.message}</p>;
 }
