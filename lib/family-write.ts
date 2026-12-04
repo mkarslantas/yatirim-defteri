@@ -42,8 +42,9 @@ export const accountSchema = z.object({
   kind: z.enum(["BROKER_US", "BANK_DEPOSIT", "GOLD", "FUND", "CASH"]),
   currency: z.enum(["USD", "TRY"]).optional(),
   institution: optText,
-  /** Tek sahip id'si ya da "joint" (tüm sahipler eşit pay) */
-  owner: z.string().min(1, "Sahip seçin"),
+  /** Sahip id'leri: birden fazlaysa eşit pay. "joint" = tüm kişiler (eski kullanım). */
+  owners: z.array(z.string().min(1)).min(1, "En az bir sahip seçin").optional(),
+  owner: z.string().min(1).optional(),
   openedAt: date,
   /** Hesapta zaten olan nakit (açılış bakiyesi, kâr sayılmaz) */
   openingCash: plainDecimal.optional(),
@@ -53,9 +54,10 @@ export type AccountForm = z.input<typeof accountSchema>;
 export function createAccount(db: DB, form: AccountForm, source = "form"): string {
   const f = accountSchema.parse(form);
   const currency = f.kind === "BANK_DEPOSIT" || f.kind === "CASH" ? (f.currency ?? "TRY") : ACCOUNT_KINDS[f.kind].currency;
-  const ownerIds = f.owner === "joint" ? db.select().from(owners).all().map((o) => o.id) : [f.owner];
-  if (!ownerIds.length || (f.owner !== "joint" && !db.select().from(owners).where(eq(owners.id, f.owner)).get()))
-    throw new LedgerError("Sahip bulunamadı");
+  const known = new Set(db.select().from(owners).all().map((o) => o.id));
+  const ownerIds = [...new Set(f.owners ?? (f.owner === "joint" ? [...known] : f.owner ? [f.owner] : []))];
+  if (!ownerIds.length) throw new LedgerError("En az bir sahip seçin");
+  if (ownerIds.some((o) => !known.has(o))) throw new LedgerError("Sahip bulunamadı");
   const slug = f.name
     .replace(/ı/g, "i")
     .normalize("NFD")
@@ -81,6 +83,46 @@ export function createAccount(db: DB, form: AccountForm, source = "form"): strin
   });
   rebuildSnapshots(db, { from: f.openedAt });
   return id;
+}
+
+// ---------------------------------------------------------------- Kişiler
+
+export const OWNER_COLORS = ["#60a5fa", "#f472b6", "#34d399", "#fbbf24", "#a78bfa", "#fb923c", "#22d3ee", "#f87171"];
+
+export const ownerSchema = z.object({
+  name: z.string().trim().min(1, "İsim yazın").max(40),
+  /** Kapsam düğmesinde görünen kısa ad; boşsa isim */
+  short: z.string().trim().max(12).optional().transform((v) => v || undefined),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Renk seçin").optional(),
+});
+export type OwnerForm = z.input<typeof ownerSchema>;
+
+/** Yeni kişi (ör. çocuk). Hesabı olmayan kişi kapsam seçicide görünür, toplamı 0'dır. */
+export function addOwner(db: DB, form: OwnerForm, source = "form"): string {
+  const f = ownerSchema.parse(form);
+  const all = db.select().from(owners).all();
+  const slug = f.name.replace(/ı/g, "i").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 20) || "kisi";
+  const id = all.some((o) => o.id === slug) ? `${slug}-${randomUUID().slice(0, 4)}` : slug;
+  const row = {
+    id,
+    name: f.name,
+    short: f.short ?? f.name.slice(0, 12),
+    color: f.color ?? OWNER_COLORS[all.length % OWNER_COLORS.length],
+    sort: Math.max(0, ...all.map((o) => o.sort)) + 1,
+  };
+  db.insert(owners).values(row).run();
+  audit(db, "owners", id, "INSERT", null, row, source);
+  return id;
+}
+
+/** İsim, kısa ad ve renk değişir; kimlik (id) ve geçmiş kayıtlar aynı kalır. */
+export function updateOwner(db: DB, id: string, form: OwnerForm, source = "form") {
+  const f = ownerSchema.parse(form);
+  const before = db.select().from(owners).where(eq(owners.id, id)).get();
+  if (!before) throw new LedgerError("Kişi bulunamadı");
+  const next = { name: f.name, short: f.short ?? f.name.slice(0, 12), color: f.color ?? before.color };
+  db.update(owners).set(next).where(eq(owners.id, id)).run();
+  audit(db, "owners", id, "UPDATE", before, { ...before, ...next }, source);
 }
 
 export function setArchived(db: DB, id: string, archived: boolean, source = "form") {

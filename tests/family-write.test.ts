@@ -14,12 +14,14 @@ import { depositsView, holdingsView, liveAccounts } from "@/lib/family";
 import {
   addDeposit,
   addFundTx,
+  addOwner,
   addGoldTx,
   addTransfer,
   breakDeposit,
   createAccount,
   freeCashOn,
   renewOrCloseDeposit,
+  updateOwner,
 } from "@/lib/family-write";
 import { LedgerError } from "@/lib/ledger-write";
 import { runSeed } from "@/lib/seed/run";
@@ -65,6 +67,24 @@ describe("hesaplar ve paylar (§9.15)", () => {
     expect(freeCashOn(db, a, "2026-09-01").toNumber()).toBe(50_000);
     const c = db.select().from(s.cashMovements).where(eq(s.cashMovements.accountId, a)).get()!;
     expect(c.type).toBe("OPENING_BALANCE");
+  });
+});
+
+describe("kişiler", () => {
+  it("isim değişir, kimlik ve geçmiş aynı kalır; çocuk eklenir ve kendi hesabını alır", async () => {
+    const db = await fresh();
+    updateOwner(db, "es", { name: "Zeynep", short: "Zeynep" });
+    expect(db.select().from(s.owners).where(eq(s.owners.id, "es")).get()).toMatchObject({ name: "Zeynep", short: "Zeynep", color: "#f472b6" });
+    const kid = addOwner(db, { name: "Ali Kemal" });
+    expect(kid).toBe("ali-kemal");
+    expect(addOwner(db, { name: "Ali Kemal" })).toMatch(/^ali-kemal-[0-9a-f]{4}$/);
+    const acc = createAccount(db, { name: "Ali · Altın", kind: "GOLD", owners: [kid], openedAt: "2026-09-01" });
+    const shared = createAccount(db, { name: "Ortak · Vadeli", kind: "BANK_DEPOSIT", owners: ["mustafa", "es", kid], openedAt: "2026-09-01" });
+    const sh = db.select().from(s.accountOwners).all();
+    expect(sh.filter((x) => x.accountId === acc).map((x) => [x.ownerId, x.shareBp])).toEqual([[kid, 10_000]]);
+    expect(sh.filter((x) => x.accountId === shared).map((x) => x.shareBp)).toEqual([3_334, 3_333, 3_333]);
+    expect(() => createAccount(db, { name: "Boş", kind: "CASH", owners: [], openedAt: "2026-09-01" })).toThrow();
+    expect(() => updateOwner(db, "yok", { name: "X" })).toThrow(LedgerError);
   });
 });
 

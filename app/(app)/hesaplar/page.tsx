@@ -1,10 +1,10 @@
 import { asc } from "drizzle-orm";
 import { toggleArchive } from "@/app/family-actions";
-import { AccountForm, OwnerChips, TransferForm } from "@/components/FamilyForms";
+import { AccountForm, OwnerChips, OwnerForm, TransferForm } from "@/components/FamilyForms";
 import { getDb } from "@/lib/db/client";
 import { accounts, owners } from "@/lib/db/schema";
 import { accountChoices, accountOwnersMap, liveAccounts, liveBook } from "@/lib/family";
-import { ACCOUNT_KINDS, istanbulToday } from "@/lib/family-write";
+import { ACCOUNT_KINDS, OWNER_COLORS, istanbulToday } from "@/lib/family-write";
 import { money } from "@/lib/format";
 import { getPrefs } from "@/lib/prefs";
 
@@ -60,6 +60,16 @@ export default async function AccountsPage() {
         <p className="text-xs text-muted">Arşivlenen hesap formlarda görünmez; geçmiş değerleri korunur.</p>
       </section>
       <section className="space-y-5">
+        <div className="space-y-4 rounded-xl border border-border bg-surface p-5">
+          <h2 className="font-medium">Kişiler</h2>
+          <p className="text-xs text-muted">Kısa ad üstteki seçicide görünür. İsmi değiştirmek geçmiş kayıtları etkilemez.</p>
+          {os.map((o) => (
+            <OwnerForm key={o.id} owner={o} />
+          ))}
+          <div className="border-t border-border pt-4">
+            <OwnerForm nextColor={OWNER_COLORS[os.length % OWNER_COLORS.length]} />
+          </div>
+        </div>
         <AccountForm
           owners={os}
           kinds={Object.entries(ACCOUNT_KINDS).map(([k, v]) => [k, v.label])}

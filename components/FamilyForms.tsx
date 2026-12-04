@@ -11,6 +11,7 @@ import {
   submitGold,
   submitGoldPrice,
   submitGoldSpread,
+  submitOwner,
   submitRenew,
   submitTransfer,
 } from "@/app/family-actions";
@@ -136,9 +137,42 @@ const TX_TYPES: [string, string][] = [
 
 // ---------------------------------------------------------------- Hesaplar
 
+/** Kişi düzenle (id varsa) ya da yeni kişi ekle. */
+export function OwnerForm({ owner, nextColor }: { owner?: { id: string; name: string; short: string; color: string }; nextColor?: string }) {
+  const { state, pending, form } = useForm(submitOwner);
+  return (
+    <form ref={owner ? undefined : form.ref} onSubmit={form.onSubmit} className="grid grid-cols-[1fr_5.5rem_3rem_auto] items-end gap-2">
+      {owner && <input type="hidden" name="id" value={owner.id} />}
+      <label className={label}>
+        <span className="text-muted">İsim</span>
+        <input name="name" defaultValue={owner?.name} required placeholder="Ayşe" className={input} />
+      </label>
+      <label className={label}>
+        <span className="text-muted">Kısa ad</span>
+        <input name="short" defaultValue={owner?.short} maxLength={12} placeholder="Ayşe" className={input} />
+      </label>
+      <label className={label}>
+        <span className="text-muted">Renk</span>
+        <input name="color" type="color" defaultValue={owner?.color ?? nextColor ?? "#34d399"} className="h-10 w-full rounded-md border border-border bg-background p-1" />
+      </label>
+      <button disabled={pending} className={owner ? "rounded-md border border-border px-3 py-2 text-sm hover:border-sky-400" : btn}>
+        {pending ? "…" : owner ? "Kaydet" : "Ekle"}
+      </button>
+      {state && (
+        <div className="col-span-4">
+          <Result state={state} />
+        </div>
+      )}
+    </form>
+  );
+}
+
 export function AccountForm({ owners, kinds, today, defaultOwner }: { owners: { id: string; name: string; short: string }[]; kinds: [string, string][]; today: string; defaultOwner: string }) {
   const { state, pending, form } = useForm(submitAccount);
   const [kind, setKind] = useState("BANK_DEPOSIT");
+  const [picked, setPicked] = useState<string[]>([defaultOwner]);
+  const who = owners.filter((o) => picked.includes(o.id));
+  const prefix = who.length === 1 ? who[0].name : who.length > 1 ? "Ortak" : "Ad";
   return (
     <form ref={form.ref} onSubmit={form.onSubmit} className={card}>
       <h2 className="font-medium">Hesap ekle</h2>
@@ -153,20 +187,27 @@ export function AccountForm({ owners, kinds, today, defaultOwner }: { owners: { 
             ))}
           </select>
         </label>
-        <label className={label}>
-          <span className="text-muted">Kimin</span>
-          <select name="owner" defaultValue={defaultOwner} className={input}>
+        <fieldset className={label}>
+          <legend className="text-muted">Kimin {who.length > 1 && <span className="text-xs">(eşit pay: %{Math.round(10000 / who.length) / 100})</span>}</legend>
+          <div className="flex flex-wrap gap-1.5 pt-1">
             {owners.map((o) => (
-              <option key={o.id} value={o.id}>
+              <label key={o.id} className={`cursor-pointer rounded-full border px-3 py-1.5 text-sm ${picked.includes(o.id) ? "border-sky-400 text-foreground" : "border-border text-muted"}`}>
+                <input
+                  type="checkbox"
+                  name="owners"
+                  value={o.id}
+                  checked={picked.includes(o.id)}
+                  onChange={(e) => setPicked(e.target.checked ? [...picked, o.id] : picked.filter((x) => x !== o.id))}
+                  className="sr-only"
+                />
                 {o.name}
-              </option>
+              </label>
             ))}
-            <option value="joint">Ortak (eşit pay)</option>
-          </select>
-        </label>
+          </div>
+        </fieldset>
         <label className={label}>
           <span className="text-muted">Ad</span>
-          <input name="name" required placeholder={kind === "GOLD" ? "Eşim · Altın" : kind === "FUND" ? "Eşim · Fonlar" : "Eşim · Ziraat Vadeli"} className={input} />
+          <input name="name" required placeholder={`${prefix} · ${kind === "GOLD" ? "Altın" : kind === "FUND" ? "Fonlar" : kind === "BROKER_US" ? "Aracı Kurum" : "Ziraat Vadeli"}`} className={input} />
         </label>
         <label className={label}>
           <span className="text-muted">Kurum</span>

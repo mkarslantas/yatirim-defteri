@@ -7,6 +7,7 @@ import {
   addDeposit,
   addFundTx,
   addGoldTx,
+  addOwner,
   addTransfer,
   breakDeposit,
   createAccount,
@@ -15,6 +16,7 @@ import {
   setFundPrice,
   setGoldPrice,
   setGoldSpread,
+  updateOwner,
 } from "@/lib/family-write";
 import { LedgerError } from "@/lib/ledger-write";
 import type { FormState } from "./actions";
@@ -50,7 +52,7 @@ export async function submitAccount(_: FormState, fd: FormData): Promise<FormSta
         kind: String(fd.get("kind")) as "BANK_DEPOSIT",
         currency: (str(fd, "currency") as "TRY" | "USD" | undefined) ?? undefined,
         institution: str(fd, "institution"),
-        owner: String(fd.get("owner") ?? ""),
+        owners: fd.getAll("owners").map(String),
         openedAt: String(fd.get("openedAt")),
         openingCash: str(fd, "openingCash"),
       }),
@@ -158,4 +160,10 @@ export async function submitFund(_: FormState, fd: FormData): Promise<FormState>
 
 export async function submitFundPrice(_: FormState, fd: FormData): Promise<FormState> {
   return run(() => setFundPrice(getDb(), { code: String(fd.get("code") ?? ""), date: String(fd.get("date")), price: String(fd.get("price") ?? "") }), "Fiyat güncellendi.");
+}
+
+export async function submitOwner(_: FormState, fd: FormData): Promise<FormState> {
+  const id = str(fd, "id");
+  const form = { name: String(fd.get("name") ?? ""), short: str(fd, "short"), color: str(fd, "color") };
+  return run(() => (id ? updateOwner(getDb(), id, form) : addOwner(getDb(), form)), id ? "Kaydedildi." : "Kişi eklendi.");
 }

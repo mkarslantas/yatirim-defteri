@@ -30,3 +30,4 @@
 | Stopaj varsayılanı | `config/tax.ts`: TL 6 aya kadar %17,5, 1 yıla kadar %15, üstü %10; USD %25 [VARSAYIM]; her mevduatta düzenlenir | Oranlar dönemsel değişiyor; dekont esas |
 | Fon fiyatı | Elle giriş; alış/satış fiyatı o günün fiyatı olarak da kaydedilir; 3 iş gününden eski fiyat uyarılır. TEFAS çekici sonraya | TEFAS'ın resmi API'si yok |
 | Sayı girişi | Virgül varsa tr-TR (1.234,56); yoksa yalnız 3'lü gruplu nokta binliktir (250.000), diğer nokta ondalık (1.912345) | Fon fiyatı yazarken karışıklık |
+| Kişiler | İsim, kısa ad ve renk Hesaplar sayfasından değişir; çocuklar yeni kişi olarak eklenir. Hesap birden çok kişiye eşit payla ait olabilir | Mustafa, 4 Ara 2026: "Eşim" yerine isim, çocukların da adı |
