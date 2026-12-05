@@ -5,7 +5,7 @@ import { askAction, runAnalysisAction } from "@/app/ai-actions";
 import type { ChatTurn } from "@/lib/ai/ask";
 
 /** "Bugünkü analizi çalıştır" düğmesi; hata satır içinde. */
-export function RunAnalysisButton({ disabled, left }: { disabled: boolean; left: number }) {
+export function RunAnalysisButton({ disabled, left }: { disabled: boolean; left: number | null }) {
   const [pending, start] = useTransition();
   const [err, setErr] = useState<string | null>(null);
   return (
@@ -23,7 +23,7 @@ export function RunAnalysisButton({ disabled, left }: { disabled: boolean; left:
       >
         {pending ? "Analiz yazılıyor… (yarım dakika kadar)" : "Bugünkü analizi çalıştır"}
       </button>
-      <span className="text-xs text-muted">Bugün {left} hakkın kaldı</span>
+      {left != null && <span className="text-xs text-muted">Bugün {left} hakkın kaldı</span>}
       {err && <p className="w-full text-sm text-down">{err}</p>}
     </div>
   );
@@ -32,7 +32,7 @@ export function RunAnalysisButton({ disabled, left }: { disabled: boolean; left:
 const CHIPS = ["En riskli pozisyonum hangisi?", "Sağlık skorum neden bu?", "En büyük hissemi yarıya indirirsem beta ne olur?", "Hangi hisselerde trend zayıf?"];
 
 /** Portföyüne sor (§9.5): sohbet sayfada tutulur, son 6 mesaj bağlam olarak gider. */
-export function AskBox({ left, enabled }: { left: number; enabled: boolean }) {
+export function AskBox({ left, enabled }: { left: number | null; enabled: boolean }) {
   const [turns, setTurns] = useState<(ChatTurn & { unverified?: string[] })[]>([]);
   const [q, setQ] = useState("");
   const [rem, setRem] = useState(left);
@@ -50,7 +50,7 @@ export function AskBox({ left, enabled }: { left: number; enabled: boolean }) {
       const r = await askAction(question, history);
       if (r.ok) {
         setTurns((t) => [...t, { role: "assistant", text: r.answer, unverified: r.unverified }]);
-        setRem((n) => Math.max(0, n - 1));
+        setRem((n) => (n == null ? null : Math.max(0, n - 1)));
       } else {
         setErr(r.message);
         setTurns((t) => t.slice(0, -1));
@@ -63,12 +63,12 @@ export function AskBox({ left, enabled }: { left: number; enabled: boolean }) {
     <section className="space-y-3 rounded-xl border border-border bg-surface p-5">
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="font-medium">💬 Portföyüne sor</h2>
-        <span className="text-xs text-muted">Bugün {rem} soru hakkın kaldı</span>
+        {rem != null && <span className="text-xs text-muted">Bugün {rem} soru hakkın kaldı</span>}
       </div>
       {turns.length === 0 && (
         <div className="flex flex-wrap gap-1.5">
           {CHIPS.map((c) => (
-            <button key={c} disabled={!enabled || pending || rem <= 0} onClick={() => send(c)} className="rounded-full border border-border px-3 py-1 text-xs text-muted hover:border-accent hover:text-foreground disabled:opacity-50">
+            <button key={c} disabled={!enabled || pending || rem === 0} onClick={() => send(c)} className="rounded-full border border-border px-3 py-1 text-xs text-muted hover:border-accent hover:text-foreground disabled:opacity-50">
               {c}
             </button>
           ))}
@@ -93,12 +93,12 @@ export function AskBox({ left, enabled }: { left: number; enabled: boolean }) {
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          disabled={!enabled || rem <= 0}
+          disabled={!enabled || rem === 0}
           maxLength={600}
-          placeholder={rem <= 0 ? "Bugünkü hakkın doldu" : "Örn. NVDA'yı %25'e indirirsem ne olur?"}
+          placeholder={rem === 0 ? "Bugünkü hakkın doldu" : "Örn. NVDA'yı %25'e indirirsem ne olur?"}
           className="min-w-0 flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-seafoam"
         />
-        <button disabled={!enabled || pending || rem <= 0 || !q.trim()} className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-fg hover:bg-accent-strong disabled:opacity-50">
+        <button disabled={!enabled || pending || rem === 0 || !q.trim()} className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-fg hover:bg-accent-strong disabled:opacity-50">
           Sor
         </button>
       </form>

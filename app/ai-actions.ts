@@ -126,8 +126,9 @@ export async function askAction(question: string, history: ChatTurn[]): Promise<
 export async function saveLimitsAction(fd: FormData) {
   const db = getDb();
   for (const f of ["analysis", "ask", "vision"] as Feature[]) {
-    const v = Number(fd.get(f));
-    if (Number.isFinite(v)) setLimit(db, f, v);
+    const raw = String(fd.get(f) ?? "").trim();
+    const v = raw === "" ? null : Number(raw);
+    if (v === null || Number.isFinite(v)) setLimit(db, f, v);
   }
   revalidatePath("/analiz");
 }

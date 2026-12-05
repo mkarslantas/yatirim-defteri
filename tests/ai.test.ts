@@ -41,9 +41,10 @@ describe("Sayı doğrulayıcı (§7)", () => {
 });
 
 describe("Kota ve harcama", () => {
-  it("günlük kota dolunca durdurur; sınır ayarlanabilir", () => {
+  it("varsayılan sınırsız; sınır konursa dolunca durdurur, kaldırılabilir", () => {
     const db = fresh();
-    expect(limitFor(db, "analysis")).toBe(2);
+    expect(limitFor(db, "analysis")).toBeNull();
+    setLimit(db, "analysis", 2);
     recordUsage(db, "analysis", "claude-sonnet-5-5", { input_tokens: 1000, output_tokens: 500 });
     recordUsage(db, "analysis", "claude-sonnet-5-5", { input_tokens: 1000, output_tokens: 500 });
     expect(usedToday(db, "analysis")).toBe(2);
@@ -53,6 +54,9 @@ describe("Kota ve harcama", () => {
     // yeniden deneme sayacı artırmaz, harcamayı ekler
     recordUsage(db, "analysis", "claude-sonnet-5-5", { input_tokens: 1000, output_tokens: 500 }, 0);
     expect(usedToday(db, "analysis")).toBe(2);
+    setLimit(db, "analysis", 2);
+    setLimit(db, "analysis", null);
+    expect(() => checkQuota(db, "analysis")).not.toThrow();
   });
 
   it("aylık harcamayı model fiyatıyla toplar", () => {
