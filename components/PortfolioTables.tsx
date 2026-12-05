@@ -117,10 +117,10 @@ export interface AllocRow {
   value: number;
 }
 
-/** Dağılım kartı: Cep / Tema arasında geçiş, halka + tablo. */
-export function AllocationCard({ pockets, themes, cash }: { pockets: AllocRow[]; themes: AllocRow[]; cash: number }) {
-  const [mode, setMode] = useState<"pocket" | "theme">("pocket");
-  const rows = mode === "pocket" ? [...pockets, ...(cash > 0 ? [{ label: "Nakit", color: "#8a95ad", value: cash }] : [])] : themes;
+/** Dağılım kartı: Sektör / Cep / Tema arasında geçiş, halka + tablo. */
+export function AllocationCard({ pockets, themes, sectors, cash }: { pockets: AllocRow[]; themes: AllocRow[]; sectors: AllocRow[]; cash: number }) {
+  const [mode, setMode] = useState<"pocket" | "sector" | "theme">("sector");
+  const rows = mode === "pocket" ? [...pockets, ...(cash > 0 ? [{ label: "Nakit", color: "#8a95ad", value: cash }] : [])] : mode === "sector" ? sectors : themes;
   const total = rows.reduce((a, r) => a + r.value, 0);
   return (
     <div className="space-y-3">
@@ -129,6 +129,7 @@ export function AllocationCard({ pockets, themes, cash }: { pockets: AllocRow[];
         <div className="flex rounded-md border border-border text-xs">
           {(
             [
+              ["sector", "Sektör"],
               ["pocket", "Cep"],
               ["theme", "Tema"],
             ] as const

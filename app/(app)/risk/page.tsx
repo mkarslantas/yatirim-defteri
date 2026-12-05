@@ -3,26 +3,12 @@ import { HEALTH_BANDS } from "@/config/health";
 import { getDb } from "@/lib/db/client";
 import { money, pct, trDate } from "@/lib/format";
 import { getPrefs } from "@/lib/prefs";
+import { sectorLabel } from "@/lib/sectors";
 import { BETA_DAYS, VOL_DAYS, getRisk, type Level } from "@/lib/risk";
 
 export const dynamic = "force-dynamic";
 
-const SECTOR_TR: Record<string, string> = {
-  Technology: "Teknoloji",
-  "Communication Services": "İletişim",
-  "Consumer Cyclical": "Tüketici (döngüsel)",
-  "Consumer Defensive": "Tüketici (temel)",
-  Healthcare: "Sağlık",
-  "Financial Services": "Finans",
-  Industrials: "Sanayi",
-  Energy: "Enerji",
-  Utilities: "Altyapı hizmetleri",
-  "Real Estate": "Gayrimenkul",
-  "Basic Materials": "Temel malzeme",
-  ETF: "ETF (sektöre bölünmedi)",
-  Bilinmiyor: "Bilinmiyor",
-};
-const sectorTr = (s: string) => SECTOR_TR[s] ?? s;
+const sectorTr = (s: string) => (s === "ETF" ? "ETF (sektöre bölünmedi)" : sectorLabel(s));
 
 const LEVEL = {
   green: { cls: "text-up", dot: "bg-[var(--up)]", label: "İyi" },
