@@ -23,16 +23,20 @@ export interface MidasStatement {
 }
 
 const D = (s: string) => new Decimal(s);
-/** "1.234,56" / "1234,56" / "3.55" (Nakit Bakiye alanı noktalı yazılıyor) */
+/** "1.234,56" / "1234,56" / "3.55" (Nakit Bakiye alanı noktalı yazılıyor) / "$1.234,56" / "−$12,30" (Kasım 2026 biçimi) */
 export function trNum(s: string): string {
-  const t = s.replace(/\s*(USD|TRY)$/, "").trim();
+  const t = s
+    .replace(/\s*(USD|TRY)$/, "")
+    .replace(/[$€₺+\s]/g, "")
+    .replace(/^[−–]/, "-")
+    .trim();
   if (t.includes(",")) return D(t.replace(/\./g, "").replace(",", ".")).toString();
   return D(t).toString();
 }
 
 /** "19/07/23 20:42:14" → ISO (UTC) zaman damgası; İstanbul UTC+3 (2016'dan beri sabit). */
 export function istanbulToUtc(s: string): Date {
-  const m = s.match(/^(\d\d)\/(\d\d)\/(\d\d)(?: (\d\d):(\d\d):(\d\d))?$/);
+  const m = s.match(/^(\d\d)\/(\d\d)\/(\d\d)(?: (\d\d):(\d\d)(?::(\d\d))?)?$/);
   if (!m) throw new Error(`Tarih okunamadı: ${s}`);
   const [, d, mo, y, h = "12", mi = "00", se = "00"] = m;
   return new Date(Date.UTC(2000 + Number(y), Number(mo) - 1, Number(d), Number(h) - 3, Number(mi), Number(se)));
@@ -45,37 +49,62 @@ const isoDay = (s: string) => {
 
 type Section = "HEAD" | "PORTFOLIO" | "TRADES" | "ACCOUNT" | "DIVIDENDS" | "TRANSFERS";
 
+/**
+ * İki biçim desteklenir: Ekim 2026'ya kadarki (BÜYÜK HARF başlıklar, "USD" sonekli tutarlar, Para Birimi sütunu)
+ * ve Kasım 2026'dan itibaren (küçük harf başlıklar, "$" önekli tutarlar, Para Birimi sütunu yok, saniyesiz saat).
+ */
 export function parseMidas(file: string, lines: string[][]): MidasStatement {
   const st: MidasStatement = { file, from: "", to: "", cash: "0", positions: {}, rows: [], skipped: [] };
   let sec: Section = "HEAD";
+  let cashCol = -1;
+  const isUsd = (v: string) => /USD$/.test(v) || v.startsWith("$") || /^[−–-]\$/.test(v);
   for (const c of lines) {
     const first = c[0] ?? "";
     const head = c.join(" ");
-    const period = head.match(/(\d\d\/\d\d\/\d\d) - (\d\d\/\d\d\/\d\d) HESAP EKSTRESİ/);
+    const upper = head.toLocaleUpperCase("tr-TR");
+    const period = head.match(/(\d\d\/\d\d\/\d\d) [-–] (\d\d\/\d\d\/\d\d) HESAP EKSTRESİ/) ?? (!st.from ? head.match(/^(\d\d\/\d\d\/\d\d) [-–] (\d\d\/\d\d\/\d\d)$/) : null);
     if (period) {
       st.from = isoDay(period[1]);
       st.to = isoDay(period[2]);
       continue;
     }
-    if (head.startsWith("PORTFÖY ÖZETİ")) { sec = "PORTFOLIO"; continue; }
-    if (head.startsWith("YATIRIM İŞLEMLERİ")) { sec = "TRADES"; continue; }
-    if (head.startsWith("HESAP İŞLEMLERİ")) { sec = "ACCOUNT"; continue; }
-    if (head.startsWith("TEMETTÜ İŞLEMLERİ")) { sec = "DIVIDENDS"; continue; }
-    if (head.startsWith("HİSSE TRANSFERLERİ")) { sec = "TRANSFERS"; continue; }
+    if (upper.startsWith("PORTFÖY ÖZETİ")) { sec = "PORTFOLIO"; continue; }
+    if (upper.startsWith("YATIRIM İŞLEMLERİ")) { sec = "TRADES"; continue; }
+    if (upper.startsWith("HESAP İŞLEMLERİ")) { sec = "ACCOUNT"; continue; }
+    if (upper.startsWith("TEMETTÜ İŞLEMLERİ")) { sec = "DIVIDENDS"; continue; }
+    if (upper.startsWith("HİSSE TRANSFERLERİ")) { sec = "TRANSFERS"; continue; }
     if (first === "Nakit Bakiye") {
       st.cash = trNum((c[1] ?? "").replace(/^:\s*/, ""));
+      continue;
+    }
+    // Yeni biçim: "Hesap açılış tarihi | Nakit bakiye | …" başlığı, değerler bir alt satırda
+    const nb = c.findIndex((x) => x.toLocaleLowerCase("tr-TR") === "nakit bakiye");
+    if (nb >= 0 && c.length > 1) {
+      cashCol = nb;
+      continue;
+    }
+    if (cashCol >= 0) {
+      if (c[cashCol] && isUsd(c[cashCol])) st.cash = trNum(c[cashCol]);
+      cashCol = -1;
       continue;
     }
 
     if (sec === "PORTFOLIO" && c.length >= 5 && first.includes(" - ")) {
       st.positions[first.split(" - ")[0].trim()] = trNum(c[1]);
+    } else if (sec === "PORTFOLIO" && c.length >= 6 && /^[A-Z][A-Z0-9.]*$/.test(first)) {
+      // Yeni biçim: Sembol | Ad | Adet | Ort. maliyet | K/Z | Değer
+      st.positions[first] = trNum(c[2]);
     } else if (sec === "TRADES" && /^\d\d\/\d\d\/\d\d \d/.test(first)) {
-      // Tarih | Tür | Sembol | Tip | Durum | PB | Emir Adedi | Emir Tutarı | Gerç. Adet | Ort. Fiyat | Ücret | Tutar
-      if (c.length < 12) { st.skipped.push(head); continue; }
+      // Eski: Tarih | Tür | Sembol | Tip | Durum | PB | Emir Adedi | Emir Tutarı | Gerç. Adet | Ort. Fiyat | Ücret | Tutar
+      // Yeni: Para Birimi sütunu yok (11 sütun), tutarlar "$" önekli
+      const old = c[5] === "USD" || c[5] === "TRY";
+      const col = (i: number) => c[old || i < 5 ? i : i - 1];
+      if (c.length < (old ? 12 : 11)) { st.skipped.push(head); continue; }
       if (c[4] !== "Gerçekleşti") continue;
-      if (c[5] !== "USD") { st.skipped.push(head); continue; }
-      const qty = trNum(c[8]);
-      const amount = trNum(c[11]);
+      if (old && c[5] !== "USD") { st.skipped.push(head); continue; }
+      if (!old && !isUsd(col(11))) { st.skipped.push(head); continue; }
+      const qty = trNum(col(8));
+      const amount = trNum(col(11));
       if (D(qty).lte(0)) continue;
       const at = istanbulToUtc(first);
       st.rows.push({
@@ -87,7 +116,7 @@ export function parseMidas(file: string, lines: string[][]): MidasStatement {
         qty,
         // Ortalama fiyat 2 haneye yuvarlı; tutarı tutturmak için tutar / adet
         price: D(amount).div(qty).toDecimalPlaces(10).toString(),
-        fee: trNum(c[10]),
+        fee: trNum(col(10)),
         amount,
       });
     } else if (sec === "ACCOUNT" && /^\d\d\/\d\d\/\d\d \d/.test(first)) {
@@ -95,20 +124,23 @@ export function parseMidas(file: string, lines: string[][]): MidasStatement {
       if (c[4] !== "Gerçekleşti") continue;
       const at = istanbulToUtc(c[1]);
       const amount = trNum(c[5]);
-      const type = c[2] === "Para Yatırma" || c[2] === "Döviz Alış" ? "DEPOSIT" : c[2] === "Para Çekme" ? "WITHDRAW" : c[2] === "Diğer Gelir" ? "INTEREST" : null;
-      if (!type || !/USD$/.test(c[5])) { st.skipped.push(head); continue; }
-      const note = c[2] === "Döviz Alış" ? `Döviz alış: ${c[3]}` : c[2] === "Diğer Gelir" ? c[3] : `${c[2]}: ${c[3].replace(/TR\d[\d ]+/, "").replace(/\s*-\s*$/, "").trim()}`;
+      const kind = c[2].toLocaleLowerCase("tr-TR");
+      const type = kind === "para yatırma" || kind === "döviz alış" ? "DEPOSIT" : kind === "para çekme" ? "WITHDRAW" : kind === "diğer gelir" ? "INTEREST" : null;
+      if (!type || !isUsd(c[5])) { st.skipped.push(head); continue; }
+      const note = kind === "döviz alış" ? `Döviz alış: ${c[3]}` : kind === "diğer gelir" ? c[3] : `${c[2]}: ${c[3].replace(/TR\d[\d ]+/, "").replace(/\s*-\s*$/, "").trim()}`;
       st.rows.push({ kind: "CASH", at: at.toISOString(), date: nyDay(at), type, amount, note });
     } else if (sec === "DIVIDENDS" && /^\d\d\/\d\d\/\d\d$/.test(first) && c.length >= 5) {
+      // Ödeme tarihi | Araç ("NVDA - NVIDIA" ya da yeni biçimde ayrı hücreler) | … | Brüt | Stopaj | Net
       const at = istanbulToUtc(first);
+      const n = c.length;
       st.rows.push({
         kind: "DIVIDEND",
         at: at.toISOString(),
         date: isoDay(first),
         ticker: c[1].split(" - ")[0].trim(),
-        gross: trNum(c[2]),
-        tax: trNum(c[3]),
-        net: trNum(c[4]),
+        gross: trNum(c[n - 3]),
+        tax: trNum(c[n - 2]),
+        net: trNum(c[n - 1]),
       });
     } else if (sec === "TRANSFERS" && /^\d\d\/\d\d\/\d\d/.test(first)) {
       st.skipped.push(head);
