@@ -277,6 +277,98 @@ export function setBesValue(db: DB, form: BesValueForm, source = "form") {
   rebuildSnapshots(db, { from: f.date });
 }
 
+// ---------------------------------------------------------------- Geçmiş (dökümden)
+
+/**
+ * Birim değerinin büyüme katsayısı g: katkılar a_i, dönem içindeki yerleri x_i ∈ [0, 1] (0 = giriş, 1 = döküm günü).
+ * Birim değeri NAV(x) = g^(x−1) (döküm günü 1), birim = Σ a_i / NAV(x_i); döküm günü değeri V olmalı:
+ * Σ a_i · g^(1−x_i) = V. g'de artan, ikiye bölmeyle çözülür.
+ */
+export function besGrowth(flows: { x: number; a: number }[], value: number): number {
+  const h = (g: number) => flows.reduce((t, f) => t + f.a * Math.pow(g, 1 - Math.min(1, Math.max(0, f.x))), 0) - value;
+  let lo = 1e-6;
+  let hi = 1e6;
+  if (h(lo) > 0 || h(hi) < 0) return 1;
+  for (let i = 0; i < 200; i++) {
+    const mid = Math.sqrt(lo * hi);
+    if (h(mid) < 0) lo = mid;
+    else hi = mid;
+  }
+  return Math.sqrt(lo * hi);
+}
+
+export interface BesHistory {
+  startDate: string;
+  valueDate: string;
+  parts: Record<"K" | "D", { paid: string; value: string; flows: { date: string; amount: string }[] }>;
+}
+
+const monthStarts = (from: string, to: string) => {
+  const out: string[] = [];
+  const d = new Date(`${from.slice(0, 7)}-01T00:00:00Z`);
+  for (d.setUTCMonth(d.getUTCMonth() + 1); d.toISOString().slice(0, 10) < to; d.setUTCMonth(d.getUTCMonth() + 1)) out.push(d.toISOString().slice(0, 10));
+  return out;
+};
+
+/**
+ * Dökümle "var olan birikim" olarak açılmış sözleşmeye geçmişi yazar: her katkı kendi gününde birim alır;
+ * birim değeri girişten döküm gününe düzgün büyür (gerçek fon fiyatları dökümde yok), döküm günü birikim
+ * tam tutar. Ödenen toplamla satırlar arasındaki fark (başka şirketten aktarım, devir) girişte "var olan
+ * birikim" sayılır. Döküm gününden sonraki kayıtlar (makbuzlar, elle katkılar) olduğu gibi kalır.
+ */
+export function writeBesHistory(db: DB, accountId: string, h: BesHistory, source = "import:agesa") {
+  const { account } = contract(db, accountId);
+  const T = h.valueDate;
+  const firstFlow = [...h.parts.K.flows, ...h.parts.D.flows].map((f) => f.date).sort()[0];
+  const t0 = [h.startDate, firstFlow].filter(Boolean).sort()[0]!;
+  if (t0 >= T) return false;
+  const span = Date.parse(T) - Date.parse(t0);
+  const xOf = (d: string) => (Date.parse(d) - Date.parse(t0)) / span;
+  db.transaction((tx) => {
+    const t = tx as unknown as DB;
+    // Eski açılış (döküm günündeki "var olan birikim") ve döküm gününe kadarki birim değerleri silinir
+    for (const r of t.select().from(transactions).where(eq(transactions.accountId, accountId)).all())
+      if (r.date <= T && r.type === "OPEN") {
+        t.delete(transactions).where(eq(transactions.id, r.id)).run();
+        audit(t, "transactions", r.id, "DELETE", r, null, source);
+      }
+    for (const part of ["K", "D"] as const) {
+      const ticker = besTicker(accountId, part);
+      for (const p of t.select().from(fundPrices).where(eq(fundPrices.fundCode, ticker)).all())
+        if (p.date <= T) t.delete(fundPrices).where(and(eq(fundPrices.fundCode, ticker), eq(fundPrices.date, p.date))).run();
+    }
+    if (account.openedAt > t0) t.update(accounts).set({ openedAt: t0 }).where(eq(accounts.id, accountId)).run();
+
+    for (const part of ["K", "D"] as const) {
+      const { paid, value, flows } = h.parts[part];
+      const V = Number(value);
+      if (!(V > 0)) continue;
+      const ticker = besTicker(accountId, part);
+      const rows = flows.filter((f) => f.date <= T && Number(f.amount) > 0);
+      const residual = Number(paid || 0) - rows.reduce((s, f) => s + Number(f.amount), 0);
+      const all = [...(residual >= 1 ? [{ x: 0, a: residual }] : []), ...rows.map((f) => ({ x: xOf(f.date), a: Number(f.amount) }))];
+      if (!all.length) all.push({ x: 0, a: V });
+      const g = besGrowth(all, V);
+      const nav = (d: string) => D(g).pow(D(xOf(d)).minus(1));
+      for (const d of new Set([t0, ...rows.map((f) => f.date), ...monthStarts(t0, T)])) setNav(t, ticker, d, nav(d));
+      setNav(t, ticker, T, 1);
+      const openAmt = residual >= 1 ? residual : rows.length ? 0 : V;
+      if (openAmt > 0) {
+        const n0 = nav(t0);
+        const r = t
+          .insert(transactions)
+          .values({ accountId, date: t0, seq: nextSeq(t, accountId, t0), ticker, type: "OPEN", qty: D(openAmt).div(n0).toDecimalPlaces(10).toString(), price: n0.toDecimalPlaces(10).toString(), fee: "0", pocketId: "P1", note: "Var olan birikim (aktarım/devir)" })
+          .returning()
+          .get();
+        audit(t, "transactions", r.id, "INSERT", null, r, source);
+      }
+      for (const f of rows) buyUnits(t, account, part, f.date, D(f.amount), part === "K" ? "Katkı payı" : "Devlet katkısı", source);
+    }
+  });
+  rebuildSnapshots(db, { from: t0 });
+  return true;
+}
+
 /** Dökümden gelen katkılar: tek işlemde, değer kayıtları bir kez yeniden hesaplanır. */
 export function recordBesFlows(db: DB, accountId: string, flows: { date: string; part: "K" | "D"; amount: string }[], source = "import") {
   const { account } = contract(db, accountId);

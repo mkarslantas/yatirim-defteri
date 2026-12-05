@@ -1,14 +1,14 @@
 import { eq } from "drizzle-orm";
-import { addBesContribution, createBesContract, recordBesFlows, removeEstimatedState, setBesValue } from "../bes";
+import { addBesContribution, createBesContract, recordBesFlows, removeEstimatedState, setBesValue, writeBesHistory, type BesHistory } from "../bes";
 import type { DB } from "../db/client";
-import { accountOwners, accounts, besContracts, cashMovements, owners } from "../db/schema";
+import { accountOwners, accounts, besContracts, cashMovements, owners, transactions } from "../db/schema";
 import { D, addDays } from "../engine";
 import { maskMatches, type AgesaReceipt, type AgesaStatement } from "./agesa";
 
 export interface BesImportReport {
   contractNo: string;
   accountId: string | null;
-  action: "created" | "updated" | "skipped";
+  action: "created" | "updated" | "history" | "skipped";
   added: { K: number; D: number };
   matched: number;
   removedEstimates: number;
@@ -53,6 +53,21 @@ export function ownerFromFolder(db: DB, folder: string): string | null {
  *   varsa tekrar eklenmez; tahmini devlet katkıları silinip gerçeği yazılır), sonra birikim güncellenir.
  * Aynı dökümü tekrar vermek güvenlidir.
  */
+const historyOf = (st: AgesaStatement): BesHistory => ({
+  startDate: st.startDate,
+  valueDate: st.valueDate,
+  parts: {
+    K: { paid: st.paidOwn, value: st.ownValue, flows: st.contributions.filter((c) => c.part === "K") },
+    D: { paid: st.paidState, value: st.stateValue, flows: st.contributions.filter((c) => c.part === "D") },
+  },
+});
+
+/** Döküm günü "var olan birikim" olarak açılmış, geçmişi henüz yazılmamış sözleşme mi? */
+function needsHistory(db: DB, accountId: string, st: AgesaStatement) {
+  const txs = db.select().from(transactions).where(eq(transactions.accountId, accountId)).all();
+  return txs.some((t) => t.type === "OPEN" && t.date === st.valueDate && t.note === "Var olan birikim") && !txs.some((t) => t.date <= st.valueDate && t.type !== "OPEN");
+}
+
 export function importBesStatement(db: DB, st: AgesaStatement, ownerId: string, opts: { dryRun?: boolean } = {}): BesImportReport {
   const report: BesImportReport = {
     contractNo: st.contractNo,
@@ -89,12 +104,20 @@ export function importBesStatement(db: DB, st: AgesaStatement, ownerId: string, 
       },
       "import:agesa",
     );
+    // Katkılar kendi günlerine yazılır: birikim grafikte zamanla büyür
+    writeBesHistory(db, report.accountId, historyOf(st));
     return report;
   }
 
   report.accountId = existing.accountId;
   const since = existing.importedThrough ?? st.from;
   if (st.to <= since) {
+    // Eski içe aktarma: yalnız döküm günü açılış vardı → geçmişi şimdi yaz
+    if (needsHistory(db, existing.accountId, st)) {
+      report.action = "history";
+      if (!opts.dryRun) writeBesHistory(db, existing.accountId, historyOf(st));
+      return report;
+    }
     report.notes.push(`Bu döküm (${st.to}'e kadar) zaten içe aktarılmış`);
     return report;
   }
