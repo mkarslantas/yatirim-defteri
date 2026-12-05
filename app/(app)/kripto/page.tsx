@@ -83,7 +83,7 @@ export default async function CryptoPage() {
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="font-medium">{r.coin}</div>
-                  <div className="text-xs text-muted">{r.gold ? "Altına bağlı (1 adet = 1 ons), dağılımda altın" : "Kripto"}</div>
+                  <div className="text-xs text-muted">{r.gold ? "Altına bağlı (1 adet = 1 ons altın)" : "Kripto"}</div>
                 </div>
                 <div className="num text-right">
                   <div className="text-lg">{money(r.valueUsd, "USD", 0)}</div>

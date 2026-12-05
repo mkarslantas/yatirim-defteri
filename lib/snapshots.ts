@@ -24,6 +24,9 @@ import {
   type ScopePoint,
 } from "./engine";
 
+/** Değer kayıtlarındaki varlık sınıfı dağılımının sürümü. 2: altına bağlı coinler (XAUT, PAXG) kripto sayılır. */
+export const PARTS_VERSION = "2";
+
 export const LEDGER_START_DEFAULT = "2026-08-29";
 
 export function setting(db: DB, key: string): string | undefined {
@@ -145,6 +148,8 @@ export function rebuildSnapshots(db: DB, opts: { from?: string; to?: string } = 
     }
   });
   report.missing = [...new Set(report.missing)].sort();
+  // Baştan yazıldıysa dağılım güncel sürümde
+  if (from === first) db.insert(appSettings).values({ key: "parts_version", value: PARTS_VERSION }).onConflictDoUpdate({ target: appSettings.key, set: { value: PARTS_VERSION } }).run();
   return report;
 }
 
@@ -152,7 +157,9 @@ export function rebuildSnapshots(db: DB, opts: { from?: string; to?: string } = 
 export function catchUpSnapshots(db: DB, now: Date = new Date()): RebuildReport | null {
   // Varlık dağılımı sütunundan önce yazılmış kayıtlar varsa baştan yeniden hesapla (tek seferlik).
   const old = db.select({ d: accountSnapshots.date }).from(accountSnapshots).where(isNull(accountSnapshots.partsJson)).get();
-  if (old) return rebuildSnapshots(db, { to: lastDueTradingDay(now) });
+  // Varlık sınıfı kuralları değiştiyse (PARTS_VERSION) dağılım baştan yazılır (tek seferlik).
+  const stale = setting(db, "parts_version") !== PARTS_VERSION;
+  if (old || stale) return rebuildSnapshots(db, { to: lastDueTradingDay(now) });
   const last = db.select({ d: accountSnapshots.date }).from(accountSnapshots).orderBy(desc(accountSnapshots.date)).get()?.d;
   const to = lastDueTradingDay(now);
   // Son kayıt günü de yeniden yazılır: o gün geç gelen fiyat düzeltmeleri yakalanır.

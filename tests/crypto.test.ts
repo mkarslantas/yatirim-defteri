@@ -29,9 +29,9 @@ async function fresh() {
 }
 
 describe("kripto", () => {
-  it("sınıf: BTC kripto, XAUT altın", () => {
+  it("sınıf: BTC ve XAUT kripto (fiziki altından ayrı)", () => {
     expect(classOf("BTC-USD")).toBe("crypto");
-    expect(classOf("XAUT-USD")).toBe("gold");
+    expect(classOf("XAUT-USD")).toBe("crypto");
     expect(classOf("AAPL")).toBe("stock");
   });
 
