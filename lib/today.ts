@@ -142,7 +142,7 @@ export function writeNotifications(db: DB, opts: { now?: Date } = {}): number {
       if (push(db, "hareket", `${m.label} ${pct(m.pct, 1, true)} · ${trDay(last.date)}`, `Portföye etkisi ${money(m.changeTry, "TRY", 0, true)}; pozisyon değeri ${money(m.valueTry, "TRY", 0)}.`, 400, now)) n++;
   }
 
-  for (const d of depositsView(db, scope, today).rows.filter((x) => x.daysLeft <= 7)) {
+  for (const d of depositsView(db, scope, today).rows.filter((x) => x.daysLeft <= 7 && !(x.autoRenew && x.termDays <= 1))) {
     const title = d.daysLeft <= 0 ? `Vadesi doldu: ${d.accountName}` : `Vade yaklaşıyor: ${d.accountName}`;
     const body = `${money(d.principal, d.currency, 0)} · vade ${trDay(d.maturityDate)}${d.daysLeft > 0 ? ` (${d.daysLeft} gün)` : ""}${d.autoRenew ? " · otomatik yenilenir" : " · yenile ya da kapat"}`;
     if (push(db, "vade", title, body, 20, now)) n++;
