@@ -7,7 +7,8 @@ import { accountOwners, accounts, appSettings, cashMovements, deposits, fundPric
 import { D, Decimal, GOLD_UNITS, addDays, cashBalance, daysBetween, depositCashOn, depositCycles, valueDeposit } from "./engine";
 import { loadLedger } from "./db/ledger";
 import { LedgerError, addTransaction, audit, date, plainDecimal, type TxForm } from "./ledger-write";
-import { loadDeposits, rebuildSnapshots } from "./snapshots";
+import { goldSpread, loadDeposits, rebuildSnapshots } from "./snapshots";
+import { DbPriceBook } from "./db/pricebook";
 
 /** Yüzde girişi: "42,5" → "0.425" */
 const percent = plainDecimal.transform((v) => D(v).div(100).toString());
@@ -431,8 +432,8 @@ export const goldTxSchema = z.object({
   unit: z.string().refine((u) => u in GOLD_UNITS, "Altın türünü seçin"),
   type: z.enum(["OPEN", "BUY", "SELL"]),
   qty: plainDecimal,
-  /** Birim fiyatı, TL (çeyrek başına, gram başına…) */
-  price: plainDecimal,
+  /** Birim fiyatı, TL (çeyrek başına, gram başına…). Boşsa o günün fiyatı (ons × kur × has gram). */
+  price: z.union([z.literal(""), plainDecimal]).optional(),
   note: optText,
 });
 export type GoldTxForm = z.input<typeof goldTxSchema>;
@@ -440,8 +441,15 @@ export type GoldTxForm = z.input<typeof goldTxSchema>;
 export function addGoldTx(db: DB, form: GoldTxForm, source = "form") {
   const f = goldTxSchema.parse(form);
   if (getAccount(db, f.accountId).currency !== "TRY") throw new LedgerError("Altın, TL hesabında tutulur");
+  let price = form.price;
+  if (f.price === undefined || f.price === "") {
+    // Fiyat bilinmiyorsa: o günün (ya da öncesindeki son kapanışın) ons × USDTRY fiyatı, has grama göre
+    const p = new DbPriceBook(db, goldSpread(db)).priceOn(f.unit, f.date);
+    if (!p) throw new LedgerError("Bu tarih için altın fiyatı bulunamadı; birim fiyatı elle girin");
+    price = p.price.toDecimalPlaces(2).toString();
+  }
   // Sayılar ham haliyle aktarılır: addTransaction tr-TR biçimini kendisi okur (iki kez okumak "1.912"yi 1912 yapar).
-  const tx: TxForm = { accountId: f.accountId, date: f.date, ticker: f.unit, type: f.type, qty: form.qty, price: form.price, pocketId: "P1", note: f.note ?? undefined, coverShortfall: true };
+  const tx: TxForm = { accountId: f.accountId, date: f.date, ticker: f.unit, type: f.type, qty: form.qty, price: price!, pocketId: "P1", note: f.note ?? undefined, coverShortfall: true };
   return addTransaction(db, tx, source);
 }
 
