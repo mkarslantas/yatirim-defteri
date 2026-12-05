@@ -64,3 +64,33 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 ::selection {
   background: rgb(45 139 139 / 0.45);
 }
+
+/* Kayan fiyat bandı: liste iki kez çizilir, yarısı kadar kayıp başa döner */
+@keyframes ticker-scroll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes ticker-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+.ticker-track {
+  animation: ticker-scroll linear infinite;
+}
+.ticker-dot {
+  animation: ticker-pulse 2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track,
+  .ticker-dot {
+    animation: none;
+  }
+  .ticker-view {
+    overflow-x: auto;
+  }
+  .ticker-track > ul[aria-hidden] {
+    display: none;
+  }
+}

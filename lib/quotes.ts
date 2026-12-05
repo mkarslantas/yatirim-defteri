@@ -43,6 +43,9 @@ export async function liveQuotes(db: DB, tickers: string[]): Promise<LiveQuotes>
     return { quotes: cache.quotes, delayed: false, asOf: new Date(cache.at).toISOString() };
   }
   try {
+    // Önbellekteki semboller de birlikte istenir: farklı sayfa bölümleri (Genel Bakış, kayan bant)
+    // farklı listeler sorduğunda önbellek birbirini ezmesin.
+    if (cache) for (const t of cache.quotes.keys()) if (!want.includes(t)) want.push(t);
     const qs = await getProvider().quotes(want);
     const m = new Map(qs.filter((q) => Number.isFinite(q.last)).map((q) => [q.ticker, q]));
     for (const t of want) if (!m.has(t)) {
