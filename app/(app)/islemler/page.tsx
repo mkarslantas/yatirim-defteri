@@ -27,7 +27,10 @@ const CASH_LABEL: Record<string, string> = {
 };
 
 /** İşlemlerim (§9.3): işlem ve nakit hareketleri, en yeni üstte. */
-type Filters = { sembol?: string; hata?: string; hesap?: string; tur?: string; q?: string; bas?: string; bit?: string };
+type Filters = { sembol?: string; hata?: string; hesap?: string; tur?: string; q?: string; bas?: string; bit?: string; say?: string };
+
+/** İlk açılışta gösterilen kayıt sayısı: binlerce satırı birden çizmek sayfayı saniyelerce bekletiyordu. */
+const PAGE = 150;
 
 /** Tür filtresi: tek tek türler ya da "tüm işlemler / tüm nakit" */
 const KIND_OPTIONS: [string, string][] = [
@@ -121,7 +124,18 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
     .filter((r) => !q || `${r.what} ${r.detail} ${r.account}`.toLocaleLowerCase("tr").includes(q))
     .sort((a, b) => (a.date === b.date ? b.seq - a.seq : a.date < b.date ? 1 : -1));
 
-  const groups = [...Map.groupBy(rows, (r) => r.date.slice(0, 7))];
+  const limit = Math.max(PAGE, Math.min(Number(sp.say) || PAGE, 100_000));
+  const shown = rows.slice(0, limit);
+  const rest = rows.length - shown.length;
+  const monthTotal = new Map<string, number>();
+  for (const r of rows) monthTotal.set(r.date.slice(0, 7), (monthTotal.get(r.date.slice(0, 7)) ?? 0) + 1);
+  const groups = [...Map.groupBy(shown, (r) => r.date.slice(0, 7))];
+  const moreHref = (n: number) => {
+    const u = new URLSearchParams();
+    for (const [k, v] of Object.entries({ sembol, hesap, tur, q: sp.q, bas, bit })) if (v) u.set(k, v);
+    u.set("say", String(n));
+    return `/islemler?${u}`;
+  };
   const accountOptions = db
     .select()
     .from(accounts)
@@ -188,7 +202,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         <section key={month} className="space-y-1.5">
           <h2 className="flex items-baseline justify-between px-1 text-sm text-seafoam">
             <span>{monthLabel(month)}</span>
-            <span className="text-xs text-muted">{list.length} kayıt</span>
+            <span className="text-xs text-muted">{monthTotal.get(month)} kayıt</span>
           </h2>
           <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
             {list.map((r) => (
@@ -209,6 +223,19 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
           </ul>
         </section>
       ))}
+      {rest > 0 && (
+        <div className="flex flex-wrap items-center justify-center gap-3 rounded-lg border border-border bg-surface p-3 text-sm">
+          <span className="text-muted">
+            {shown.length} / {rows.length} kayıt gösteriliyor
+          </span>
+          <Link href={moreHref(limit + 300)} scroll={false} className="rounded-md bg-accent px-3 py-1.5 font-medium text-accent-fg hover:bg-accent-strong">
+            Daha eski {Math.min(300, rest)} kaydı göster
+          </Link>
+          <Link href={moreHref(rows.length)} scroll={false} className="text-muted hover:text-foreground">
+            Hepsini göster
+          </Link>
+        </div>
+      )}
     </div>
   );
 }

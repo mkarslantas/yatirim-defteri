@@ -10,7 +10,8 @@ pnpm install
 cp .env.example .env.local      # APP_PASSCODE ve SESSION_SECRET'ı doldur
 pnpm db:seed                    # sahipler, hesap ve 40 işlem; tekrar çalıştırılabilir
 pnpm prices:sync                # fiyatlar ve değer kayıtları (internet gerekir)
-pnpm dev                        # http://localhost:3000
+pnpm dev                        # http://localhost:3000 (geliştirme kipi)
+pnpm hizli                      # günlük kullanım: derler, sonra hızlı kipte çalıştırır (sayfa geçişleri 3-5 kat hızlı)
 ```
 
 Mac mini'de sürekli çalıştırma ve telefondan erişim: [`docs/KURULUM-MAC.md`](docs/KURULUM-MAC.md)
