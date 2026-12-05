@@ -8,8 +8,8 @@ import { openDb, type DB } from "@/lib/db/client";
 import * as s from "@/lib/db/schema";
 import { classOf } from "@/lib/engine";
 import { addOwner } from "@/lib/family-write";
-import { parseAgesa } from "@/lib/import/agesa";
-import { importBesStatement, matchOwner } from "@/lib/import/bes-import";
+import { isAgesaReceipt, maskMatches, parseAgesa, parseAgesaReceipt } from "@/lib/import/agesa";
+import { importBesReceipt, importBesStatement, matchOwner } from "@/lib/import/bes-import";
 import { LedgerError } from "@/lib/ledger-write";
 import { runSeed } from "@/lib/seed/run";
 import { scopeSeries } from "@/lib/snapshots";
@@ -181,5 +181,51 @@ describe("AgeSA dökümü", () => {
     expect(v.ownValue.toFixed(2)).toBe("3600.00");
     expect(v.stateValue.toFixed(2)).toBe("505.00");
     expect(v.vestRate.toString()).toBe("0");
+  });
+});
+
+describe("AgeSA tahsilat makbuzu", () => {
+  const receipt = (no: string, date: string, amount: string, holder: string, masked = "E 12***34"): string[][] => [
+    ["BİREYSEL EMEKLİLİK TAHSİLAT MAKBUZU"],
+    ["Sayın ÖDEYEN KİŞİ"],
+    ["TAHSİLAT TARİHİ:", date],
+    ["MAKBUZ NO:", no],
+    ["Ödenen Katkı Payı Tutarı :", `${amount} TL`],
+    ["Tahsil Edilen Toplam Tutar:", `${amount} TL`],
+    [`Yukarıda yazılı yalnız bin Türk Lirası sıfır Kr, ${holder} adına tanzim edilmiş ${masked} numaralı sözleşmenin`],
+    ["30/11/2026 vadesine istinaden, BANKA HESABI şeklinde tahsil edilmiştir."],
+  ];
+
+  it("ödeyen değil sözleşme sahibi okunur; yıldızlı numara eşleşir", () => {
+    const lines = receipt("777", "01/12/2026", "1.552,00", "AYŞE YILMAZ");
+    expect(isAgesaReceipt(lines)).toBe(true);
+    expect(parseAgesaReceipt(lines)).toEqual({ receiptNo: "777", date: "2026-12-01", amount: "1552", holder: "AYŞE YILMAZ", maskedContract: "E 12***34" });
+    expect(maskMatches("E 12***34", "1250034")).toBe(true);
+    expect(maskMatches("E 12***34", "405081")).toBe(false);
+  });
+
+  it("katkı tahmini DK ile eklenir; aynı makbuz ve dökümün kapsadığı tarih atlanır; döküm makbuzu tekrar saymaz", () => {
+    const db = fresh();
+    const ayse = addOwner(db, { name: "Ayşe" });
+    const rows = [["02/03/2024", "1.000,00", "1.000,00", "TAHSİLAT"]];
+    const { accountId } = importBesStatement(db, parseAgesa(statement("01/11/2026", rows, "1.200,00", "0,00", "1.000,00", "0,00")), ayse);
+    expect(importBesReceipt(db, parseAgesaReceipt(receipt("5", "15/10/2026", "500,00", "AYŞE YILMAZ")), ayse).action).toBe("skipped");
+    const r = importBesReceipt(db, parseAgesaReceipt(receipt("6", "01/12/2026", "500,00", "AYŞE YILMAZ")), ayse);
+    expect(r).toMatchObject({ action: "added", accountId, state: "100" });
+    expect(importBesReceipt(db, parseAgesaReceipt(receipt("6", "01/12/2026", "500,00", "AYŞE YILMAZ")), ayse).action).toBe("skipped");
+    // Sonraki döküm aynı katkıyı ve gerçek DK'yı getirir
+    const rows2 = [...rows, ["02/12/2026", "500,00", "500,00", "TAHSİLAT"], ["20/12/2026", "100,00", "100,00", "DKP TAHSİLAT"]];
+    const r2 = importBesStatement(db, parseAgesa(statement("31/12/2026", rows2, "1.750,00", "101,00", "1.500,00", "100,00")), ayse);
+    expect(r2).toMatchObject({ matched: 1, added: { K: 0, D: 1 }, removedEstimates: 1 });
+    const [v] = besView(db, family, "2026-12-31").rows;
+    expect(v.ownPaid.toFixed(2)).toBe("1500.00");
+    expect(v.statePaid.toFixed(2)).toBe("100.00");
+  });
+
+  it("birden çok sözleşme varsa seçemediği makbuzu eklemez", () => {
+    const db = fresh();
+    createBesContract(db, { ownerId: "es", startDate: "2020-01-01", asOf: "2026-09-01", ownValue: "1.000" });
+    createBesContract(db, { ownerId: "es", startDate: "2021-01-01", asOf: "2026-09-01", ownValue: "1.000" });
+    expect(importBesReceipt(db, parseAgesaReceipt(receipt("9", "01/12/2026", "500,00", "X")), "es").action).toBe("failed");
   });
 });

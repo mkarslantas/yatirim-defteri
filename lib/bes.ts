@@ -210,6 +210,8 @@ export const besContributionSchema = z.object({
   withState: z.boolean().default(true),
   /** Devlet katkısı tutarı biliniyorsa (dökümden) */
   stateAmount: optDec,
+  /** Kayıt notu (ör. makbuz no) */
+  note: z.string().trim().max(100).optional(),
 });
 export type BesContributionForm = z.input<typeof besContributionSchema>;
 
@@ -223,7 +225,7 @@ export function addBesContribution(db: DB, form: BesContributionForm, source = "
   const state = f.stateAmount !== undefined ? D(f.stateAmount) : f.withState ? amount.times(stateRateOn(f.date)).toDecimalPlaces(2) : ZERO;
   db.transaction((tx) => {
     const t = tx as unknown as DB;
-    buyUnits(t, account, "K", f.date, amount, "Katkı payı", source);
+    buyUnits(t, account, "K", f.date, amount, f.note ? `Katkı payı · ${f.note}` : "Katkı payı", source);
     if (state.gt(0)) buyUnits(t, account, "D", f.date, state, f.stateAmount !== undefined ? "Devlet katkısı" : `Devlet katkısı (tahmini %${D(stateRateOn(f.date)).times(100)})`, source);
   });
   rebuildSnapshots(db, { from: f.date });
