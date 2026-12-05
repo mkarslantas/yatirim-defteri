@@ -29,6 +29,13 @@
       "when": 1796484530646,
       "tag": "0003_bes",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796492038561,
+      "tag": "0004_hesap_adlari",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,4 @@
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { eq } from "drizzle-orm";
@@ -319,5 +319,30 @@ describe("sıfırlama", () => {
     const midas = createAccount(db, { name: "Ortak · Midas", kind: "BROKER_US", owners: ["mustafa", "es"], openedAt: "2026-12-04" });
     expect(ensureBrokerAccount(db, "es", "2026-12-04")).toBe(midas);
     expect(ensureBrokerAccount(db, "mustafa", "2026-12-04")).toBe(midas);
+  });
+});
+
+describe("kişi adı değişince hesap adı", () => {
+  it("yalnız kişinin tek sahipli hesaplarında eski ön ek yeni kısa adla değişir", async () => {
+    const db = await fresh();
+    const a = createAccount(db, { name: "Eşim · Ziraat", kind: "BANK_DEPOSIT", owner: "es", openedAt: "2026-09-01" });
+    const j = createAccount(db, { name: "Eşim · Ortak", kind: "GOLD", owner: "joint", openedAt: "2026-09-01" });
+    const o = createAccount(db, { name: "Kasa", kind: "CASH", owner: "es", openedAt: "2026-09-01" });
+    const before = db.select().from(s.owners).where(eq(s.owners.id, "es")).get()!;
+    updateOwner(db, "es", { name: "Reyhan Arslantaş", short: "Reyhan" });
+    const name = (id: string) => db.select().from(s.accounts).where(eq(s.accounts.id, id)).get()!.name;
+    expect(before.short).toBe("Eşim");
+    expect(name(a)).toBe("Reyhan · Ziraat");
+    expect(name(j)).toBe("Eşim · Ortak");
+    expect(name(o)).toBe("Kasa");
+  });
+
+  it("eski adlar göçle düzelir (Eşim · Midas → Reyhan · Midas)", async () => {
+    const db = await fresh();
+    const a = createAccount(db, { name: "Eşim · Midas", kind: "BROKER_US", owner: "es", openedAt: "2026-09-01" });
+    db.update(s.owners).set({ short: "Reyhan" }).where(eq(s.owners.id, "es")).run();
+    const sql = readFileSync(path.join(__dirname, "..", "drizzle", "0004_hesap_adlari.sql"), "utf8");
+    db.$client.exec(sql);
+    expect(db.select().from(s.accounts).where(eq(s.accounts.id, a)).get()!.name).toBe("Reyhan · Midas");
   });
 });

@@ -124,6 +124,27 @@ export function updateOwner(db: DB, id: string, form: OwnerForm, source = "form"
   const next = { name: f.name, short: f.short ?? f.name.slice(0, 12), color: f.color ?? before.color };
   db.update(owners).set(next).where(eq(owners.id, id)).run();
   audit(db, "owners", id, "UPDATE", before, { ...before, ...next }, source);
+  renameOwnedAccounts(db, id, [before.short, before.name], next.short, source);
+}
+
+/**
+ * Yalnız bu kişinin hesaplarında "<eski ad> · …" ön ekini yeni kısa adla değiştirir
+ * (ör. "Eşim · Midas" → "Reyhan · Midas"). Ortak hesaplara ve başka adlara dokunmaz.
+ */
+export function renameOwnedAccounts(db: DB, ownerId: string, oldNames: string[], short: string, source = "form") {
+  const rows = db.select().from(accountOwners).all();
+  const holders = new Map<string, Set<string>>();
+  for (const r of rows) holders.set(r.accountId, (holders.get(r.accountId) ?? new Set()).add(r.ownerId));
+  const prefixes = [...new Set(oldNames.filter((n) => n && n !== short))].map((n) => `${n} · `);
+  for (const a of db.select().from(accounts).all()) {
+    const h = holders.get(a.id);
+    if (!h || h.size !== 1 || !h.has(ownerId)) continue;
+    const p = prefixes.find((x) => a.name.startsWith(x));
+    if (!p) continue;
+    const name = `${short} · ${a.name.slice(p.length)}`;
+    db.update(accounts).set({ name }).where(eq(accounts.id, a.id)).run();
+    audit(db, "accounts", a.id, "UPDATE", { name: a.name }, { name }, source);
+  }
 }
 
 /**
