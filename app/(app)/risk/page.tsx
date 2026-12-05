@@ -73,6 +73,9 @@ export default async function RiskPage() {
           <Link href="/simulator" className="rounded border border-border px-2 py-0.5 text-xs text-seafoam hover:border-seafoam">
             Simülatör
           </Link>
+          <Link href="/porttech" className="rounded border border-border px-2 py-0.5 text-xs text-muted hover:text-foreground">
+            Teknik durum
+          </Link>
         </div>
         <span className="text-xs text-muted">
           {r.asOf ? `${trDate(r.asOf)} kapanışına kadarki fiyatlarla` : "Fiyat geçmişi yok"} · hisse tarafı {m(r.equityUsd)}
