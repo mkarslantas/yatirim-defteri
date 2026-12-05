@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { Donut, StackedChart } from "@/components/Charts";
+import { Donut } from "@/components/Charts";
+import { PerformanceChart } from "@/components/PerformanceChart";
 import { Flip } from "@/components/Flip";
 import { OwnerChips } from "@/components/FamilyForms";
 import { getDb } from "@/lib/db/client";
 import { trTime, type Decimal } from "@/lib/engine";
-import { CLASS_LABELS, KIND_HREF, getOverview } from "@/lib/family";
+import { KIND_HREF, getOverview } from "@/lib/family";
 import { money, pct, tone } from "@/lib/format";
 import { getPrefs } from "@/lib/prefs";
 
@@ -113,8 +114,7 @@ export default async function OverviewPage() {
       </section>
 
       <section className="rounded-lg border border-border bg-surface p-4">
-        <h2 className="mb-2 font-medium">Değer ({SYM[main]})</h2>
-        <StackedChart data={o.series} currency={main} layers={Object.entries(CLASS_LABELS).map(([key, v]) => ({ key, ...v }))} />
+        <PerformanceChart data={o.series.map((r) => ({ date: String(r.date), value: Number(r.value), f: Number(r.f), o: Number(r.o) }))} currency={main} title={`Toplam birikim (${SYM[main]})`} />
       </section>
 
       {o.upcoming.length > 0 && (

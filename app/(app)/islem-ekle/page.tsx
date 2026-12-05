@@ -22,8 +22,8 @@ const TABS = [
 type Tab = (typeof TABS)[number][0];
 
 /** Ekle: her tür kayıt tek yerden. Kapsamda hisse hesabı yoksa mevduatla açılır (eşin telefonu). */
-export default async function AddPage({ searchParams }: { searchParams: Promise<{ tur?: string }> }) {
-  const { tur } = await searchParams;
+export default async function AddPage({ searchParams }: { searchParams: Promise<{ tur?: string; sembol?: string }> }) {
+  const { tur, sembol } = await searchParams;
   const { scope } = await getPrefs();
   const db = getDb();
   const all = accountChoices(db, scope);
@@ -42,7 +42,7 @@ export default async function AddPage({ searchParams }: { searchParams: Promise<
           </Link>
         ))}
       </nav>
-      {tab === "hisse" && <TransactionForm people={stockPeople(db)} fixedOwner={scope.kind === "owner" ? scope.ownerId : undefined} pockets={db.select().from(pockets).orderBy(asc(pockets.sort)).all()} today={today} />}
+      {tab === "hisse" && <TransactionForm people={stockPeople(db)} fixedOwner={scope.kind === "owner" ? scope.ownerId : undefined} pockets={db.select().from(pockets).orderBy(asc(pockets.sort)).all()} today={today} ticker={sembol?.toUpperCase()} />}
       {tab === "mevduat" && <DepositForm accounts={by("BANK_DEPOSIT", "CASH")} today={today} />}
       {tab === "altin" && <GoldForm accounts={by("GOLD", "CASH", "BANK_DEPOSIT").filter((a) => a.currency === "TRY")} units={Object.entries(GOLD_UNITS).map(([k, v]) => [k, v.label])} today={today} prices={{}} />}
       {tab === "fon" && (

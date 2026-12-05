@@ -270,7 +270,7 @@ export async function getOverview(db: DB, scope: Scope, currency: Currency): Pro
 
   const disp = shown === "USD" ? sUSD : sTRY;
   const series = disp.map((p) => {
-    const row: Record<string, number | string> = { date: p.date };
+    const row: Record<string, number | string> = { date: p.date, value: p.value.toDecimalPlaces(2).toNumber(), f: p.flow.toNumber(), o: p.opening.toNumber() };
     if (p.parts) for (const k of ASSET_CLASSES) row[k] = Math.max(0, p.parts[k].toDecimalPlaces(0).toNumber());
     else row.stock = p.value.toDecimalPlaces(0).toNumber();
     return row;

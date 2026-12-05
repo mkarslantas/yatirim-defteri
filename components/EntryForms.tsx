@@ -93,7 +93,7 @@ function PersonPicker({ people, fixedOwner }: { people: Person[]; fixedOwner?: s
   );
 }
 
-export function TransactionForm({ people, fixedOwner, pockets, today }: { people: Person[]; fixedOwner?: string; pockets: { id: string; name: string }[]; today: string }) {
+export function TransactionForm({ people, fixedOwner, pockets, today, ticker }: { people: Person[]; fixedOwner?: string; pockets: { id: string; name: string }[]; today: string; ticker?: string }) {
   const [state, action, pending] = useActionState(submitTransaction, null);
   const [type, setType] = useState<"BUY" | "SELL" | "OPEN">("BUY");
   const form = useKeepOnError(action, state);
@@ -127,7 +127,7 @@ export function TransactionForm({ people, fixedOwner, pockets, today }: { people
         </label>
         <label className={label}>
           <span className="text-muted">Sembol</span>
-          <TickerInput className={`${input} uppercase`} />
+          <TickerInput defaultValue={ticker ?? ""} className={`${input} uppercase`} />
         </label>
         <label className={label}>
           <span className="text-muted">Cep</span>
