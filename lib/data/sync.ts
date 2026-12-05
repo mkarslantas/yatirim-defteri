@@ -1,7 +1,7 @@
 import { eq, max, min, sql } from "drizzle-orm";
 import { addDays } from "../engine/calendar";
 import type { DB } from "../db/client";
-import { priceBars, transactions } from "../db/schema";
+import { instruments, priceBars, transactions } from "../db/schema";
 import { SYMBOLS, type Bar, type PriceProvider } from "./provider";
 
 /** Değerleme için borsa fiyatı gereken semboller: altın birimleri ve TEFAS fonları hariç. */
@@ -9,7 +9,7 @@ export function isExchangeTicker(t: string): boolean {
   return !t.startsWith("XAU_") && !t.startsWith("TEFAS:");
 }
 
-export const BENCHMARK_TICKERS = [SYMBOLS.spx, SYMBOLS.ndx, SYMBOLS.ixic, SYMBOLS.gold, SYMBOLS.usdtry] as const;
+export const BENCHMARK_TICKERS = [SYMBOLS.spx, SYMBOLS.ndx, SYMBOLS.ixic, SYMBOLS.vix, SYMBOLS.gold, SYMBOLS.usdtry] as const;
 
 export interface SyncReport {
   updated: Record<string, number>;
@@ -107,3 +107,34 @@ export async function checkTickers(provider: PriceProvider, tickers: string[]): 
 export const lastBarDate = (db: DB, ticker: string) =>
   db.select({ d: max(priceBars.date) }).from(priceBars).where(eq(priceBars.ticker, ticker)).get()?.d ?? null;
 
+
+/**
+ * Sektör bilgisi olmayan hisse/ETF'ler için sağlayıcıdan profil çeker (risk sayfası, §4.7).
+ * ETF'lerin sektörü "ETF" yazılır. Hata olursa o sembol atlanır, sonraki çalıştırmada yeniden denenir.
+ */
+export async function fillProfiles(db: DB, provider: PriceProvider): Promise<{ filled: string[]; failed: string[] }> {
+  const out = { filled: [] as string[], failed: [] as string[] };
+  if (!provider.profile) return out;
+  const want = db
+    .select()
+    .from(instruments)
+    .all()
+    .filter((i) => (i.assetClass === "EQUITY" || i.assetClass === "ETF") && !i.sector && isExchangeTicker(i.ticker));
+  for (const i of want) {
+    try {
+      const p = await provider.profile(i.ticker);
+      if (!p) {
+        out.failed.push(i.ticker);
+        continue;
+      }
+      db.update(instruments)
+        .set({ sector: p.kind === "ETF" ? "ETF" : (p.sector ?? null), industry: p.industry, name: i.name ?? p.name })
+        .where(eq(instruments.ticker, i.ticker))
+        .run();
+      (p.kind === "ETF" || p.sector ? out.filled : out.failed).push(i.ticker);
+    } catch {
+      out.failed.push(i.ticker);
+    }
+  }
+  return out;
+}

@@ -1,5 +1,5 @@
 import YahooFinance from "yahoo-finance2";
-import type { Bar, PriceProvider, Quote } from "./provider";
+import type { Bar, PriceProvider, Profile, Quote } from "./provider";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -76,5 +76,18 @@ export class YahooProvider implements PriceProvider {
       out.push({ symbol: q.symbol, name: String(name), exchange: "exchDisp" in q ? (q.exchDisp as string) ?? null : null });
     }
     return out;
+  }
+
+  async profile(ticker: string): Promise<Profile | null> {
+    await sleep(this.delayMs);
+    const res = await this.yf.search(ticker, { quotesCount: 5, newsCount: 0 });
+    for (const q of res.quotes) {
+      if (!("isYahooFinance" in q) || !q.isYahooFinance || q.symbol !== ticker) continue;
+      if (q.quoteType !== "EQUITY" && q.quoteType !== "ETF") return null;
+      const r = q as Record<string, unknown>;
+      const str = (k: string) => (typeof r[k] === "string" && r[k] ? (r[k] as string) : null);
+      return { ticker, name: str("longname") ?? str("shortname"), sector: str("sector"), industry: str("industry"), kind: q.quoteType };
+    }
+    return null;
   }
 }

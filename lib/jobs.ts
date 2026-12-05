@@ -2,7 +2,7 @@ import path from "node:path";
 import type { DB } from "./db/client";
 import { backupDb, pruneBackups, verifyBackup } from "./db/backup";
 import { getProvider, type PriceProvider } from "./data";
-import { syncPrices } from "./data/sync";
+import { fillProfiles, syncPrices } from "./data/sync";
 import { addDays } from "./engine";
 import { catchUpSnapshots, ledgerStart, rebuildSnapshots } from "./snapshots";
 
@@ -11,7 +11,8 @@ export async function dailyJob(db: DB, provider: PriceProvider = getProvider(), 
   // Kayıt başlangıcından bir gün önceden: ilk işlem gününün önceki kapanışı da lazım.
   const sync = await syncPrices(db, provider, { from: addDays(ledgerStart(db), -3) });
   const snaps = sync.backfilled.length ? rebuildSnapshots(db, { from: ledgerStart(db) }) : catchUpSnapshots(db, now);
-  return { sync, snaps };
+  const profiles = await fillProfiles(db, provider);
+  return { sync, snaps, profiles };
 }
 
 /**

@@ -32,6 +32,17 @@ export interface PriceProvider {
   splits?(ticker: string, from: string): Promise<{ date: string; ratio: string }[]>;
   /** Sembol arama (yazdıkça öneri). */
   search?(query: string): Promise<{ symbol: string; name: string; exchange: string | null }[]>;
+  /** Sektör / sektör içi alan / tür (risk sayfasının sektör yoğunluğu için). */
+  profile?(ticker: string): Promise<Profile | null>;
+}
+
+export interface Profile {
+  ticker: string;
+  name: string | null;
+  /** ETF ise null */
+  sector: string | null;
+  industry: string | null;
+  kind: "EQUITY" | "ETF";
 }
 
 /** Sembol eşlemeleri (§2). */
