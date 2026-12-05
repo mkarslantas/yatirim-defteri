@@ -16,6 +16,7 @@ import {
   toDisplay,
   typicalDayStress,
   validateShares,
+  weightOf,
   valueDeposit,
   type ShareInput,
 } from "@/lib/engine";
@@ -75,6 +76,18 @@ describe("§12 çoklu sahip ve çoklu varlık", () => {
     expect(aggregate(BEN, D0, acc, shares).toNumber()).toBe(500);
     expect(aggregate(ES, D0, acc, shares).toNumber()).toBe(500);
     expect(aggregate(FAM, D0, acc, shares).toNumber()).toBe(1000);
+  });
+
+  it("pay kaydından önceki günlerde ilk pay dağılımı geçerli (açılışı geriye alınan hesap)", () => {
+    const s: ShareInput[] = [
+      { accountId: "bes", ownerId: "ben", shareBp: 10_000, effectiveFrom: "2026-12-05" },
+      { accountId: "altin", ownerId: "ben", shareBp: 5_000, effectiveFrom: "2026-12-05" },
+      { accountId: "altin", ownerId: "es", shareBp: 5_000, effectiveFrom: "2026-12-05" },
+    ];
+    expect(weightOf({ kind: "owner", ownerId: "ben" }, "bes", "2022-04-18", s).toString()).toBe("1");
+    expect(weightOf({ kind: "owner", ownerId: "es" }, "bes", "2022-04-18", s).toString()).toBe("0");
+    expect(weightOf({ kind: "owner", ownerId: "es" }, "altin", "2024-01-01", s).toString()).toBe("0.5");
+    expect(weightOf({ kind: "owner", ownerId: "ben" }, "yok", "2024-01-01", s).toString()).toBe("0");
   });
 
   it("aile NVDA payı %53,3 (kişi bazında %60 ve %40)", () => {

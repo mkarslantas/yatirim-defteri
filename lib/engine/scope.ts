@@ -30,10 +30,15 @@ export function validateShares(shares: ShareInput[]): void {
 /** Hesabın verilen tarihte kapsamdaki ağırlığı (0–1). */
 export function weightOf(scope: Scope, accountId: string, date: string, shares: ShareInput[]): Decimal {
   if (scope.kind === "family") return D(1);
-  const rows = shares.filter((s) => s.accountId === accountId && s.effectiveFrom <= date);
-  if (!rows.length) return ZERO;
-  const latest = rows.reduce((m, s) => (s.effectiveFrom > m ? s.effectiveFrom : m), rows[0].effectiveFrom);
-  const mine = rows.filter((s) => s.effectiveFrom === latest && s.ownerId === scope.ownerId);
+  const all = shares.filter((s) => s.accountId === accountId);
+  if (!all.length) return ZERO;
+  const rows = all.filter((s) => s.effectiveFrom <= date);
+  // İlk pay kaydından önceki günler: hesabın açılışı sonradan geriye alınmış olabilir (BES geçmişi,
+  // tarihi düzeltilen altın). O günler için ilk pay dağılımı geçerli sayılır.
+  const latest = rows.length
+    ? rows.reduce((m, s) => (s.effectiveFrom > m ? s.effectiveFrom : m), rows[0].effectiveFrom)
+    : all.reduce((m, s) => (s.effectiveFrom < m ? s.effectiveFrom : m), all[0].effectiveFrom);
+  const mine = all.filter((s) => s.effectiveFrom === latest && s.ownerId === scope.ownerId);
   return D(sum(mine.map((s) => s.shareBp))).div(FULL_BP);
 }
 
