@@ -13,6 +13,7 @@ export function Flip({
   secondaryLabel,
   className = "",
   subClassName = "",
+  hint = true,
 }: {
   primary: React.ReactNode;
   secondary: React.ReactNode;
@@ -20,6 +21,8 @@ export function Flip({
   secondaryLabel: string;
   className?: string;
   subClassName?: string;
+  /** "dokun: $" ipucu (bir kez yeterli; tekrarlayan yerlerde kapatılır) */
+  hint?: boolean;
 }) {
   const [flipped, setFlipped] = useState(false);
   return (
@@ -32,7 +35,8 @@ export function Flip({
     >
       <span className={`block ${className}`}>{flipped ? secondary : primary}</span>
       <span className={`block text-xs text-muted ${subClassName}`}>
-        {flipped ? primary : secondary} <span className="opacity-60">· dokun: {flipped ? primaryLabel : secondaryLabel}</span>
+        {flipped ? primary : secondary}
+        {hint && <span className="opacity-60"> · dokun: {flipped ? primaryLabel : secondaryLabel}</span>}
       </span>
     </button>
   );

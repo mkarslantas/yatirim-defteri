@@ -76,7 +76,20 @@ const STORE = "perf-range";
  * Değer / performans grafiği: hazır aralıklar ya da tarih seçimi; seçilen dönemin kâr/zararı
  * para yatırma ve "zaten vardı" eklemeleri ayıklanarak hesaplanır (dönem kartlarıyla aynı formül).
  */
-export function PerformanceChart({ data, currency, title, series = [] }: { data: PerfPoint[]; currency: "USD" | "TRY"; title: string; series?: PerfSeries[] }) {
+export function PerformanceChart({
+  data,
+  currency,
+  title,
+  series = [],
+  showNow = true,
+}: {
+  data: PerfPoint[];
+  currency: "USD" | "TRY";
+  title: string;
+  series?: PerfSeries[];
+  /** "Şimdi" kutusu; sayfa toplamı zaten büyük gösteriyorsa kapatılır */
+  showNow?: boolean;
+}) {
   const first = data[0]?.date ?? "";
   const last = data[data.length - 1]?.date ?? "";
   const [range, setRange] = useState<RangeKey>("YB");
@@ -207,10 +220,11 @@ export function PerformanceChart({ data, currency, title, series = [] }: { data:
         <p className="py-10 text-center text-sm text-muted">Bu aralık için en az iki günlük değer kaydı gerekiyor.</p>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border bg-border text-sm sm:grid-cols-4">
-            <Stat label="Şimdi" value={money(view.vEnd, currency)} sub={`${longDate(view.pts[view.pts.length - 1].date)}${view.pts[view.pts.length - 1].live ? " · canlı" : ""}`} />
+          <div className={`grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border bg-border text-sm ${showNow ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
+            {showNow && <Stat label="Şimdi" value={money(view.vEnd, currency)} sub={`${longDate(view.pts[view.pts.length - 1].date)}${view.pts[view.pts.length - 1].live ? " · canlı" : ""}`} />}
             <Stat label="Dönem başı" value={money(view.vStart, currency)} sub={longDate(view.pts[0].date)} />
             <Stat
+              className={showNow ? "" : "order-last col-span-2 sm:order-none sm:col-span-1"}
               label="Kâr / zarar"
               value={money(view.profit, currency, true)}
               tone={up ? "text-up" : "text-down"}
@@ -302,19 +316,19 @@ export function PerformanceChart({ data, currency, title, series = [] }: { data:
               })}
             </div>
           )}
-          <p className="text-xs text-muted">{view.stacked ? "Renkli alanlar varlık sınıflarıdır, üst üste toplamı verir; çizgi toplamdır. " : ""}Grafik hesap değerini gösterir; kâr/zarar ve yüzde, dönem içindeki para girişleri çıkarılarak hesaplanır.</p>
+          <p className="text-[11px] text-muted">{view.stacked ? "Alanlar üst üste toplamı verir. " : ""}Kâr/zarar, dönemdeki para girişleri çıkarılarak hesaplanır.</p>
         </>
       )}
     </div>
   );
 }
 
-function Stat({ label, value, sub, tone = "" }: { label: string; value: string; sub?: React.ReactNode; tone?: string }) {
+function Stat({ label, value, sub, tone = "", className = "" }: { label: string; value: string; sub?: React.ReactNode; tone?: string; className?: string }) {
   return (
-    <div className="bg-surface-2 px-3 py-2.5">
+    <div className={`min-w-0 bg-surface-2 px-3 py-2 ${className}`}>
       <div className="text-[11px] uppercase tracking-wide text-muted">{label}</div>
-      <div className={`num text-base font-bold ${tone}`}>{value}</div>
-      {sub && <div className="text-xs text-muted">{sub}</div>}
+      <div className={`num font-semibold ${tone}`}>{value}</div>
+      {sub && <div className="text-[11px] leading-snug text-muted">{sub}</div>}
     </div>
   );
 }
