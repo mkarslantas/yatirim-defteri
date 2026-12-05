@@ -12,11 +12,11 @@ interface Props {
 /** Her ekranda kapsam seçici (Ben · Eşim · Aile) ve ₺/$ anahtarı (§0). */
 export function ScopeBar({ owners, scope, currency }: Props) {
   const [pending, start] = useTransition();
-  const opts = [...owners.map((o) => ({ key: `owner:${o.id}`, label: o.short, color: o.color })), { key: "family", label: "Aile", color: "#e6edf3" }];
+  const opts = [...owners.map((o) => ({ key: `owner:${o.id}`, label: o.short, color: o.color })), { key: "family", label: "Aile", color: "#e8edf5" }];
   const pill = "rounded-full px-3 py-1 text-sm transition-colors";
   return (
     <div className={`flex items-center gap-2 ${pending ? "opacity-60" : ""}`}>
-      <div role="radiogroup" aria-label="Kapsam" className="flex rounded-full border border-border bg-surface p-0.5">
+      <div role="radiogroup" aria-label="Kapsam" className="flex max-w-full overflow-x-auto rounded-full border border-border bg-surface p-0.5">
         {opts.map((o) => (
           <button
             key={o.key}

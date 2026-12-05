@@ -31,6 +31,14 @@ export class FallbackProvider implements PriceProvider {
   history(ticker: string, from: string, to?: string): Promise<Bar[]> {
     return this.run((p) => p.history(ticker, from, to));
   }
+  async splits(ticker: string, from: string) {
+    for (const p of [this.primary, this.fallback]) if (p?.splits) return p.splits(ticker, from);
+    return [];
+  }
+  async search(query: string) {
+    for (const p of [this.primary, this.fallback]) if (p?.search) return p.search(query);
+    return [];
+  }
 }
 
 export function getProvider(): PriceProvider {

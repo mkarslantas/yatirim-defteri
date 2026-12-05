@@ -56,6 +56,17 @@ export class DbPriceBook implements PriceBook {
       .map((r) => ({ date: r.date, v: D(r.rate) }));
   }
 
+  /**
+   * Canlı fiyatı `date` günü kapanışı gibi ekler (yalnız bellekte): Genel Bakış'ın anlık değerlemesi
+   * aynı motorla, aynı kurallarla yapılsın diye.
+   */
+  overlay(ticker: string, date: string, price: Decimal.Value) {
+    const s = ticker === "USDTRY" ? this.fx : (this.bars.get(ticker) ?? []);
+    while (s.length && s[s.length - 1].date >= date) s.pop();
+    s.push({ date, v: D(price) });
+    if (ticker !== "USDTRY") this.bars.set(ticker, s);
+  }
+
   fxOn(date: string) {
     return lastOn(this.fx, date);
   }

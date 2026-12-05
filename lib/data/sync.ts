@@ -1,4 +1,4 @@
-import { eq, max, sql } from "drizzle-orm";
+import { eq, max, min, sql } from "drizzle-orm";
 import { addDays } from "../engine/calendar";
 import type { DB } from "../db/client";
 import { priceBars, transactions } from "../db/schema";
@@ -14,6 +14,8 @@ export const BENCHMARK_TICKERS = [SYMBOLS.spx, SYMBOLS.ndx, SYMBOLS.ixic, SYMBOL
 export interface SyncReport {
   updated: Record<string, number>;
   failed: Record<string, string>;
+  /** Geçmişe doğru doldurulan semboller (değer kayıtları baştan hesaplanmalı). */
+  backfilled: string[];
 }
 
 function upsertBars(db: DB, ticker: string, bars: Bar[]) {
@@ -37,7 +39,11 @@ function upsertBars(db: DB, ticker: string, bars: Bar[]) {
  * (son 5 gün yeniden çekilir: Yahoo geç düzeltmelerini yakalar) ister.
  * Bir sembolün hatası diğerlerini durdurmaz.
  */
-export async function syncPrices(db: DB, provider: PriceProvider, opts: { from: string; to?: string; extra?: string[] }): Promise<SyncReport> {
+export async function syncPrices(
+  db: DB,
+  provider: PriceProvider,
+  opts: { from: string; to?: string; extra?: string[]; backfillOnly?: boolean },
+): Promise<SyncReport> {
   const fromTx = db
     .selectDistinct({ t: transactions.ticker })
     .from(transactions)
@@ -45,15 +51,20 @@ export async function syncPrices(db: DB, provider: PriceProvider, opts: { from: 
     .map((r) => r.t)
     .filter(isExchangeTicker);
   const tickers = [...new Set([...fromTx, ...BENCHMARK_TICKERS, ...(opts.extra ?? [])])].sort();
-  const report: SyncReport = { updated: {}, failed: {} };
+  const report: SyncReport = { updated: {}, failed: {}, backfilled: [] };
 
   for (const t of tickers) {
-    const last = db.select({ d: max(priceBars.date) }).from(priceBars).where(eq(priceBars.ticker, t)).get()?.d;
-    const from = last && last > opts.from ? addDays(last, -5) : opts.from;
+    const span = db.select({ first: min(priceBars.date), last: max(priceBars.date) }).from(priceBars).where(eq(priceBars.ticker, t)).get();
+    // Geçmişe tarihli bir işlem eklendiyse ilk kayıtlı günden öncesi de doldurulur.
+    // (Hafta sonu / tatil payı: ilk bar `from`dan en çok 7 gün sonra olabilir.)
+    const needsBackfill = !span?.first || span.first > addDays(opts.from, 7);
+    if (opts.backfillOnly && !needsBackfill) continue;
+    const from = !needsBackfill && span?.last && span.last > opts.from ? addDays(span.last, -5) : opts.from;
     try {
       const bars = await provider.history(t, from, opts.to);
       db.transaction((tx) => upsertBars(tx as unknown as DB, t, bars));
       report.updated[t] = bars.length;
+      if (needsBackfill && span?.first && bars.length) report.backfilled.push(t);
     } catch (e) {
       report.failed[t] = e instanceof Error ? e.message : String(e);
     }

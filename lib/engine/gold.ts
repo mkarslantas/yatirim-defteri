@@ -11,15 +11,23 @@ export function gramGoldTry(ounceUsd: Decimal.Value, usdTry: Decimal.Value, spre
 }
 
 /**
- * Ziynet altınların has altın içeriği (gram, 24 ayar karşılığı) — fiziki altın için
- * esnek birim. Çeyrek 1,754 g / yarım 3,508 g / tam 7,016 g × 0,916 (22 ayar). Yaklaşıktır.
+ * Fiziki altın birimlerinin has altın içeriği (gram, 24 ayar karşılığı). Ziynet: çeyrek 1,754 g,
+ * yarım 3,508 g, tam 7,016 g, ikibuçukluk 17,54 g, beşli 35,08 g × 0,916 (22 ayar).
+ * Ata/Reşat (Cumhuriyet) lirası 7,216 g × 0,9166. Yaklaşıktır; kuyumcu fiyatı farklıysa
+ * Altın sayfasından birim fiyatı elle girilir (gold_price_overrides).
  */
 export const GOLD_UNITS: Record<string, { label: string; fineGrams: string }> = {
-  XAU_GRAM: { label: "Gram (24 ayar)", fineGrams: "1" },
+  XAU_GRAM: { label: "Gram altın (24 ayar)", fineGrams: "1" },
   XAU_CEYREK: { label: "Çeyrek altın", fineGrams: "1.6067" },
   XAU_YARIM: { label: "Yarım altın", fineGrams: "3.2133" },
   XAU_TAM: { label: "Tam altın", fineGrams: "6.4267" },
-  XAU_22K_GRAM: { label: "22 ayar (gram)", fineGrams: "0.9160" },
+  XAU_IKIBUCUK: { label: "İkibuçukluk (gremse)", fineGrams: "16.0666" },
+  XAU_BESLI: { label: "Beşli altın", fineGrams: "32.1333" },
+  XAU_ATA: { label: "Ata / Reşat lira", fineGrams: "6.6142" },
+  XAU_ATA_BESLI: { label: "Ata beşli", fineGrams: "33.0709" },
+  XAU_22K_GRAM: { label: "22 ayar (gram, bilezik)", fineGrams: "0.9160" },
+  XAU_18K_GRAM: { label: "18 ayar (gram)", fineGrams: "0.7500" },
+  XAU_14K_GRAM: { label: "14 ayar (gram)", fineGrams: "0.5850" },
 };
 
 /** Bir altın biriminin TL değeri. */

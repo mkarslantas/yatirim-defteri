@@ -2,6 +2,7 @@
 
 import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import { submitCash, submitTransaction, type FormState } from "@/app/actions";
+import { TickerInput } from "./TickerInput";
 
 interface Account {
   id: string;
@@ -9,14 +10,14 @@ interface Account {
   currency: "USD" | "TRY";
 }
 
-const input = "w-full rounded-md border border-border bg-background px-3 py-2 outline-none focus:border-sky-400";
-const label = "block space-y-1 text-sm";
+export const input = "w-full rounded-md border border-border bg-background px-3 py-2 outline-none focus:border-seafoam";
+export const label = "block space-y-1 text-sm";
 
 /**
  * React 19 form eylemleri gönderimden sonra formu her zaman sıfırlar; hata olunca kullanıcı
  * girdisini kaybetmesin diye gönderimi elle yapıp yalnız başarıda sıfırlıyoruz.
  */
-function useKeepOnError(action: (fd: FormData) => void, state: FormState) {
+export function useKeepOnError(action: (fd: FormData) => void, state: FormState) {
   const ref = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (state?.ok) ref.current?.reset();
@@ -29,13 +30,70 @@ function useKeepOnError(action: (fd: FormData) => void, state: FormState) {
   return { ref, onSubmit };
 }
 
-function Result({ state }: { state: FormState }) {
+export function Result({ state }: { state: FormState }) {
   if (!state) return null;
   return <p className={`text-sm ${state.ok ? "text-up" : "text-down"}`}>{state.message}</p>;
 }
 
 /** İşlem Ekle (§9.2): Aldım / Sattım / Zaten vardı (açılış). */
-export function TransactionForm({ accounts, pockets, today }: { accounts: Account[]; pockets: { id: string; name: string }[]; today: string }) {
+export interface Person {
+  id: string;
+  name: string;
+  short: string;
+  color: string;
+  /** Kişinin tek sahipli hisse hesapları */
+  accounts: { id: string; name: string }[];
+}
+
+/**
+ * Kimin adına (§9.15): kişi ekranındaysan kişi sabittir, seçim gerekmez. Kişinin tek hisse hesabı
+ * varsa o kullanılır; hiç yoksa ilk işlemde otomatik açılır; birden çoksa hesap sorulur.
+ */
+function PersonPicker({ people, fixedOwner }: { people: Person[]; fixedOwner?: string }) {
+  const [who, setWho] = useState(fixedOwner ?? people[0]?.id ?? "");
+  const p = people.find((x) => x.id === who);
+  return (
+    <div className="space-y-2 sm:col-span-2">
+      {fixedOwner && p ? (
+        <p className="text-sm text-muted">
+          Kimin adına:{" "}
+          <span className="rounded-full border px-2 py-0.5 text-xs" style={{ borderColor: p.color, color: p.color }}>
+            {p.name}
+          </span>
+        </p>
+      ) : (
+        <fieldset className="space-y-1 text-sm">
+          <legend className="text-muted">Kimin adına</legend>
+          <div className="flex flex-wrap gap-1.5">
+            {people.map((x) => (
+              <label key={x.id} className="cursor-pointer rounded-full border px-3 py-1.5" style={who === x.id ? { borderColor: x.color, color: x.color } : undefined}>
+                <input type="radio" name="person" value={x.id} checked={who === x.id} onChange={() => setWho(x.id)} className="sr-only" />
+                {x.name}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      <input type="hidden" name="ownerId" value={who} />
+      {p && p.accounts.length === 1 && <input type="hidden" name="accountId" value={p.accounts[0].id} />}
+      {p && p.accounts.length === 0 && <p className="text-xs text-muted">{p.name} için ilk hissede &quot;{p.name} · ABD Hisse&quot; hesabı kendiliğinden açılır.</p>}
+      {p && p.accounts.length > 1 && (
+        <label className={label}>
+          <span className="text-muted">Hesap</span>
+          <select key={p.id} name="accountId" className={input} defaultValue={p.accounts[0].id}>
+            {p.accounts.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+    </div>
+  );
+}
+
+export function TransactionForm({ people, fixedOwner, pockets, today, ticker }: { people: Person[]; fixedOwner?: string; pockets: { id: string; name: string }[]; today: string; ticker?: string }) {
   const [state, action, pending] = useActionState(submitTransaction, null);
   const [type, setType] = useState<"BUY" | "SELL" | "OPEN">("BUY");
   const form = useKeepOnError(action, state);
@@ -51,32 +109,25 @@ export function TransactionForm({ accounts, pockets, today }: { accounts: Accoun
           ] as const
         ).map(([v, l]) => (
           <label key={v} className={`cursor-pointer rounded-md py-1.5 text-center ${type === v ? "bg-surface font-medium" : "text-muted"}`}>
-            <input type="radio" name="type" value={v} checked={type === v} onChange={() => setType(v)} className="sr-only" />
+            <input type="radio" value={v} checked={type === v} onChange={() => setType(v)} className="sr-only" />
             {l}
           </label>
         ))}
       </div>
+      {/* Tür gizli alanda: form sıfırlanınca seçili tür (ör. art arda "Zaten vardı") korunur */}
+      <input type="hidden" name="type" value={type} />
       {type === "OPEN" && (
         <p className="text-xs text-muted">Bu hisse kayda başlamadan önce de vardı: nakitten düşülmez, performansta kâr sayılmaz.</p>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className={label}>
-          <span className="text-muted">Hesap</span>
-          <select name="accountId" className={input} defaultValue={accounts[0]?.id}>
-            {accounts.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <PersonPicker people={people} fixedOwner={fixedOwner} />
         <label className={label}>
           <span className="text-muted">Tarih</span>
           <input name="date" type="date" defaultValue={today} required className={input} />
         </label>
         <label className={label}>
           <span className="text-muted">Sembol</span>
-          <input name="ticker" placeholder="NVDA" required autoCapitalize="characters" className={`${input} uppercase`} />
+          <TickerInput defaultValue={ticker ?? ""} className={`${input} uppercase`} />
         </label>
         <label className={label}>
           <span className="text-muted">Cep</span>
@@ -111,7 +162,7 @@ export function TransactionForm({ accounts, pockets, today }: { accounts: Accoun
         </label>
       )}
       <div className="flex items-center gap-3">
-        <button disabled={pending} className="rounded-md bg-sky-500 px-4 py-2 font-medium text-white hover:bg-sky-400 disabled:opacity-50">
+        <button disabled={pending} className="rounded-md bg-accent px-4 py-2 font-medium text-accent-fg hover:bg-accent-strong disabled:opacity-50">
           {pending ? "Kaydediliyor…" : "Kaydet"}
         </button>
         <Result state={state} />
@@ -186,7 +237,7 @@ export function CashForm({ accounts, today }: { accounts: Account[]; today: stri
         </>
       )}
       <div className="flex items-center gap-3">
-        <button disabled={pending} className="rounded-md bg-sky-500 px-4 py-2 font-medium text-white hover:bg-sky-400 disabled:opacity-50">
+        <button disabled={pending} className="rounded-md bg-accent px-4 py-2 font-medium text-accent-fg hover:bg-accent-strong disabled:opacity-50">
           {pending ? "Kaydediliyor…" : "Kaydet"}
         </button>
         <Result state={state} />

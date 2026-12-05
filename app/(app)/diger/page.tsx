@@ -1,0 +1,26 @@
+import Link from "next/link";
+
+const ITEMS = [
+  { href: "/altin", label: "Altın", sub: "Çeyrek, gram, bilezik… güncel değer ve K/Z" },
+  { href: "/fonlar", label: "Fonlar", sub: "TEFAS fonları ve fiyat güncelleme" },
+  { href: "/hesaplar", label: "Hesaplar", sub: "Hesap ekle, sahipler, aile içi transfer" },
+  { href: "/islemler", label: "İşlemler", sub: "Tüm kayıtlar, düzenleme ve silme" },
+  { href: "/kapananlar", label: "Kapananlar", sub: "Tamamen satılmış pozisyonlar" },
+  { href: "/vergi", label: "Vergi dökümü", sub: "Kişi ve yıl bazında satışlar ve faiz, CSV" },
+];
+
+/** Mobil "Diğer" menüsü. */
+export default function MorePage() {
+  return (
+    <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
+      {ITEMS.map((i) => (
+        <li key={i.href}>
+          <Link href={i.href} className="block px-4 py-3">
+            <span className="block font-medium">{i.label}</span>
+            <span className="block text-sm text-muted">{i.sub}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}

@@ -26,6 +26,16 @@ export interface DepositRow extends DepositInput {
  */
 export type OpeningMode = "close" | "entry";
 
+/** Varlık sınıfı (§4.16 varlık dağılımı). */
+export type AssetClass = "stock" | "gold" | "fund" | "deposit" | "cash";
+export const ASSET_CLASSES: AssetClass[] = ["stock", "gold", "fund", "deposit", "cash"];
+export type Parts = Record<AssetClass, Decimal>;
+
+export const classOf = (ticker: string): "stock" | "gold" | "fund" =>
+  ticker.startsWith("XAU_") ? "gold" : ticker.startsWith("TEFAS:") ? "fund" : "stock";
+
+export const emptyParts = (): Parts => ({ stock: ZERO, gold: ZERO, fund: ZERO, deposit: ZERO, cash: ZERO });
+
 export interface AccountSnapshotRow {
   date: string;
   accountId: string;
@@ -35,6 +45,8 @@ export interface AccountSnapshotRow {
   netFlow: Decimal;
   openingAdded: Decimal;
   stale: boolean;
+  /** Değerin varlık sınıflarına dağılımı (toplamı = value) */
+  parts: Parts;
   /** Fiyatı hiç bulunamayan semboller (değere 0 katıldı) */
   missing: string[];
 }
@@ -47,6 +59,21 @@ export function depositOn(d: DepositRow, date: string): { value: Decimal; active
   if (d.autoRenew) while (date >= cur.maturityDate) cur = renewDeposit(cur);
   else if (date >= d.maturityDate) return { value: ZERO, active: false };
   return { value: valueDeposit(cur, date).value, active: true };
+}
+
+/**
+ * Otomatik yenilenen mevduatın `date` gününe kadar başlamış dönemleri (ilk dönem dahil).
+ * Yenilemesiz mevduatta tek dönem döner.
+ */
+export function depositCycles(d: DepositInput & { autoRenew: boolean }, date: string): DepositInput[] {
+  const out: DepositInput[] = [d];
+  if (!d.autoRenew) return out;
+  let cur: DepositInput = d;
+  while (date >= cur.maturityDate) {
+    cur = renewDeposit(cur);
+    out.push(cur);
+  }
+  return out;
 }
 
 /** Mevduatların hesap nakdine etkisi: açılışta anapara düşer, vadede net tutar, bozdurmada alınan tutar girer. */
@@ -94,7 +121,12 @@ export function computeAccountSnapshots(
       return p.price;
     };
 
-    const equity = sum([...ledger.positions.values()].map((p) => p.qty.times(priceOf(p.ticker))));
+    const parts = emptyParts();
+    for (const p of ledger.positions.values()) {
+      const c = classOf(p.ticker);
+      parts[c] = parts[c].plus(p.qty.times(priceOf(p.ticker)));
+    }
+    const equity = parts.stock.plus(parts.gold).plus(parts.fund);
     const depositValue = sum(deps.map((d) => depositOn(d, date).value));
     const cashBal = cashBalance(account.id, txs, cash, date).plus(depositCashOn(deps, account.id, date));
 
@@ -103,17 +135,24 @@ export function computeAccountSnapshots(
       .filter((t) => t.type === "OPEN" && inWindow(t.date, prev, date))
       .map((t) => D(t.qty).times(mode === "close" ? priceOf(t.ticker) : t.price));
     const openingCash = cash.filter((c) => c.type === "OPENING_BALANCE" && inWindow(c.date, prev, date)).map(signedCash);
-    const openingDeps = deps.filter((d) => d.isOpening && inWindow(d.startDate, prev, date)).map((d) => D(d.principal));
+    // "Zaten vardı" mevduat, girdiği gündeki değeriyle (o güne kadar işlemiş faiz dahil) eklenir.
+    const openingDeps = deps.filter((d) => d.isOpening && inWindow(d.startDate, prev, date)).map((d) => depositOn(d, date).value);
+    parts.deposit = depositValue;
+    parts.cash = cashBal;
+    const value = equity.plus(depositValue).plus(cashBal);
 
     out.push({
       date,
       accountId: account.id,
       currency: account.currency,
-      value: equity.plus(depositValue).plus(cashBal),
+      value,
       cash: cashBal,
       netFlow,
-      openingAdded: sum([...openingTx, ...openingCash, ...openingDeps]),
+      // Hesabın ilk kaydı: o gün var olan her şey dışarıdan "getirilmiş" sayılır (dış akış hariç).
+      // Böylece aileye sonradan eklenen hesap, kapsam serisinde kâr ya da zarar gibi görünmez.
+      openingAdded: prev === undefined ? value.minus(netFlow) : sum([...openingTx, ...openingCash, ...openingDeps]),
       stale,
+      parts,
       missing: [...new Set(missing)],
     });
     prev = date;

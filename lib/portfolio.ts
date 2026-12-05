@@ -1,7 +1,7 @@
-import { asc } from "drizzle-orm";
+import { asc, desc, inArray } from "drizzle-orm";
 import type { DB } from "./db/client";
 import { loadLedger } from "./db/ledger";
-import { accounts, benchmarks, instruments, owners, themes } from "./db/schema";
+import { accounts, benchmarks, instruments, owners, pockets, themes, transactions } from "./db/schema";
 import { SYMBOLS } from "./data/provider";
 import {
   D,
@@ -63,9 +63,39 @@ export interface Portfolio {
   positions: PositionRow[];
   periods: PeriodCard[];
   mergedYtd: boolean;
-  series: { date: string; value: number }[];
+  /** f: dış para akışı, o: "zaten vardı" eklenen değer (dönem K/Z'sinden ayıklanır) */
+  series: { date: string; value: number; f: number; o: number }[];
   byTheme: { label: string; color: string; value: number }[];
+  /** Cep (alt portföy) dağılımı, USD */
+  byPocket: { id: string; name: string; value: number }[];
+  /** Kıyasların bugünkü değişimi */
+  todayBench: { spx: Decimal | null; ndx: Decimal | null };
+  /** Kaydın başladığı gün ve o günkü değer (gösterim biriminde) */
+  start: { date: string; value: Decimal } | null;
+  recent: RecentTrades;
   hasStockAccounts: boolean;
+}
+
+export interface RecentTrade {
+  id: number;
+  date: string;
+  type: "BUY" | "SELL" | "OPEN";
+  ticker: string;
+  pocket: string;
+  qty: Decimal;
+  price: Decimal;
+  amount: Decimal;
+  pnl: Decimal | null;
+  note: string | null;
+}
+export interface RecentTrades {
+  count: number;
+  buys: number;
+  sells: number;
+  buyVolume: Decimal;
+  sellVolume: Decimal;
+  realized: Decimal;
+  rows: RecentTrade[];
 }
 
 /**
@@ -81,7 +111,11 @@ export async function getPortfolio(db: DB, scope: Scope, currency: Currency): Pr
 
   const ledger = replayLedger(txs.filter((t) => inScope.some((a) => a.id === t.accountId)));
   const tickers = [...new Set([...ledger.positions.values()].map((p) => p.ticker))];
-  const live = await liveQuotes(db, tickers);
+  const live = await liveQuotes(db, [...tickers, SYMBOLS.spx, SYMBOLS.ndx]);
+  const benchToday = (t: string) => {
+    const q = live.quotes.get(t);
+    return q?.prevClose ? D(q.last).div(q.prevClose).minus(1) : null;
+  };
   const usdTry = live.quotes.get(SYMBOLS.usdtry)?.last;
 
   const meta = new Map(db.select().from(instruments).all().map((i) => [i.ticker, i]));
@@ -132,12 +166,13 @@ export async function getPortfolio(db: DB, scope: Scope, currency: Currency): Pr
   const yesterday = totalUsd.minus(todayUsd);
 
   // Dönem kartları: değer kayıtlarından, gösterim biriminde
-  const series = scopeSeries(db, scope, currency);
+  // Hisse ekranı yalnız hisse hesaplarının serisini kullanır (mevduat, altın, fon Genel Bakış'ta)
+  const series = scopeSeries(db, scope, currency, new Set(brokers.map((a) => a.id)));
   const bench = db.select().from(benchmarks).orderBy(asc(benchmarks.date)).all();
   const col = (k: "spxClose" | "ndxClose" | "ixicClose") =>
     bench.filter((b) => b[k] != null).map((b) => ({ date: b.date, close: b[k]! }));
   const merged = sameAsAll(series);
-  const keys: PeriodKey[] = merged ? ["1H", "MTD", "1A", "ALL"] : ["1H", "MTD", "1A", "YTD", "ALL"];
+  const keys: PeriodKey[] = merged ? ["1H", "MTD", "1A", "3A", "ALL"] : ["1H", "MTD", "1A", "3A", "YTD", "ALL"];
   const end = series[series.length - 1]?.date;
   const periods: PeriodCard[] = keys
     .map((k) => periodFromSeries(series, k))
@@ -161,7 +196,48 @@ export async function getPortfolio(db: DB, scope: Scope, currency: Currency): Pr
       value,
     }))
     .sort((a, b) => b.value - a.value);
-  if (cashUsd.gt(0)) byTheme.push({ label: "Nakit", color: "#94a3b8", value: cashUsd.toNumber() });
+  if (cashUsd.gt(0)) byTheme.push({ label: "Nakit", color: "#8a95ad", value: cashUsd.toNumber() });
+
+  const pocketNames = new Map(db.select().from(pockets).all().map((r) => [r.id, r.name]));
+  const pocketTotals = new Map<string, number>();
+  for (const pos of ledger.positions.values()) {
+    const q = live.quotes.get(pos.ticker);
+    if (!q) continue;
+    pocketTotals.set(pos.pocketId, (pocketTotals.get(pos.pocketId) ?? 0) + pos.qty.times(q.last).times(w(pos.accountId)).toNumber());
+  }
+  const byPocket = [...pocketTotals.entries()].sort((a, b) => b[1] - a[1]).map(([id, value]) => ({ id, name: pocketNames.get(id) ?? id, value }));
+
+  // Son işlemler (kapsamdaki hisse hesapları, pay oranıyla)
+  const inScopeTx = db
+    .select()
+    .from(transactions)
+    .where(inArray(transactions.accountId, inScope.length ? inScope.map((a) => a.id) : [""]))
+    .orderBy(desc(transactions.date), desc(transactions.seq))
+    .all();
+  const pnlByTx = new Map(ledger.realizations.filter((r) => r.txId != null).map((r) => [String(r.txId), r.pnl.times(w(r.accountId))]));
+  const amountOf = (t: (typeof inScopeTx)[number]) => D(t.qty).times(t.price).times(w(t.accountId));
+  const buysTx = inScopeTx.filter((t) => t.type !== "SELL");
+  const sellsTx = inScopeTx.filter((t) => t.type === "SELL");
+  const recent: RecentTrades = {
+    count: inScopeTx.length,
+    buys: buysTx.length,
+    sells: sellsTx.length,
+    buyVolume: sum(buysTx.map(amountOf)),
+    sellVolume: sum(sellsTx.map(amountOf)),
+    realized: sum(ledger.realizations.map((r) => r.pnl.times(w(r.accountId)))),
+    rows: inScopeTx.slice(0, 20).map((t) => ({
+      id: t.id,
+      date: t.date,
+      type: t.type,
+      ticker: t.ticker,
+      pocket: t.pocketId,
+      qty: D(t.qty).times(w(t.accountId)),
+      price: D(t.price),
+      amount: amountOf(t),
+      pnl: pnlByTx.get(String(t.id)) ?? null,
+      note: t.note,
+    })),
+  };
 
   return {
     scope,
@@ -179,8 +255,15 @@ export async function getPortfolio(db: DB, scope: Scope, currency: Currency): Pr
     positions,
     periods,
     mergedYtd: merged,
-    series: series.map((p) => ({ date: p.date, value: p.value.toDecimalPlaces(2).toNumber() })),
+    series: series.map((p) => ({ date: p.date, value: p.value.toDecimalPlaces(2).toNumber(), f: p.flow.toNumber(), o: p.opening.toNumber() })),
     byTheme,
+    byPocket,
+    todayBench: { spx: benchToday(SYMBOLS.spx), ndx: benchToday(SYMBOLS.ndx) },
+    start: (() => {
+      const f = series.find((x) => x.value.gt(0));
+      return f ? { date: f.date, value: f.value } : null;
+    })(),
+    recent,
     hasStockAccounts: inScope.length > 0,
   };
 }

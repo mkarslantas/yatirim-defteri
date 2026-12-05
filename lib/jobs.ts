@@ -4,14 +4,28 @@ import { backupDb, pruneBackups, verifyBackup } from "./db/backup";
 import { getProvider, type PriceProvider } from "./data";
 import { syncPrices } from "./data/sync";
 import { addDays } from "./engine";
-import { catchUpSnapshots, ledgerStart } from "./snapshots";
+import { catchUpSnapshots, ledgerStart, rebuildSnapshots } from "./snapshots";
 
 /** Fiyatları eşitler ve eksik değer kayıtlarını yazar. Worker ve elle çalıştırma aynı yolu kullanır. */
 export async function dailyJob(db: DB, provider: PriceProvider = getProvider(), now = new Date()) {
   // Kayıt başlangıcından bir gün önceden: ilk işlem gününün önceki kapanışı da lazım.
   const sync = await syncPrices(db, provider, { from: addDays(ledgerStart(db), -3) });
-  const snaps = catchUpSnapshots(db, now);
+  const snaps = sync.backfilled.length ? rebuildSnapshots(db, { from: ledgerStart(db) }) : catchUpSnapshots(db, now);
   return { sync, snaps };
+}
+
+/**
+ * Geçmiş tarihli bir kayıttan sonra: o günden önceki fiyatı olmayan semboller için geçmişi
+ * çeker ve değer kayıtlarını o günden yeniden yazar. Ağ yoksa sessizce geçer (sonraki eşitleme tamamlar).
+ */
+export async function backfillFrom(db: DB, date: string, provider: PriceProvider = getProvider()) {
+  try {
+    const sync = await syncPrices(db, provider, { from: addDays(date, -5), backfillOnly: true });
+    if (Object.keys(sync.updated).length) rebuildSnapshots(db, { from: date });
+    return sync;
+  } catch {
+    return null;
+  }
 }
 
 export function backupJob(db: DB, now = new Date()) {

@@ -193,6 +193,8 @@ export const accountSnapshots = sqliteTable(
     fxRate: dec("fx_rate"),
     fxDate: text("fx_date"),
     stalePrice: integer("stale_price", { mode: "boolean" }).notNull().default(false),
+    /** Varlık sınıfı dağılımı JSON: {stock, gold, fund, deposit, cash} (hesap para biriminde) */
+    partsJson: text("parts_json"),
     createdAt: text("created_at").notNull().default(now),
   },
   (t) => [primaryKey({ columns: [t.date, t.accountId] })],
@@ -245,6 +247,8 @@ export const instruments = sqliteTable("instruments", {
   exchange: text("exchange"),
   themeId: text("theme_id"),
   tag: text("tag"),
+  /** TEFAS fon türü: para piyasası, borçlanma araçları, hisse… */
+  fundType: text("fund_type"),
 });
 
 export const themes = sqliteTable("themes", {

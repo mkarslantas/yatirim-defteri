@@ -1,10 +1,13 @@
 import { desc } from "drizzle-orm";
+import Link from "next/link";
 import { removeCash, removeTransaction } from "@/app/actions";
 import { getDb } from "@/lib/db/client";
 import { accounts, cashMovements, transactions } from "@/lib/db/schema";
-import { D, weightOf } from "@/lib/engine";
+import { D, GOLD_UNITS, weightOf } from "@/lib/engine";
 import { loadLedger } from "@/lib/db/ledger";
-import { money, qty } from "@/lib/format";
+import { money, qty, trDate } from "@/lib/format";
+
+const monthLabel = (ym: string) => new Date(`${ym}-15T12:00:00Z`).toLocaleDateString("tr-TR", { month: "long", year: "numeric" });
 import { getPrefs } from "@/lib/prefs";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +34,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   const { shares } = loadLedger(db);
   const today = new Date().toISOString().slice(0, 10);
   const accName = new Map(db.select().from(accounts).all().map((a) => [a.id, a.name]));
+  const accCcy = new Map(db.select().from(accounts).all().map((a) => [a.id, a.currency]));
   const visible = (id: string) => !weightOf(scope, id, today, shares).isZero();
 
   type Row = { key: string; date: string; seq: number; account: string; what: string; detail: string; amount: string; del: () => React.ReactNode };
@@ -46,11 +50,14 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         date: t.date,
         seq: t.seq,
         account: accName.get(t.accountId) ?? t.accountId,
-        what: `${TX_LABEL[t.type]} · ${t.ticker}`,
-        detail: `${qty(D(t.qty))} × ${money(D(t.price))}${t.note ? ` · ${t.note}` : ""}`,
-        amount: money(D(t.qty).times(t.price), "USD"),
+        what: `${TX_LABEL[t.type]} · ${GOLD_UNITS[t.ticker]?.label ?? t.ticker.replace("TEFAS:", "Fon ")}`,
+        detail: `${qty(D(t.qty))} × ${money(D(t.price), accCcy.get(t.accountId))}${t.note ? ` · ${t.note}` : ""}`,
+        amount: money(D(t.qty).times(t.price), accCcy.get(t.accountId)),
         del: () => (
-          <form action={removeTransaction}>
+          <form action={removeTransaction} className="flex items-center gap-3">
+            <Link href={`/islemler/duzenle?t=${t.id}`} className="text-xs text-muted hover:text-foreground">
+              Düzenle
+            </Link>
             <input type="hidden" name="id" value={t.id} />
             <button className="text-xs text-muted hover:text-down" title="Sil">
               Sil
@@ -75,7 +82,12 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
             detail: [c.ticker, c.note].filter(Boolean).join(" · "),
             amount: money(D(c.amount), c.currency),
             del: () => (
-              <form action={removeCash}>
+              <form action={removeCash} className="flex items-center gap-3">
+                {c.type !== "TRANSFER_IN" && c.type !== "TRANSFER_OUT" && (
+                  <Link href={`/islemler/duzenle?c=${c.id}`} className="text-xs text-muted hover:text-foreground">
+                    Düzenle
+                  </Link>
+                )}
                 <input type="hidden" name="id" value={c.id} />
                 <button className="text-xs text-muted hover:text-down" title="Sil">
                   Sil
@@ -85,30 +97,39 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
           }))),
   ].sort((a, b) => (a.date === b.date ? b.seq - a.seq : a.date < b.date ? 1 : -1));
 
+  const groups = [...Map.groupBy(rows, (r) => r.date.slice(0, 7))];
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <div className="flex items-baseline justify-between">
         <h1 className="text-lg font-medium">İşlemlerim{sembol ? ` · ${sembol}` : ""}</h1>
         <span className="text-sm text-muted">{rows.length} kayıt</span>
       </div>
       {hata && <p className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-down">{hata}</p>}
-      <ul className="divide-y divide-border rounded-lg border border-border">
-        {rows.map((r) => (
-          <li key={r.key} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
-            <div className="min-w-0">
-              <div className="font-medium">{r.what}</div>
-              <div className="truncate text-xs text-muted">
-                <span className="num">{r.date}</span> · {r.account}
-                {r.detail ? ` · ${r.detail}` : ""}
-              </div>
-            </div>
-            <div className="flex shrink-0 items-center gap-3">
-              <span className="num">{r.amount}</span>
-              {r.del()}
-            </div>
-          </li>
-        ))}
-      </ul>
+      {groups.map(([month, list]) => (
+        <section key={month} className="space-y-1.5">
+          <h2 className="flex items-baseline justify-between px-1 text-sm text-seafoam">
+            <span>{monthLabel(month)}</span>
+            <span className="text-xs text-muted">{list.length} kayıt</span>
+          </h2>
+          <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
+            {list.map((r) => (
+              <li key={r.key} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                <div className="min-w-0">
+                  <div className="font-medium">{r.what}</div>
+                  <div className="truncate text-xs text-muted">
+                    <span className="num">{trDate(r.date, true)}</span> · {r.account}
+                    {r.detail ? ` · ${r.detail}` : ""}
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-3">
+                  <span className="num">{r.amount}</span>
+                  {r.del()}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </div>
   );
 }
