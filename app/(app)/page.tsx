@@ -8,6 +8,9 @@ import { CLASS_LABELS, KIND_HREF, getOverview } from "@/lib/family";
 import { money, pct, tone } from "@/lib/format";
 import { getPrefs } from "@/lib/prefs";
 import { RuleAlerts } from "@/components/RuleAlerts";
+import { Ticker } from "@/components/Ticker";
+import { liveQuotes } from "@/lib/quotes";
+import { tickerItems, tickerSymbols } from "@/lib/ticker";
 import { getRisk } from "@/lib/risk";
 import { classShares, evaluateRules, getRules } from "@/lib/rules";
 import { liveBook } from "@/lib/family";
@@ -34,6 +37,10 @@ export default async function OverviewPage() {
   } catch (e) {
     console.error("bildirim yazılamadı:", e);
   }
+  // Kayan bant: piyasa göstergeleri ve elindeki varlıklar (aynı 60 sn'lik fiyat önbelleği)
+  const sym = tickerSymbols(db);
+  const bandLive = await liveQuotes(db, [...sym.market, ...sym.held]);
+  const band = tickerItems(db, bandLive);
   const main = o.currency;
   const other = main === "TRY" ? "USD" : "TRY";
   const m = (v: Decimal | null, c: "TRY" | "USD", signed = false) => (v ? money(v, c, 0, signed) : "kur yok");
@@ -53,6 +60,7 @@ export default async function OverviewPage() {
 
   return (
     <div className="space-y-4">
+      <Ticker initial={band} delayed={bandLive.delayed} />
       <RuleAlerts violations={violations} compact />
       {o.delayed && (
         <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-300">
