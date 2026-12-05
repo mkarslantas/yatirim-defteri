@@ -10,6 +10,7 @@ const DESKTOP = [
   { href: "/mevduat", label: "Mevduat" },
   { href: "/fonlar", label: "Fonlar" },
   { href: "/risk", label: "Risk" },
+  { href: "/analiz", label: "Analiz" },
   { href: "/islemler", label: "İşlemler" },
   { href: "/kapananlar", label: "Kapananlar" },
   { href: "/hesaplar", label: "Hesaplar" },
@@ -26,7 +27,7 @@ const MOBILE = [
 ];
 
 /** "Diğer" sekmesi altındaki sayfalar aktif sayılır. */
-const MORE = ["/risk", "/kurallar", "/simulator", "/porttech", "/altin", "/fonlar", "/islemler", "/kapananlar", "/hesaplar", "/vergi", "/yedekler", "/diger"];
+const MORE = ["/risk", "/analiz", "/kurallar", "/simulator", "/porttech", "/altin", "/fonlar", "/islemler", "/kapananlar", "/hesaplar", "/vergi", "/yedekler", "/diger"];
 
 function useActive() {
   const path = usePathname();

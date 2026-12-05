@@ -49,7 +49,7 @@ export interface Person {
  * Kimin adına (§9.15): kişi ekranındaysan kişi sabittir, seçim gerekmez. Kişinin tek hisse hesabı
  * varsa o kullanılır; hiç yoksa ilk işlemde otomatik açılır; birden çoksa hesap sorulur.
  */
-function PersonPicker({ people, fixedOwner }: { people: Person[]; fixedOwner?: string }) {
+export function PersonPicker({ people, fixedOwner }: { people: Person[]; fixedOwner?: string }) {
   const [who, setWho] = useState(fixedOwner ?? people[0]?.id ?? "");
   const p = people.find((x) => x.id === who);
   return (

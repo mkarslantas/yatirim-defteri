@@ -7,7 +7,7 @@
  * - Bu şema ilk günden çoklu sahip ve çoklu varlığa hazırdır; sonraki fazlar yalnız ekran ekler.
  */
 import { sql } from "drizzle-orm";
-import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 const dec = (name: string) => text(name); // ondalık sayı metni, ör. "33.484117333"
 const now = sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`;
@@ -328,6 +328,10 @@ export const aiUsage = sqliteTable(
     date: text("date").notNull(),
     feature: text("feature", { enum: ["ask", "analysis", "vision", "news", "porttech"] }).notNull(),
     count: integer("count").notNull().default(0),
+    inputTokens: integer("input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+    /** Tahmini maliyet, ABD doları (fiyat tablosu lib/ai/client.ts) */
+    costUsd: real("cost_usd").notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.date, t.feature] })],
 );
