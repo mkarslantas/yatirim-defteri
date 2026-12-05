@@ -4,8 +4,8 @@ import { PerformanceChart } from "@/components/PerformanceChart";
 import { Flip } from "@/components/Flip";
 import { OwnerChips } from "@/components/FamilyForms";
 import { getDb } from "@/lib/db/client";
-import { ZERO, trTime, type Decimal } from "@/lib/engine";
-import { KIND_HREF, getOverview } from "@/lib/family";
+import { ASSET_CLASSES, ZERO, trTime, type Decimal } from "@/lib/engine";
+import { CLASS_LABELS, KIND_HREF, getOverview } from "@/lib/family";
 import { money, pct, tone } from "@/lib/format";
 import { getPrefs } from "@/lib/prefs";
 import { RuleAlerts } from "@/components/RuleAlerts";
@@ -123,7 +123,19 @@ export default async function OverviewPage() {
       </section>
 
       <section className="rounded-lg border border-border bg-surface p-4">
-        <PerformanceChart data={o.series.map((r) => ({ date: String(r.date), value: Number(r.value), f: Number(r.f), o: Number(r.o) }))} currency={main} title={`Toplam birikim (${SYM[main]})`} />
+        <PerformanceChart
+          data={o.series.map((r) => ({
+            date: String(r.date),
+            value: Number(r.value),
+            f: Number(r.f),
+            o: Number(r.o),
+            live: r.live === 1,
+            parts: Object.fromEntries(ASSET_CLASSES.map((k) => [k, Number(r[k] ?? 0)])),
+          }))}
+          series={ASSET_CLASSES.map((k) => ({ key: k, label: CLASS_LABELS[k].label, color: CLASS_LABELS[k].color }))}
+          currency={main}
+          title={`Toplam birikim (${SYM[main]})`}
+        />
       </section>
 
       {o.upcoming.length > 0 && (
