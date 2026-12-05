@@ -121,6 +121,7 @@ export default async function PortfolioPage() {
           <AllocationCard
             pockets={p.byPocket.map((x, i) => ({ label: `${x.id} · ${x.name}`, color: ["#a586ff", "#5aa2ff", "#f5b14c", "#27c281"][i % 4], value: x.value }))}
             themes={p.byTheme}
+            sectors={p.bySector}
             cash={p.cashUsd.toNumber()}
           />
         </div>

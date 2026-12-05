@@ -1,11 +1,15 @@
 import Link from "next/link";
 
 const ITEMS = [
+  { href: "/risk", label: "Risk", sub: "Sağlık skoru, beta, yoğunluk, zirveden uzaklık" },
+  { href: "/kurallar", label: "Kurallarım", sub: "Tek hisse, sektör, nakit, beta, zarar/kâr sınırların" },
+  { href: "/simulator", label: "Karar Simülatörü", sub: "Satsam / alsam portföy riski nasıl değişir?" },
   { href: "/altin", label: "Altın", sub: "Çeyrek, gram, bilezik… güncel değer ve K/Z" },
   { href: "/fonlar", label: "Fonlar", sub: "TEFAS fonları ve fiyat güncelleme" },
   { href: "/hesaplar", label: "Hesaplar", sub: "Hesap ekle, sahipler, aile içi transfer" },
   { href: "/islemler", label: "İşlemler", sub: "Tüm kayıtlar, düzenleme ve silme" },
   { href: "/kapananlar", label: "Kapananlar", sub: "Tamamen satılmış pozisyonlar" },
+  { href: "/yedekler", label: "Yedekler", sub: "Şimdi yedekle, indir, yedekten geri yükle" },
   { href: "/vergi", label: "Vergi dökümü", sub: "Kişi ve yıl bazında satışlar ve faiz, CSV" },
 ];
 

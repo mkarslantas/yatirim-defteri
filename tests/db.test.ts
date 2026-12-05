@@ -4,7 +4,7 @@ import path from "node:path";
 import { count } from "drizzle-orm";
 import { afterEach, describe, expect, it } from "vitest";
 import { openDb, type DB } from "@/lib/db/client";
-import { backupDb, pruneBackups, verifyBackup } from "@/lib/db/backup";
+import { backupDb, listBackups, pruneBackups, restoreBackup, snapshotBackup, verifyBackup } from "@/lib/db/backup";
 import { loadLedger } from "@/lib/db/ledger";
 import * as s from "@/lib/db/schema";
 import { cashBalance, replayLedger, totalRealized, ShareError } from "@/lib/engine";
@@ -80,6 +80,25 @@ describe("yedekleme", () => {
 
     const restored = open(file);
     expect(dump(restored)).toBe(dump(db));
+  });
+
+  it("açık uygulama bağlantısıyla geri yükleme: önce ara yedek alınır, bağlantı geri yüklenen veriyi görür", async () => {
+    const dir = tmp();
+    const live = path.join(dir, "p.db");
+    const db = open(live);
+    runSeed(db, SEED);
+    const before = dump(db);
+    const bdir = path.join(dir, "backups");
+    const snap = snapshotBackup(db.$client, bdir);
+    expect(snap.kind).toBe("Elle");
+    db.delete(s.cashMovements).run();
+    expect(dump(db)).not.toBe(before);
+
+    const r = await restoreBackup(db.$client, live, bdir, snap.name);
+    expect(dump(db)).toBe(before);
+    expect(listBackups(bdir).map((b) => b.kind).sort()).toEqual(["Elle", "Geri yükleme öncesi"]);
+    expect(r.safety).toMatch(/^geri-yukleme-oncesi-/);
+    await expect(restoreBackup(db.$client, live, bdir, "../p.db")).rejects.toThrow("Geçersiz");
   });
 
   it("30 günden eski yedekler silinir", () => {

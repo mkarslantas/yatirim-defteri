@@ -2,7 +2,7 @@ import path from "node:path";
 import type { DB } from "./db/client";
 import { backupDb, pruneBackups, verifyBackup } from "./db/backup";
 import { getProvider, type PriceProvider } from "./data";
-import { syncPrices } from "./data/sync";
+import { fillProfiles, syncPrices } from "./data/sync";
 import { addDays } from "./engine";
 import { catchUpSnapshots, ledgerStart, rebuildSnapshots } from "./snapshots";
 
@@ -11,17 +11,20 @@ export async function dailyJob(db: DB, provider: PriceProvider = getProvider(), 
   // Kayıt başlangıcından bir gün önceden: ilk işlem gününün önceki kapanışı da lazım.
   const sync = await syncPrices(db, provider, { from: addDays(ledgerStart(db), -3) });
   const snaps = sync.backfilled.length ? rebuildSnapshots(db, { from: ledgerStart(db) }) : catchUpSnapshots(db, now);
-  return { sync, snaps };
+  const profiles = await fillProfiles(db, provider);
+  return { sync, snaps, profiles };
 }
 
 /**
  * Geçmiş tarihli bir kayıttan sonra: o günden önceki fiyatı olmayan semboller için geçmişi
- * çeker ve değer kayıtlarını o günden yeniden yazar. Ağ yoksa sessizce geçer (sonraki eşitleme tamamlar).
+ * çeker, değer kayıtlarını o günden yeniden yazar ve sektörü boş sembollerin profilini doldurur. Ağ yoksa sessizce geçer (sonraki eşitleme tamamlar).
  */
 export async function backfillFrom(db: DB, date: string, provider: PriceProvider = getProvider()) {
   try {
     const sync = await syncPrices(db, provider, { from: addDays(date, -5), backfillOnly: true });
     if (Object.keys(sync.updated).length) rebuildSnapshots(db, { from: date });
+    // Yeni sembolün sektörü hemen dolsun (dağılım kartı ve risk sayfası)
+    await fillProfiles(db, provider);
     return sync;
   } catch {
     return null;

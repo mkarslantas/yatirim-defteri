@@ -1,7 +1,8 @@
 import { asc, desc, inArray } from "drizzle-orm";
 import type { DB } from "./db/client";
 import { loadLedger } from "./db/ledger";
-import { accounts, benchmarks, instruments, owners, pockets, themes, transactions } from "./db/schema";
+import { accounts, benchmarks, instruments, owners, pockets, sectorOverrides, themes, transactions } from "./db/schema";
+import { sectorColor, sectorLabel } from "./sectors";
 import { SYMBOLS } from "./data/provider";
 import {
   D,
@@ -66,6 +67,8 @@ export interface Portfolio {
   /** f: dış para akışı, o: "zaten vardı" eklenen değer (dönem K/Z'sinden ayıklanır) */
   series: { date: string; value: number; f: number; o: number }[];
   byTheme: { label: string; color: string; value: number }[];
+  /** Sektör dağılımı (sector_overrides > Yahoo profili), nakit dahil */
+  bySector: { label: string; color: string; value: number }[];
   /** Cep (alt portföy) dağılımı, USD */
   byPocket: { id: string; name: string; value: number }[];
   /** Kıyasların bugünkü değişimi */
@@ -198,6 +201,18 @@ export async function getPortfolio(db: DB, scope: Scope, currency: Currency): Pr
     .sort((a, b) => b.value - a.value);
   if (cashUsd.gt(0)) byTheme.push({ label: "Nakit", color: "#8a95ad", value: cashUsd.toNumber() });
 
+  const overrides = new Map(db.select().from(sectorOverrides).all().map((o) => [o.ticker, o.sector]));
+  const secTotals = new Map<string, number>();
+  for (const p of positions) {
+    const sec = overrides.get(p.ticker) ?? meta.get(p.ticker)?.sector ?? "Bilinmiyor";
+    secTotals.set(sec, (secTotals.get(sec) ?? 0) + p.value.toNumber());
+  }
+  const bySector = [...secTotals.entries()]
+    .map(([sec, value]) => ({ label: sectorLabel(sec), color: sectorColor(sec), value }))
+    .filter((r) => r.value >= 0.5)
+    .sort((a, b) => b.value - a.value);
+  if (cashUsd.gte(0.5)) bySector.push({ label: "Nakit", color: "#8a95ad", value: cashUsd.toNumber() });
+
   const pocketNames = new Map(db.select().from(pockets).all().map((r) => [r.id, r.name]));
   const pocketTotals = new Map<string, number>();
   for (const pos of ledger.positions.values()) {
@@ -257,6 +272,7 @@ export async function getPortfolio(db: DB, scope: Scope, currency: Currency): Pr
     mergedYtd: merged,
     series: series.map((p) => ({ date: p.date, value: p.value.toDecimalPlaces(2).toNumber(), f: p.flow.toNumber(), o: p.opening.toNumber() })),
     byTheme,
+    bySector,
     byPocket,
     todayBench: { spx: benchToday(SYMBOLS.spx), ndx: benchToday(SYMBOLS.ndx) },
     start: (() => {

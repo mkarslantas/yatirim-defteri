@@ -69,6 +69,35 @@ describe("Midas ekstresi içe aktarma", () => {
     expect(a.date).toBe("2023-08-01");
   });
 
+  it("Kasım 2026 yeni ekstre biçimi okunur ($ önekli tutarlar, PB sütunu yok, saniyesiz saat)", () => {
+    const L = (s: string) => s.split("|");
+    const st = parseMidas("Kasım 2026.pdf", [
+      L("01/11/26 – 30/11/26"),
+      L("Amerikan Borsaları hesap ekstresi"),
+      L("Hesap açılış tarihi|Nakit bakiye|Toplam portföy değeri|İşlem hacmi"),
+      L("02/03/2024|$12,34|$65.033,24|$13.943,61"),
+      L("Portföy özeti (01/11/26 – 30/11/26)"),
+      L("Sermaye piyasa aracı|Adet|Ortalama maliyet|Kâr / zarar*|Toplam değer"),
+      L("MU|Micron Technology|1,867211|$798,73|−$202,16|$1.289,23"),
+      L("Toplam portföy değeri|$65.033,24"),
+      L("Yatırım işlemleri (01/11/26 – 30/11/26)"),
+      L("Tarih|Tür|Sembol|Tip|Durum|Emir adedi|Emir tutarı|Gerç. adet|Ort. fiyat|Ücret|İşlem tutarı"),
+      L("04/11/26 22:54|Piyasa emri|TSLA|Satış|Gerçekleşti|10|-|10|$389,45|$1,50|$3.894,50"),
+      L("04/11/26 22:58|Piyasa emri|MU|Alış|Gerçekleşti|-|$1.491,39|1,867211|$798,73|$1,50|$1.491,39"),
+      L("Hesap işlemleri (01/11/26 – 30/11/26)"),
+      L("23/11/26 18:16|23/11/26 18:16|Döviz alış|50,93 USD/TRY kurundan 6.165,12 dolar alış|Gerçekleşti|$6.165,12"),
+      L("Temettü işlemleri (01/11/26 – 30/11/26)"),
+      L("Kayıt bulunmamaktadır."),
+    ]);
+    expect([st.from, st.to, st.cash]).toEqual(["2026-11-01", "2026-11-30", "12.34"]);
+    expect(st.positions).toEqual({ MU: "1.867211" });
+    const [sell, buy, dep] = st.rows;
+    expect(sell).toMatchObject({ kind: "TRADE", date: "2026-11-04", ticker: "TSLA", side: "SELL", qty: "10", amount: "3894.5", fee: "1.5" });
+    expect(buy).toMatchObject({ kind: "TRADE", ticker: "MU", side: "BUY", qty: "1.867211", amount: "1491.39" });
+    expect(dep).toMatchObject({ kind: "CASH", type: "DEPOSIT", amount: "6165.12" });
+    expect(trNum("−$202,16")).toBe("-202.16");
+  });
+
   it("ekler, ay sonu nakdi tutturur, bölünmeyi uygular, tekrarda atlar", () => {
     const db = fresh();
     const acc = createAccount(db, { name: "Ortak · Midas", kind: "BROKER_US", owners: ["mustafa", "es"], openedAt: "2023-07-01" });

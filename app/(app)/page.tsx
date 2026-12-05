@@ -8,6 +8,9 @@ import { trTime, type Decimal } from "@/lib/engine";
 import { KIND_HREF, getOverview } from "@/lib/family";
 import { money, pct, tone } from "@/lib/format";
 import { getPrefs } from "@/lib/prefs";
+import { RuleAlerts } from "@/components/RuleAlerts";
+import { getRisk } from "@/lib/risk";
+import { classShares, evaluateRules, getRules } from "@/lib/rules";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +19,12 @@ const SYM = { TRY: "₺", USD: "$" } as const;
 /** Genel Bakış (§9.0): ailenin tüm birikimi. Toplam TL, dokununca USD. */
 export default async function OverviewPage() {
   const { scope, currency } = await getPrefs();
-  const o = await getOverview(getDb(), scope, currency);
+  const db = getDb();
+  const o = await getOverview(db, scope, currency);
+  const rules = getRules(db, scope);
+  const violations = Object.keys(rules).length
+    ? evaluateRules(rules, await getRisk(db, scope, currency).catch(() => null), scope.kind === "family" ? classShares(o.allocation) : null)
+    : [];
   const main = o.currency;
   const other = main === "TRY" ? "USD" : "TRY";
   const m = (v: Decimal | null, c: "TRY" | "USD", signed = false) => (v ? money(v, c, 0, signed) : "kur yok");
@@ -33,6 +41,7 @@ export default async function OverviewPage() {
 
   return (
     <div className="space-y-6">
+      <RuleAlerts violations={violations} compact />
       {o.delayed && (
         <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-300">
           Canlı fiyat alınamadı: hisse ve altın fiyatları {o.asOf ? o.asOf.slice(0, 10) : "son bilinen"} kapanışı itibarıyla (gecikmeli).

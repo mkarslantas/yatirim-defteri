@@ -9,10 +9,12 @@ const DESKTOP = [
   { href: "/altin", label: "Altın" },
   { href: "/mevduat", label: "Mevduat" },
   { href: "/fonlar", label: "Fonlar" },
+  { href: "/risk", label: "Risk" },
   { href: "/islemler", label: "İşlemler" },
   { href: "/kapananlar", label: "Kapananlar" },
   { href: "/hesaplar", label: "Hesaplar" },
   { href: "/vergi", label: "Vergi" },
+  { href: "/yedekler", label: "Yedekler" },
 ];
 
 const MOBILE = [
@@ -24,11 +26,12 @@ const MOBILE = [
 ];
 
 /** "Diğer" sekmesi altındaki sayfalar aktif sayılır. */
-const MORE = ["/altin", "/fonlar", "/islemler", "/kapananlar", "/hesaplar", "/vergi", "/diger"];
+const MORE = ["/risk", "/kurallar", "/simulator", "/altin", "/fonlar", "/islemler", "/kapananlar", "/hesaplar", "/vergi", "/yedekler", "/diger"];
 
 function useActive() {
   const path = usePathname();
-  return (h: string) => (h === "/" ? path === "/" : h === "/diger" ? MORE.some((m) => path.startsWith(m)) : path.startsWith(h));
+  return (h: string) =>
+    h === "/" ? path === "/" : h === "/diger" ? MORE.some((m) => path.startsWith(m)) : h === "/risk" ? ["/risk", "/kurallar", "/simulator"].some((m) => path.startsWith(m)) : path.startsWith(h);
 }
 
 /** Masaüstü üst menü (§8). */

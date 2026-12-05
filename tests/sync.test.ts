@@ -24,6 +24,7 @@ bars["^GSPC"] = flat(6000);
 bars["^NDX"] = flat(21000);
 bars["^IXIC"] = flat(19000);
 bars["GC=F"] = flat(4000);
+bars["^VIX"] = flat(16);
 bars["USDTRY=X"] = DAYS.map((date, i) => ({ date, open: null, high: null, low: null, close: 40 + (2 * i) / (DAYS.length - 1), adjClose: null, volume: null }));
 
 const opened: DB[] = [];
@@ -42,7 +43,7 @@ describe("fiyat eşitleme ve değer kayıtları (kayıtlı veriyle, ağsız)", (
     const db = fresh();
     const rep = await syncPrices(db, new FixtureProvider(bars), { from: "2026-08-28" });
     expect(rep.failed).toEqual({});
-    expect(Object.keys(rep.updated)).toHaveLength(TICKERS.length + 5);
+    expect(Object.keys(rep.updated)).toHaveLength(TICKERS.length + 6);
     expect(db.select({ n: count() }).from(s.fxRates).get()!.n).toBe(DAYS.length);
     expect(db.select({ n: count() }).from(s.benchmarks).get()!.n).toBe(DAYS.length);
   });
