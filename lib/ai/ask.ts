@@ -14,6 +14,7 @@ export interface ChatTurn {
 
 const SYSTEM = `Ailenin yatırım defterindeki portföy hakkında soruları yanıtlıyorsun.
 - Türkçe, kısa ve sade yaz (en çok 6 cümle). Finans uzmanı olmayan biri okuyor.
+- Gerekirse kısa madde listesi (- ) ve **kalın** kullanabilirsin; başlık ve tablo kullanma.
 - Tavsiye verme ("al", "sat" deme); koşullu ve betimleyici yaz.
 - Yalnız verilen JSON'daki ve araç sonuçlarındaki sayıları kullan. Kendin hesap yapma; "şunu yaparsam ne olur" sorularında simulate aracını çağır.
 - Oranlar kesir: 0.337 → "%33,7". Türk sayı biçimi kullan.
