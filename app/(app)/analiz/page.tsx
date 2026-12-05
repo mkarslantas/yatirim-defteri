@@ -41,7 +41,7 @@ export default async function AnalysisPage({ searchParams }: { searchParams: Pro
 
       {!configured && (
         <div className="rounded-xl border border-amber/40 bg-amber/10 p-4 text-sm [&_code]:break-all">
-          Claude anahtarı tanımlı değil. Mac&apos;te <code>.env.local</code> dosyasına <code>ANTHROPIC_API_KEY=…</code> satırını ekleyip <code>pnpm dev</code>&apos;i yeniden başlat. Anahtarı console.anthropic.com &gt; API Keys&apos;ten alırsın.
+          Claude bağlantısı yok. Mac&apos;te Terminal&apos;de <code>ant auth login</code> ile oturum aç (anahtar gerekmez), sonra <code>pnpm dev</code>&apos;i yeniden başlat. İstersen <code>.env.local</code> dosyasına <code>ANTHROPIC_API_KEY=…</code> da ekleyebilirsin.
         </div>
       )}
 

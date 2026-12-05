@@ -29,7 +29,7 @@ export function ImageImport({ people, fixedOwner, pockets, today, configured }: 
   if (!configured)
     return (
       <div className="rounded-xl border border-border bg-surface p-5 text-sm text-muted">
-        Görüntüden okuma için Claude anahtarı gerekiyor. Mac&apos;te <code>.env.local</code> dosyasına <code>ANTHROPIC_API_KEY=…</code> satırını ekleyip uygulamayı yeniden başlat.
+        Görüntüden okuma için Claude bağlantısı gerekiyor. Mac&apos;te Terminal&apos;de <code>ant auth login</code> ile oturum aç (ya da <code>.env.local</code> dosyasına <code>ANTHROPIC_API_KEY=…</code> ekle) ve uygulamayı yeniden başlat.
       </div>
     );
 
