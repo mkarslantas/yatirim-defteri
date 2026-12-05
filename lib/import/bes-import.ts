@@ -35,6 +35,17 @@ export function matchOwner(db: DB, holder: string): string | null {
   return hits.length === 1 ? hits[0].id : null;
 }
 
+/** Klasör adı → kişi: kısa ad, adın ilk kelimesi ya da tam ad (ör. bes/Aydoğan/…). */
+export function ownerFromFolder(db: DB, folder: string): string | null {
+  const f = fold(folder.trim());
+  const hits = db
+    .select()
+    .from(owners)
+    .all()
+    .filter((o) => fold(o.short) === f || fold(o.name) === f || fold(o.name).split(/\s+/)[0] === f || o.id === f);
+  return hits.length === 1 ? hits[0].id : null;
+}
+
 /**
  * Bir dökümü içe aktarır.
  * - Sözleşme yoksa: dökümün tarihindeki birikim açılış olarak girer (kâr sayılmaz), ödenen toplamlar maliyet olur.
@@ -65,6 +76,7 @@ export function importBesStatement(db: DB, st: AgesaStatement, ownerId: string, 
       db,
       {
         ownerId,
+        name: `${db.select().from(owners).where(eq(owners.id, ownerId)).get()?.short ?? "BES"} · AgeSA ${st.contractNo}`,
         startDate: st.startDate,
         asOf: st.valueDate,
         contractNo: st.contractNo,
