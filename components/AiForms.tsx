@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { askAction, runAnalysisAction } from "@/app/ai-actions";
 import type { ChatTurn } from "@/lib/ai/ask";
+import { Md } from "./Md";
 
 /** "Bugünkü analizi çalıştır" düğmesi; hata satır içinde. */
 export function RunAnalysisButton({ disabled, left }: { disabled: boolean; left: number | null }) {
@@ -74,10 +75,10 @@ export function AskBox({ left, enabled }: { left: number | null; enabled: boolea
           ))}
         </div>
       )}
-      <div className="space-y-2">
+      <div className="space-y-3">
         {turns.map((t, i) => (
-          <div key={i} className={t.role === "user" ? "ml-8 rounded-lg bg-surface-2 px-3 py-2 text-sm" : "mr-4 space-y-1 text-sm leading-relaxed"}>
-            <p className="whitespace-pre-wrap">{t.text}</p>
+          <div key={i} className={t.role === "user" ? "ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-accent/15 px-3 py-2 text-sm" : "max-w-prose space-y-1 border-l-2 border-accent/40 pl-3 text-sm leading-relaxed"}>
+            {t.role === "user" ? <p className="whitespace-pre-wrap">{t.text}</p> : <Md text={t.text} />}
             {t.unverified && t.unverified.length > 0 && <p className="text-xs text-amber">Doğrulanamayan sayı: {t.unverified.join(", ")}. Bu sayılara temkinli bak.</p>}
           </div>
         ))}

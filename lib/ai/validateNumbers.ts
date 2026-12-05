@@ -5,6 +5,8 @@
  */
 
 const SMALL_INT = 12; // "3 hisse", "2 bölüm" gibi küçük sayımlar serbest
+/** Yöntem adlarında geçen sabitler: 52 haftalık, SMA20/50/200, 30 haftalık, RSI 14, 60/120/252 gün */
+const METHOD_CONSTANTS = new Set([14, 20, 26, 30, 50, 52, 60, 120, 200, 252]);
 
 /** Metindeki sayı jetonlarını (değer, ondalık basamak) olarak çıkarır. */
 export function extractNumbers(text: string): { raw: string; value: number; decimals: number }[] {
@@ -60,7 +62,7 @@ const roundTo = (x: number, d: number) => Math.round(x * 10 ** d) / 10 ** d;
 export function unknownNumbers(text: string, payload: unknown, known: number[] = payloadNumbers(payload)): string[] {
   const bad: string[] = [];
   for (const t of extractNumbers(text)) {
-    if (t.decimals === 0 && t.value <= SMALL_INT) continue;
+    if (t.decimals === 0 && (t.value <= SMALL_INT || METHOD_CONSTANTS.has(t.value))) continue;
     const ok = known.some((p) => {
       if (Math.abs(roundTo(p, t.decimals) - t.value) < 1e-9) return true;
       // binlik yuvarlama: "12 bin", "1,2 milyon" yerine kabaca eşleşme
