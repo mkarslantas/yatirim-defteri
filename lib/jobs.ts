@@ -4,6 +4,7 @@ import { backupDb, pruneBackups, verifyBackup } from "./db/backup";
 import { getProvider, type PriceProvider } from "./data";
 import { fillProfiles, syncPrices } from "./data/sync";
 import { addDays } from "./engine";
+import { writeNotifications } from "./today";
 import { catchUpSnapshots, ledgerStart, rebuildSnapshots } from "./snapshots";
 
 /** Fiyatları eşitler ve eksik değer kayıtlarını yazar. Worker ve elle çalıştırma aynı yolu kullanır. */
@@ -12,7 +13,13 @@ export async function dailyJob(db: DB, provider: PriceProvider = getProvider(), 
   const sync = await syncPrices(db, provider, { from: addDays(ledgerStart(db), -3) });
   const snaps = sync.backfilled.length ? rebuildSnapshots(db, { from: ledgerStart(db) }) : catchUpSnapshots(db, now);
   const profiles = await fillProfiles(db, provider);
-  return { sync, snaps, profiles };
+  let notes = 0;
+  try {
+    notes = writeNotifications(db, { now });
+  } catch (e) {
+    console.error("bildirim yazılamadı:", e);
+  }
+  return { sync, snaps, profiles, notes };
 }
 
 /**
