@@ -8,7 +8,8 @@ const pctText = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}%${new Intl.N
 
 /**
  * Canlı kayan bant: piyasa göstergeleri ve elindeki varlıkların fiyatı, dakikada bir yenilenir.
- * Üzerine gelince ya da dokununca durur; "hareketi azalt" ayarı açıksa kaymaz, elle kaydırılır.
+ * Üzerine gelince ya da parmak basılıyken durur, bırakınca devam eder. "Hareketi azalt" ayarı açıkken de kayar
+ * (bandın işi bu), yalnızca yarı hızda.
  */
 export function Ticker({ initial, delayed: delayed0 }: { initial: TickerItem[]; delayed: boolean }) {
   const [items, setItems] = useState(initial);
@@ -54,16 +55,20 @@ export function Ticker({ initial, delayed: delayed0 }: { initial: TickerItem[]; 
     <section
       aria-label={delayed ? "Fiyat bandı (gecikmeli)" : "Canlı fiyat bandı"}
       className="ticker flex items-center overflow-hidden rounded-xl border border-border bg-surface"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onTouchStart={() => setPaused((p) => !p)}
+      // Dokunmatik ekranda dokunuştan sonra tarayıcı sahte bir "fare geldi" olayı üretir; ona bakılırsa bant
+      // bir dokunuşla kalıcı durur. Bu yüzden fare ile parmak ayrı ele alınır.
+      onPointerEnter={(e) => e.pointerType === "mouse" && setPaused(true)}
+      onPointerLeave={() => setPaused(false)}
+      onPointerDown={(e) => e.pointerType !== "mouse" && setPaused(true)}
+      onPointerUp={(e) => e.pointerType !== "mouse" && setPaused(false)}
+      onPointerCancel={() => setPaused(false)}
     >
       <span className="z-[1] flex shrink-0 items-center gap-1.5 self-stretch border-r border-border bg-surface-2 px-3 text-[11px] uppercase tracking-wide text-muted">
         <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${delayed ? "bg-amber-400" : "ticker-dot bg-[var(--up)]"}`} />
         {delayed ? "Gecikmeli" : "Canlı"}
       </span>
       <div className="ticker-view min-w-0 flex-1 overflow-hidden py-2">
-        <div className="ticker-track flex w-max" style={{ animationDuration: `${Math.max(30, items.length * 4)}s`, animationPlayState: paused ? "paused" : "running" }}>
+        <div className="ticker-track flex w-max" style={{ "--ticker-sure": `${Math.max(30, items.length * 4)}s`, animationPlayState: paused ? "paused" : "running" } as React.CSSProperties}>
           {row(false)}
           {row(true)}
         </div>

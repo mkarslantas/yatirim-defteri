@@ -77,20 +77,16 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   }
 }
 .ticker-track {
-  animation: ticker-scroll linear infinite;
+  animation: ticker-scroll var(--ticker-sure, 60s) linear infinite;
 }
 .ticker-dot {
   animation: ticker-pulse 2s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .ticker-track,
+  .ticker-track {
+    animation-duration: calc(var(--ticker-sure, 60s) * 2);
+  }
   .ticker-dot {
     animation: none;
-  }
-  .ticker-view {
-    overflow-x: auto;
-  }
-  .ticker-track > ul[aria-hidden] {
-    display: none;
   }
 }
