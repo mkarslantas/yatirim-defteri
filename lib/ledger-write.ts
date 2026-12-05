@@ -118,7 +118,7 @@ export function addTransaction(db: DB, form: TxForm, source = "form") {
       .get();
     audit(t, "transactions", row.id, "INSERT", null, row, source);
     t.insert(instruments)
-      .values({ ticker: f.ticker, assetClass: f.ticker.startsWith("XAU_") ? "GOLD" : f.ticker.startsWith("TEFAS:") || f.ticker.startsWith("BES:") ? "FUND" : "EQUITY", currency: acc.currency })
+      .values({ ticker: f.ticker, assetClass: f.ticker.startsWith("XAU_") ? "GOLD" : f.ticker.startsWith("TEFAS:") || f.ticker.startsWith("BES:") ? "FUND" : f.ticker.endsWith("-USD") ? "CRYPTO" : "EQUITY", currency: acc.currency })
       .onConflictDoNothing()
       .run();
     return { id: row.id, shortfall: shortfall.toString(), cashEffect: txCashEffect(candidate).toString() };
@@ -214,7 +214,7 @@ export function updateTransaction(db: DB, id: number, form: TxEditForm, source =
     audit(t, "transactions", id, "UPDATE", row, after, source);
     const acc = t.select().from(accounts).where(eq(accounts.id, row.accountId)).get()!;
     t.insert(instruments)
-      .values({ ticker: f.ticker, assetClass: f.ticker.startsWith("XAU_") ? "GOLD" : f.ticker.startsWith("TEFAS:") || f.ticker.startsWith("BES:") ? "FUND" : "EQUITY", currency: acc.currency })
+      .values({ ticker: f.ticker, assetClass: f.ticker.startsWith("XAU_") ? "GOLD" : f.ticker.startsWith("TEFAS:") || f.ticker.startsWith("BES:") ? "FUND" : f.ticker.endsWith("-USD") ? "CRYPTO" : "EQUITY", currency: acc.currency })
       .onConflictDoNothing()
       .run();
     return f.date < row.date ? f.date : row.date;

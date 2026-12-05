@@ -5,6 +5,7 @@ import type { FormState } from "@/app/actions";
 import {
   submitAccount,
   submitBreak,
+  submitCrypto,
   submitDeposit,
   submitFund,
   submitFundPrice,
@@ -210,7 +211,7 @@ export function AccountForm({ owners, kinds, today, defaultOwner }: { owners: { 
         </fieldset>
         <label className={label}>
           <span className="text-muted">Ad</span>
-          <input name="name" required placeholder={`${prefix} · ${kind === "GOLD" ? "Altın" : kind === "FUND" ? "Fonlar" : kind === "BROKER_US" ? "Aracı Kurum" : "Ziraat Vadeli"}`} className={input} />
+          <input name="name" required placeholder={`${prefix} · ${kind === "GOLD" ? "Altın" : kind === "FUND" ? "Fonlar" : kind === "BROKER_US" ? "Aracı Kurum" : kind === "CRYPTO" ? "Binance" : "Ziraat Vadeli"}`} className={input} />
         </label>
         <label className={label}>
           <span className="text-muted">Kurum</span>
@@ -498,6 +499,48 @@ export function SpreadForm({ current }: { current: string }) {
 }
 
 // ---------------------------------------------------------------- Fon
+
+/** Kripto işlemi: coin sembolü (BTC, ETH, XAUT…), adet, fiyat boşsa o günün kapanışı. */
+export function CryptoForm({ accounts, today, known }: { accounts: AccountChoice[]; today: string; known: string[] }) {
+  const { state, pending, form } = useForm(submitCrypto);
+  const [type, setType] = useState("BUY");
+  return (
+    <form ref={form.ref} onSubmit={form.onSubmit} className={card}>
+      <h2 className="font-medium">Kripto işlemi</h2>
+      <TypeToggle value={type} onChange={setType} options={TX_TYPES} />
+      {type === "OPEN" && <p className="text-xs text-muted">Zaten vardı: nakitten düşülmez, kâr sayılmaz. Fiyatı bilmiyorsan boş bırak, seçtiğin günün fiyatı kullanılır.</p>}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <AccountSelect accounts={accounts} />
+        <label className={label}>
+          <span className="text-muted">Tarih</span>
+          <input name="date" type="date" defaultValue={today} required className={input} />
+        </label>
+        <label className={label}>
+          <span className="text-muted">Coin</span>
+          <input name="coin" required list="coins" placeholder="BTC, ETH, XAUT…" className={`${input} uppercase`} />
+          <datalist id="coins">
+            {[...new Set([...known, "BTC", "ETH", "XAUT", "PAXG", "USDT", "SOL", "AVAX"])].map((c) => (
+              <option key={c} value={c} />
+            ))}
+          </datalist>
+        </label>
+        <label className={label}>
+          <span className="text-muted">Adet</span>
+          <input name="qty" inputMode="decimal" required className={`${input} num`} />
+        </label>
+        <label className={label}>
+          <span className="text-muted">Birim fiyat ($)</span>
+          <input name="price" inputMode="decimal" placeholder="boşsa o günün fiyatı" className={`${input} num`} />
+        </label>
+        <label className={label}>
+          <span className="text-muted">Not</span>
+          <input name="note" className={input} />
+        </label>
+      </div>
+      <Submit pending={pending} state={state} />
+    </form>
+  );
+}
 
 export function FundForm({ accounts, today, known }: { accounts: AccountChoice[]; today: string; known: { code: string; name: string | null; fundType: string | null }[] }) {
   const { state, pending, form } = useForm(submitFund);

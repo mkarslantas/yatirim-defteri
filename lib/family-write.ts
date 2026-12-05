@@ -21,6 +21,7 @@ const optText = z
 
 export const ACCOUNT_KINDS = {
   BROKER_US: { label: "ABD aracı kurum (hisse)", currency: "USD" },
+  CRYPTO: { label: "Kripto (borsa / cüzdan)", currency: "USD" },
   BANK_DEPOSIT: { label: "Banka (mevduat)", currency: "TRY" },
   GOLD: { label: "Altın", currency: "TRY" },
   FUND: { label: "Fon (TEFAS)", currency: "TRY" },
@@ -41,7 +42,7 @@ function getAccount(db: DB, id: string) {
 
 export const accountSchema = z.object({
   name: z.string().trim().min(2, "Hesaba bir ad verin").max(80),
-  kind: z.enum(["BROKER_US", "BANK_DEPOSIT", "GOLD", "FUND", "BES", "CASH"]),
+  kind: z.enum(["BROKER_US", "BANK_DEPOSIT", "GOLD", "FUND", "BES", "CRYPTO", "CASH"]),
   currency: z.enum(["USD", "TRY"]).optional(),
   institution: optText,
   /** Sahip id'leri: birden fazlaysa eşit pay. "joint" = tüm kişiler (eski kullanım). */

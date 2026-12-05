@@ -41,11 +41,13 @@ export const CLASS_LABELS: Record<AssetClass, { label: string; color: string; hr
   deposit: { label: "Mevduat", color: "#a78bfa", href: "/mevduat" },
   fund: { label: "Fon", color: "#34d399", href: "/fonlar" },
   bes: { label: "BES", color: "#e879f9", href: "/bes" },
+  crypto: { label: "Kripto", color: "#22d3ee", href: "/kripto" },
   cash: { label: "Nakit", color: "#8a95ad", href: "/hesaplar" },
 };
 
 export const KIND_HREF: Record<string, string> = {
   BROKER_US: "/hisse-portfoy",
+  CRYPTO: "/kripto",
   BANK_DEPOSIT: "/mevduat",
   GOLD: "/altin",
   FUND: "/fonlar",
@@ -372,7 +374,8 @@ export function holdingsView(db: DB, scope: Scope, book: DbPriceBook, usdTry: De
   const ledger = loadLedger(db);
   const fx = book.fx.map((r) => ({ date: r.date, rate: r.v }));
   const meta = new Map(db.select().from(instruments).all().map((i) => [i.ticker, i]));
-  const result = replayLedger(ledger.txs.filter((t) => classOf(t.ticker) === cls));
+  // Altın sayfası TL birimleri gösterir; altın kripto (XAUT) Kripto sayfasında
+  const result = replayLedger(ledger.txs.filter((t) => classOf(t.ticker) === cls && (cls !== "gold" || t.ticker.startsWith("XAU_"))));
 
   const agg = new Map<string, { qty: Decimal; costTry: Decimal; costUsd: Decimal | null; accountIds: Set<string> }>();
   for (const p of result.positions.values()) {

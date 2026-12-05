@@ -23,7 +23,7 @@ export const owners = sqliteTable("owners", {
 export const accounts = sqliteTable("accounts", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
-  kind: text("kind", { enum: ["BROKER_US", "BANK_DEPOSIT", "GOLD", "FUND", "BES", "CASH"] }).notNull(),
+  kind: text("kind", { enum: ["BROKER_US", "BANK_DEPOSIT", "GOLD", "FUND", "BES", "CRYPTO", "CASH"] }).notNull(),
   currency: text("currency", { enum: ["USD", "TRY"] }).notNull(),
   institution: text("institution"),
   openedAt: text("opened_at").notNull(),
@@ -239,7 +239,7 @@ export const corporateActions = sqliteTable("corporate_actions", {
 
 export const instruments = sqliteTable("instruments", {
   ticker: text("ticker").primaryKey(),
-  assetClass: text("asset_class", { enum: ["EQUITY", "ETF", "GOLD", "FUND"] }).notNull(),
+  assetClass: text("asset_class", { enum: ["EQUITY", "ETF", "GOLD", "FUND", "CRYPTO"] }).notNull(),
   currency: text("currency", { enum: ["USD", "TRY"] }).notNull(),
   name: text("name"),
   sector: text("sector"),
