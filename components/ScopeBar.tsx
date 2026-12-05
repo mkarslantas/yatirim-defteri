@@ -13,10 +13,10 @@ interface Props {
 export function ScopeBar({ owners, scope, currency }: Props) {
   const [pending, start] = useTransition();
   const opts = [...owners.map((o) => ({ key: `owner:${o.id}`, label: o.short, color: o.color })), { key: "family", label: "Aile", color: "#e8edf5" }];
-  const pill = "rounded-full px-3 py-1 text-sm transition-colors";
+  const pill = "shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-sm transition-colors";
   return (
-    <div className={`flex items-center gap-2 ${pending ? "opacity-60" : ""}`}>
-      <div role="radiogroup" aria-label="Kapsam" className="flex max-w-full overflow-x-auto rounded-full border border-border bg-surface p-0.5">
+    <div className={`flex min-w-0 max-w-full items-center gap-2 ${pending ? "opacity-60" : ""}`}>
+      <div role="radiogroup" aria-label="Kapsam" className="flex min-w-0 max-w-full flex-wrap rounded-2xl border border-border bg-surface p-0.5">
         {opts.map((o) => (
           <button
             key={o.key}
@@ -30,7 +30,7 @@ export function ScopeBar({ owners, scope, currency }: Props) {
           </button>
         ))}
       </div>
-      <div role="radiogroup" aria-label="Para birimi" className="flex rounded-full border border-border bg-surface p-0.5">
+      <div role="radiogroup" aria-label="Para birimi" className="flex shrink-0 rounded-full border border-border bg-surface p-0.5">
         {(["TRY", "USD"] as const).map((c) => (
           <button
             key={c}
