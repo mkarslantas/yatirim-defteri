@@ -27,8 +27,30 @@ const CASH_LABEL: Record<string, string> = {
 };
 
 /** İşlemlerim (§9.3): işlem ve nakit hareketleri, en yeni üstte. */
-export default async function TransactionsPage({ searchParams }: { searchParams: Promise<{ sembol?: string; hata?: string }> }) {
-  const { sembol, hata } = await searchParams;
+type Filters = { sembol?: string; hata?: string; hesap?: string; tur?: string; q?: string; bas?: string; bit?: string };
+
+/** Tür filtresi: tek tek türler ya da "tüm işlemler / tüm nakit" */
+const KIND_OPTIONS: [string, string][] = [
+  ["islem", "Tüm alım-satımlar"],
+  ["BUY", "Alış"],
+  ["SELL", "Satış"],
+  ["OPEN", "Zaten vardı"],
+  ["nakit", "Tüm nakit hareketleri"],
+  ...Object.entries(CASH_LABEL),
+];
+
+export default async function TransactionsPage({ searchParams }: { searchParams: Promise<Filters> }) {
+  const sp = await searchParams;
+  const { sembol, hata } = sp;
+  const hesap = sp.hesap || "";
+  const tur = sp.tur || "";
+  const q = (sp.q ?? "").trim().toLocaleLowerCase("tr");
+  const bas = /^\d{4}-\d{2}-\d{2}$/.test(sp.bas ?? "") ? sp.bas! : "";
+  const bit = /^\d{4}-\d{2}-\d{2}$/.test(sp.bit ?? "") ? sp.bit! : "";
+  const filtered = Boolean(hesap || tur || q || bas || bit);
+  const inRange = (d: string) => (!bas || d >= bas) && (!bit || d <= bit);
+  const wantTx = (type: string) => !tur || tur === "islem" || tur === type;
+  const wantCash = (type: string) => !sembol && (!tur || tur === "nakit" || tur === type);
   const { scope } = await getPrefs();
   const db = getDb();
   const { shares } = loadLedger(db);
@@ -44,7 +66,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
       .from(transactions)
       .orderBy(desc(transactions.date), desc(transactions.seq))
       .all()
-      .filter((t) => visible(t.accountId) && (!sembol || t.ticker === sembol))
+      .filter((t) => visible(t.accountId) && (!sembol || t.ticker === sembol) && (!hesap || t.accountId === hesap) && wantTx(t.type) && inRange(t.date))
       .map((t) => ({
         key: `t${t.id}`,
         date: t.date,
@@ -72,7 +94,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
           .from(cashMovements)
           .orderBy(desc(cashMovements.date))
           .all()
-          .filter((c) => visible(c.accountId))
+          .filter((c) => visible(c.accountId) && (!hesap || c.accountId === hesap) && wantCash(c.type) && inRange(c.date))
           .map((c) => ({
             key: `c${c.id}`,
             date: c.date,
@@ -95,15 +117,72 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
               </form>
             ),
           }))),
-  ].sort((a, b) => (a.date === b.date ? b.seq - a.seq : a.date < b.date ? 1 : -1));
+  ]
+    .filter((r) => !q || `${r.what} ${r.detail} ${r.account}`.toLocaleLowerCase("tr").includes(q))
+    .sort((a, b) => (a.date === b.date ? b.seq - a.seq : a.date < b.date ? 1 : -1));
 
   const groups = [...Map.groupBy(rows, (r) => r.date.slice(0, 7))];
+  const accountOptions = db
+    .select()
+    .from(accounts)
+    .all()
+    .filter((a) => visible(a.id))
+    .sort((a, b) => a.name.localeCompare(b.name, "tr"));
+  const field = "rounded-md border border-border bg-background px-2 py-1.5 text-sm";
   return (
     <div className="space-y-4">
       <div className="flex items-baseline justify-between">
         <h1 className="text-lg font-medium">İşlemlerim{sembol ? ` · ${sembol}` : ""}</h1>
         <span className="text-sm text-muted">{rows.length} kayıt</span>
       </div>
+      <form method="get" className="grid gap-2 rounded-lg border border-border bg-surface p-3 sm:grid-cols-[1fr_1fr_1fr_auto_auto_auto] sm:items-end" aria-label="Filtre">
+        {sembol && <input type="hidden" name="sembol" value={sembol} />}
+        <label className="space-y-1 text-xs text-muted">
+          <span>Hesap</span>
+          <select name="hesap" defaultValue={hesap} className={`${field} w-full text-foreground`}>
+            <option value="">Tüm hesaplar</option>
+            {accountOptions.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="space-y-1 text-xs text-muted">
+          <span>Tür</span>
+          <select name="tur" defaultValue={tur} className={`${field} w-full text-foreground`}>
+            <option value="">Tümü</option>
+            {KIND_OPTIONS.map(([v, l]) => (
+              <option key={v} value={v}>
+                {l}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="space-y-1 text-xs text-muted">
+          <span>Ara</span>
+          <input name="q" defaultValue={sp.q ?? ""} placeholder="Sembol, not…" className={`${field} w-full text-foreground`} />
+        </label>
+        <div className="grid grid-cols-2 gap-2 sm:contents">
+          <label className="space-y-1 text-xs text-muted">
+            <span>Başlangıç</span>
+            <input type="date" name="bas" defaultValue={bas} className={`${field} w-full text-foreground`} />
+          </label>
+          <label className="space-y-1 text-xs text-muted">
+            <span>Bitiş</span>
+            <input type="date" name="bit" defaultValue={bit} className={`${field} w-full text-foreground`} />
+          </label>
+        </div>
+        <div className="flex items-center gap-2">
+          <button className="rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-accent-fg hover:bg-accent-strong">Filtrele</button>
+          {(filtered || sembol) && (
+            <Link href="/islemler" className="text-sm text-muted hover:text-foreground">
+              Temizle
+            </Link>
+          )}
+        </div>
+      </form>
+      {rows.length === 0 && <p className="rounded-lg border border-border bg-surface p-4 text-sm text-muted">Bu filtreye uyan kayıt yok.</p>}
       {hata && <p className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-down">{hata}</p>}
       {groups.map(([month, list]) => (
         <section key={month} className="space-y-1.5">
