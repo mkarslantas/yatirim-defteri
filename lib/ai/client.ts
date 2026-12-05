@@ -1,3 +1,6 @@
+import { existsSync, readdirSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import Anthropic from "@anthropic-ai/sdk";
 import { and, eq, gte, lt, sql } from "drizzle-orm";
 import type { DB } from "../db/client";
@@ -23,13 +26,24 @@ export class AiError extends Error {}
 
 let client: Anthropic | null = null;
 
-/** Anahtar yoksa null: özellikler "kurulum gerekli" uyarısı gösterir. */
+/** `ant auth login` oturumu: ~/.config/anthropic/credentials/*.json (SDK bunu kendisi okur). */
+function hasAntProfile() {
+  const dir = process.env.ANTHROPIC_CONFIG_DIR || (process.platform === "win32" ? path.join(process.env.APPDATA ?? "", "Anthropic") : path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"), "anthropic"));
+  try {
+    const creds = path.join(dir, "credentials");
+    return existsSync(creds) && readdirSync(creds).some((f) => f.endsWith(".json"));
+  } catch {
+    return false;
+  }
+}
+
+/** Anahtar ya da `ant` oturumu yoksa false: özellikler "kurulum gerekli" uyarısı gösterir. */
 export function aiConfigured() {
-  return Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
+  return Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN || process.env.ANTHROPIC_PROFILE || hasAntProfile());
 }
 
 export function getClient(): Anthropic {
-  if (!aiConfigured()) throw new AiError("Claude anahtarı tanımlı değil. .env.local dosyasına ANTHROPIC_API_KEY ekleyin.");
+  if (!aiConfigured()) throw new AiError("Claude bağlantısı yok. Mac'te Terminal'de `ant auth login` çalıştırın ya da .env.local dosyasına ANTHROPIC_API_KEY ekleyin.");
   client ??= new Anthropic();
   return client;
 }
