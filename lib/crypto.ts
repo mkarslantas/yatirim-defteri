@@ -13,7 +13,7 @@ import { goldSpread, rebuildSnapshots } from "./snapshots";
 /**
  * Kripto (§ kripto hesabı): borsa ya da cüzdan başına bir hesap (tür CRYPTO, USD). Coin sembolü Yahoo'daki
  * "<COIN>-USD" olarak tutulur (BTC-USD, ETH-USD, XAUT-USD…); fiyatlar hisselerle aynı eşitlemeden gelir.
- * Altına bağlı coinler (XAUT, PAXG) dağılımda altın sayılır; Yahoo'da fiyat yoksa ons altın (GC=F) kullanılır.
+ * Altına bağlı coinler (XAUT, PAXG) de dağılımda kripto sayılır; Yahoo'da fiyat yoksa ons altın (GC=F) kullanılır.
  */
 export const coinTicker = (symbol: string) => `${symbol.trim().toUpperCase().replace(/-USD$/, "")}-USD`;
 export const coinSymbol = (ticker: string) => ticker.replace(/-USD$/, "");

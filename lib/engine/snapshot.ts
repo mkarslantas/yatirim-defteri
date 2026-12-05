@@ -31,13 +31,13 @@ export type AssetClass = "stock" | "gold" | "fund" | "bes" | "crypto" | "deposit
 export const ASSET_CLASSES: AssetClass[] = ["stock", "gold", "fund", "bes", "crypto", "deposit", "cash"];
 export type Parts = Record<AssetClass, Decimal>;
 
-/** Altına bağlı kripto paralar (1 birim = 1 ons altın): dağılımda altın sayılır. */
+/** Altına bağlı kripto paralar (1 birim = 1 ons altın). Dağılımda kripto sayılır; Yahoo fiyatı yoksa ons altın kullanılır. */
 export const GOLD_TOKENS = ["XAUT-USD", "PAXG-USD"];
 /** Kripto: Yahoo sembolü "<COIN>-USD" (BTC-USD, ETH-USD…). */
 export const isCrypto = (ticker: string) => ticker.endsWith("-USD");
 
 export const classOf = (ticker: string): "stock" | "gold" | "fund" | "bes" | "crypto" =>
-  ticker.startsWith("XAU_") || GOLD_TOKENS.includes(ticker)
+  ticker.startsWith("XAU_")
     ? "gold"
     : ticker.startsWith("TEFAS:")
       ? "fund"
