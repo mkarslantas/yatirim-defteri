@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CryptoForm } from "@/components/FamilyForms";
+import { PerformanceChart } from "@/components/PerformanceChart";
 import { cryptoView } from "@/lib/crypto";
 import { getDb } from "@/lib/db/client";
 import { instruments } from "@/lib/db/schema";
@@ -7,6 +8,7 @@ import { accountChoices, liveBook } from "@/lib/family";
 import { istanbulToday } from "@/lib/family-write";
 import { money, pct, qty, tone } from "@/lib/format";
 import { getPrefs } from "@/lib/prefs";
+import { scopeSeries } from "@/lib/snapshots";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +22,16 @@ export default async function CryptoPage() {
   const { book, usdTry } = await liveBook(db, today);
   const v = cryptoView(db, scope, book, usdTry, today);
   const accounts = accountChoices(db, scope, ["CRYPTO"]);
+  // Değer grafiği: kripto hesaplarının günlük değer kayıtları (USD) ve bugünün canlı değeri
+  const series = scopeSeries(db, scope, "USD", new Set(accounts.map((a) => a.id))).map((p) => ({
+    date: p.date,
+    value: p.value.toDecimalPlaces(2).toNumber(),
+    f: p.flow.toNumber(),
+    o: p.opening.toNumber(),
+    live: false,
+  }));
+  const lastPoint = series[series.length - 1];
+  if (lastPoint && lastPoint.date < today && v.missing.length === 0) series.push({ date: today, value: v.totalUsd.toDecimalPlaces(2).toNumber(), f: 0, o: 0, live: true });
   const known = db
     .select()
     .from(instruments)
@@ -102,6 +114,12 @@ export default async function CryptoPage() {
           ))}
         </div>
       </section>
+
+      {series.length >= 2 && (
+        <section className="rounded-xl border border-border bg-surface p-4">
+          <PerformanceChart data={series} currency="USD" title="Kripto değeri ($)" showNow={false} />
+        </section>
+      )}
 
       {accounts.length > 0 && <CryptoForm accounts={accounts} today={today} known={known} />}
       <p className="text-xs text-muted">Fiyatlar Yahoo Finance&apos;ten (BTC-USD gibi) gelir. Altın tether (XAUT) için Yahoo fiyatı yoksa ons altın fiyatı kullanılır.</p>
