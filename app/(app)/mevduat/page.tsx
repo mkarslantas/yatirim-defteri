@@ -20,9 +20,12 @@ export default async function DepositsPage() {
   const tryRows = rows.filter((r) => r.currency === "TRY");
   const w = (r: (typeof rows)[number], v: Decimal) => v.times(r.weight);
   const total = sum(tryRows.map((r) => w(r, r.value)));
-  const accrued = sum(tryRows.map((r) => w(r, r.netInterest)));
+  const accrued = sum(tryRows.map((r) => w(r, r.value.minus(r.daily ? r.firstPrincipal : r.principal))));
   const monthly = sum(tryRows.map((r) => w(r, r.principal.times(r.rate).times(D(1).minus(r.withholding)).div(12))));
-  const next = rows.find((r) => r.daysLeft >= 0) ?? rows[0];
+  // Günlük hesapta "bugüne kadar faiz" ilk yatırılandan bu yana birikendir
+  const earned = (r: (typeof rows)[number]) => (r.daily ? r.value.minus(r.firstPrincipal) : r.netInterest);
+  const termed = rows.filter((r) => !r.daily);
+  const next = termed.find((r) => r.daysLeft >= 0) ?? termed[0];
 
   return (
     <div className="space-y-6">
@@ -33,11 +36,11 @@ export default async function DepositsPage() {
         <Stat label="En yakın vade" value={next ? trDate(next.maturityDate) : "—"} sub={next ? (next.daysLeft <= 0 ? "doldu" : `${next.daysLeft} gün`) : undefined} />
       </section>
 
-      {rows.length > 0 && (
+      {termed.length > 0 && (
         <section className="space-y-2">
           <h2 className="font-medium">Vade takvimi</h2>
           <div className="flex gap-2 overflow-x-auto pb-1">
-            {rows.map((r) => (
+            {termed.map((r) => (
               <div key={r.id} className={`shrink-0 rounded-lg border px-3 py-2 text-xs ${r.daysLeft <= 0 ? "border-amber-500/50 text-amber-300" : r.daysLeft <= 7 ? "border-seafoam/50" : "border-border"}`}>
                 <div className="num font-medium">{trDate(r.maturityDate)}</div>
                 <div className="text-muted">{r.accountName}</div>
@@ -53,13 +56,13 @@ export default async function DepositsPage() {
         {rows.length === 0 && <p className="rounded-lg border border-border bg-surface p-4 text-sm text-muted">Bu kapsamda mevduat yok. Aşağıdan ekleyebilirsin.</p>}
         <div className="grid gap-3 md:grid-cols-2">
           {rows.map((r) => (
-            <div key={r.id} className={`space-y-3 rounded-xl border bg-surface p-4 ${r.daysLeft <= 0 ? "border-amber-500/50" : "border-border"}`}>
+            <div key={r.id} className={`space-y-3 rounded-xl border bg-surface p-4 ${r.daysLeft <= 0 && !r.daily ? "border-amber-500/50" : "border-border"}`}>
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="font-medium">{r.accountName}</div>
                   <div className="mt-0.5 flex items-center gap-2 text-xs text-muted">
                     <OwnerChips owners={r.owners} />
-                    {r.autoRenew && <span>otomatik yenilenir</span>}
+                    {r.daily ? <span>günlük kazandıran hesap</span> : r.autoRenew && <span>otomatik yenilenir</span>}
                     {r.isOpening && <span>zaten vardı</span>}
                   </div>
                 </div>
@@ -68,20 +71,31 @@ export default async function DepositsPage() {
                   {r.weight.lt(1) && <div className="text-xs text-muted">payın {pct(r.weight, 0)}</div>}
                 </div>
               </div>
-              <dl className="num grid grid-cols-3 gap-2 text-xs">
-                <Item k="Anapara" v={money(w(r, r.principal), r.currency, 0)} />
-                <Item k="Brüt faiz" v={`%${pctText(r.rate)}`} />
-                <Item k="Stopaj" v={`%${pctText(r.withholding)}`} />
-                <Item k="Başlangıç" v={trDate(r.startDate)} />
-                <Item k="Vade" v={trDate(r.maturityDate)} />
-                <Item k="Kalan" v={r.daysLeft <= 0 ? "doldu" : `${r.daysLeft} gün`} />
-                <Item k="Net faiz (bugüne)" v={money(w(r, r.netInterest), r.currency, 0)} cls="text-up" />
-                <Item k="Vade sonu net" v={money(w(r, r.maturityNet), r.currency, 0)} />
-                <Item k="Süre" v={`${r.termDays} gün`} />
-              </dl>
+              {r.daily ? (
+                <dl className="num grid grid-cols-3 gap-2 text-xs">
+                  <Item k="Yatırılan" v={money(w(r, r.firstPrincipal), r.currency, 0)} />
+                  <Item k="Brüt faiz" v={`%${pctText(r.rate)}`} />
+                  <Item k="Stopaj" v={`%${pctText(r.withholding)}`} />
+                  <Item k="Başlangıç" v={trDate(r.firstStart)} />
+                  <Item k="Net kazanç (bugüne)" v={money(w(r, earned(r)), r.currency, 0)} cls="text-up" />
+                  <Item k="Günlük net" v={money(w(r, r.maturityNet.minus(r.principal)), r.currency, 2)} />
+                </dl>
+              ) : (
+                <dl className="num grid grid-cols-3 gap-2 text-xs">
+                  <Item k="Anapara" v={money(w(r, r.principal), r.currency, 0)} />
+                  <Item k="Brüt faiz" v={`%${pctText(r.rate)}`} />
+                  <Item k="Stopaj" v={`%${pctText(r.withholding)}`} />
+                  <Item k="Başlangıç" v={trDate(r.startDate)} />
+                  <Item k="Vade" v={trDate(r.maturityDate)} />
+                  <Item k="Kalan" v={r.daysLeft <= 0 ? "doldu" : `${r.daysLeft} gün`} />
+                  <Item k="Net faiz (bugüne)" v={money(w(r, r.netInterest), r.currency, 0)} cls="text-up" />
+                  <Item k="Vade sonu net" v={money(w(r, r.maturityNet), r.currency, 0)} />
+                  <Item k="Süre" v={`${r.termDays} gün`} />
+                </dl>
+              )}
               <div className="flex flex-wrap gap-2 text-sm">
-                <details className="group w-full rounded-lg border border-border p-3" open={r.daysLeft <= 0}>
-                  <summary className="cursor-pointer text-seafoam">Vade doldu / yenile</summary>
+                <details className="group w-full rounded-lg border border-border p-3" open={r.daysLeft <= 0 && !r.daily}>
+                  <summary className="cursor-pointer text-seafoam">{r.daily ? "Faizi değiştir / kapat" : "Vade doldu / yenile"}</summary>
                   <div className="pt-3">
                     <RenewForm
                       id={r.id}
@@ -92,7 +106,7 @@ export default async function DepositsPage() {
                     />
                   </div>
                 </details>
-                {r.daysLeft > 0 && (
+                {r.daysLeft > 0 && !r.daily && (
                   <details className="w-full rounded-lg border border-border p-3">
                     <summary className="cursor-pointer text-muted">Bozdur</summary>
                     <div className="pt-3">

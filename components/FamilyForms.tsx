@@ -332,9 +332,9 @@ export function DepositForm({ accounts, today }: { accounts: AccountChoice[]; to
           </span>
           {byTerm ? (
             <select name="termDays" defaultValue="32" className={input}>
-              {[7, 14, 30, 32, 35, 45, 60, 90, 92, 181, 365].map((d) => (
+              {[1, 7, 14, 30, 32, 35, 45, 60, 90, 92, 181, 365].map((d) => (
                 <option key={d} value={d}>
-                  {d} gün
+                  {d === 1 ? "1 gün (günlük kazandıran hesap)" : `${d} gün`}
                 </option>
               ))}
             </select>
@@ -348,7 +348,7 @@ export function DepositForm({ accounts, today }: { accounts: AccountChoice[]; to
         </label>
       </div>
       <label className="flex items-center gap-2 text-sm text-muted">
-        <input type="checkbox" name="autoRenew" /> Vade sonunda otomatik yenilensin (net tutar yeni anapara olur)
+        <input type="checkbox" name="autoRenew" /> Vade sonunda otomatik yenilensin (net tutar yeni anapara olur). Günlük hesap her gün kendiliğinden yenilenir.
       </label>
       <Submit pending={pending} state={state} />
     </form>

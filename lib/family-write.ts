@@ -262,7 +262,8 @@ export function addDeposit(db: DB, form: DepositForm, source = "form") {
         withholdingRate: withholding,
         startDate: f.startDate,
         maturityDate,
-        autoRenew: f.autoRenew,
+        // Günlük kazandıran hesap (1 gün): her gün kendiliğinden yenilenir
+        autoRenew: f.autoRenew || term === 1,
         isOpening: f.isOpening,
         note: f.note,
       })
