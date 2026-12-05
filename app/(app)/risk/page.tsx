@@ -4,6 +4,8 @@ import { getDb } from "@/lib/db/client";
 import { money, pct, trDate } from "@/lib/format";
 import { getPrefs } from "@/lib/prefs";
 import { sectorLabel } from "@/lib/sectors";
+import { RuleAlerts } from "@/components/RuleAlerts";
+import { evaluateRules, getRules } from "@/lib/rules";
 import { BETA_DAYS, VOL_DAYS, getRisk, type Level } from "@/lib/risk";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +24,8 @@ const num = (v: number, d = 2) => new Intl.NumberFormat("tr-TR", { minimumFracti
 export default async function RiskPage() {
   const { scope, currency } = await getPrefs();
   const r = await getRisk(getDb(), scope, currency);
+  const ruleSet = getRules(getDb(), scope);
+  const violations = evaluateRules(ruleSet, r, null);
   const p = r.portfolio;
 
   if (!p.hasStockAccounts || r.count === 0)
@@ -66,6 +70,13 @@ export default async function RiskPage() {
           {r.asOf ? `${trDate(r.asOf)} kapanışına kadarki fiyatlarla` : "Fiyat geçmişi yok"} · hisse tarafı {m(r.equityUsd)}
         </span>
       </div>
+
+      <RuleAlerts violations={violations} />
+      {!Object.keys(ruleSet).length && (
+        <p className="text-xs text-muted">
+          Kendi sınırlarını koymak için <Link href="/kurallar" className="text-seafoam hover:underline">Kurallarım</Link>.
+        </p>
+      )}
 
       {/* Sağlık skoru */}
       <section className="grid overflow-hidden rounded-xl border border-border bg-surface lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
