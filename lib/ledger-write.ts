@@ -13,7 +13,11 @@ export const decimal = z
   .transform((v) => (v.includes(",") || /^\d{1,3}(\.\d{3})+$/.test(v) ? v.replace(/\./g, "").replace(",", ".") : v))
   .refine((v) => /^\d+(\.\d+)?$/.test(v), "Sayı girin (ör. 12,5)");
 export const plainDecimal = z.union([z.number(), z.string()]).transform((v) => String(v)).pipe(decimal);
-export const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tarih YYYY-AA-GG olmalı");
+export const date = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Tarih YYYY-AA-GG olmalı")
+  // Yıl yazım hatası (ör. 0004) bütün fiyat geçmişini çekmeye yol açmasın
+  .refine((d) => d >= "1990-01-01" && d <= "2100-12-31", "Tarih geçersiz: yıl 1990 ile 2100 arasında olmalı");
 
 export const txSchema = z.object({
   accountId: z.string().min(1),
