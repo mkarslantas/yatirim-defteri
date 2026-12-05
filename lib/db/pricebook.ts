@@ -2,6 +2,7 @@ import { D, Decimal, GOLD_TOKENS, GOLD_UNITS, gramGoldTry } from "../engine";
 import type { PriceBook } from "../engine/snapshot";
 import { SYMBOLS } from "../data/provider";
 import type { DB } from "./client";
+import { memo } from "./memo";
 import { fundPrices, fxRates, goldPriceOverrides, priceBars } from "./schema";
 
 type Series = { date: string; v: Decimal }[];
@@ -26,35 +27,57 @@ function lastOn(s: Series | undefined, date: string): { date: string; v: Decimal
  * - TEFAS:<KOD>: fund_prices
  * - BES:<hesap>:K|D: fund_prices (kod = tam sembol); BES sözleşmesinin birim değeri
  */
+interface Base {
+  bars: Map<string, Series>;
+  funds: Map<string, Series>;
+  goldOverrides: Map<string, Series>;
+  fx: Series;
+}
+
+/** Tabloları bir kez okur; veritabanı değişene kadar saklanır (bkz. memo). */
+function loadBase(db: DB): Base {
+  const bars = new Map<string, Series>();
+  const funds = new Map<string, Series>();
+  const goldOverrides = new Map<string, Series>();
+  for (const r of db.select().from(priceBars).orderBy(priceBars.ticker, priceBars.date).all()) {
+    const s = bars.get(r.ticker) ?? [];
+    s.push({ date: r.date, v: D(r.close) });
+    bars.set(r.ticker, s);
+  }
+  for (const r of db.select().from(fundPrices).orderBy(fundPrices.fundCode, fundPrices.date).all()) {
+    const s = funds.get(r.fundCode) ?? [];
+    s.push({ date: r.date, v: D(r.price) });
+    funds.set(r.fundCode, s);
+  }
+  for (const r of db.select().from(goldPriceOverrides).orderBy(goldPriceOverrides.unit, goldPriceOverrides.date).all()) {
+    const s = goldOverrides.get(r.unit) ?? [];
+    s.push({ date: r.date, v: D(r.priceTry) });
+    goldOverrides.set(r.unit, s);
+  }
+  const fx = db
+    .select()
+    .from(fxRates)
+    .orderBy(fxRates.date)
+    .all()
+    .filter((r) => r.pair === "USDTRY")
+    .map((r) => ({ date: r.date, v: D(r.rate) }));
+  return { bars, funds, goldOverrides, fx };
+}
+
 export class DbPriceBook implements PriceBook {
-  private bars = new Map<string, Series>();
-  private funds = new Map<string, Series>();
-  private goldOverrides = new Map<string, Series>();
-  readonly fx: Series;
+  private bars: Map<string, Series>;
+  private funds: Map<string, Series>;
+  private goldOverrides: Map<string, Series>;
+  /** Salt okunur say: canlı fiyat eklemek için `overlay` kullan (paylaşılan veriyi kopyalar). */
+  fx: Series;
 
   constructor(db: DB, private readonly goldSpread: Decimal.Value = 0) {
-    for (const r of db.select().from(priceBars).orderBy(priceBars.ticker, priceBars.date).all()) {
-      const s = this.bars.get(r.ticker) ?? [];
-      s.push({ date: r.date, v: D(r.close) });
-      this.bars.set(r.ticker, s);
-    }
-    for (const r of db.select().from(fundPrices).orderBy(fundPrices.fundCode, fundPrices.date).all()) {
-      const s = this.funds.get(r.fundCode) ?? [];
-      s.push({ date: r.date, v: D(r.price) });
-      this.funds.set(r.fundCode, s);
-    }
-    for (const r of db.select().from(goldPriceOverrides).orderBy(goldPriceOverrides.unit, goldPriceOverrides.date).all()) {
-      const s = this.goldOverrides.get(r.unit) ?? [];
-      s.push({ date: r.date, v: D(r.priceTry) });
-      this.goldOverrides.set(r.unit, s);
-    }
-    this.fx = db
-      .select()
-      .from(fxRates)
-      .orderBy(fxRates.date)
-      .all()
-      .filter((r) => r.pair === "USDTRY")
-      .map((r) => ({ date: r.date, v: D(r.rate) }));
+    const base = memo(db, "pricebook", () => loadBase(db));
+    // Haritalar bu defter için kopyalanır, diziler paylaşılır; overlay değiştirdiği diziyi önce kopyalar
+    this.bars = new Map(base.bars);
+    this.funds = base.funds;
+    this.goldOverrides = base.goldOverrides;
+    this.fx = base.fx;
   }
 
   /**
@@ -62,10 +85,11 @@ export class DbPriceBook implements PriceBook {
    * aynı motorla, aynı kurallarla yapılsın diye.
    */
   overlay(ticker: string, date: string, price: Decimal.Value) {
-    const s = ticker === "USDTRY" ? this.fx : (this.bars.get(ticker) ?? []);
+    const s = [...(ticker === "USDTRY" ? this.fx : (this.bars.get(ticker) ?? []))];
     while (s.length && s[s.length - 1].date >= date) s.pop();
     s.push({ date, v: D(price) });
-    if (ticker !== "USDTRY") this.bars.set(ticker, s);
+    if (ticker === "USDTRY") this.fx = s;
+    else this.bars.set(ticker, s);
   }
 
   fxOn(date: string) {
