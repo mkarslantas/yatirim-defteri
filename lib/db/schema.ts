@@ -23,7 +23,7 @@ export const owners = sqliteTable("owners", {
 export const accounts = sqliteTable("accounts", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
-  kind: text("kind", { enum: ["BROKER_US", "BANK_DEPOSIT", "GOLD", "FUND", "CASH"] }).notNull(),
+  kind: text("kind", { enum: ["BROKER_US", "BANK_DEPOSIT", "GOLD", "FUND", "BES", "CASH"] }).notNull(),
   currency: text("currency", { enum: ["USD", "TRY"] }).notNull(),
   institution: text("institution"),
   openedAt: text("opened_at").notNull(),
@@ -371,4 +371,23 @@ export const auditLog = sqliteTable("audit_log", {
 export const appSettings = sqliteTable("app_settings", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
+});
+
+/**
+ * BES sözleşmesi (hesap türü BES). Birikim iki birimli "fon" olarak tutulur:
+ * `BES:<hesap>:K` katılımcı (kendi katkın), `BES:<hesap>:D` devlet katkısı. Birim değeri
+ * (fund_prices) her değer girişinde güncellenir; katkılar o günün birim değeriyle birim alır.
+ */
+export const besContracts = sqliteTable("bes_contracts", {
+  accountId: text("account_id").primaryKey().references(() => accounts.id),
+  /** Sisteme giriş tarihi: hak ediş ve stopaj buna göre */
+  startDate: text("start_date").notNull(),
+  /** Sahibin doğum yılı (56 yaş için); boşsa emeklilik koşulu hesaplanmaz */
+  birthYear: integer("birth_year"),
+  /** Aylık katkı payı (tek dokunuşla ödeme için) */
+  monthlyAmount: dec("monthly_amount"),
+  contractNo: text("contract_no"),
+  /** Şirket dökümünün kapsadığı son gün: sonraki döküm bu günden sonrasını ekler */
+  importedThrough: text("imported_through"),
+  note: text("note"),
 });

@@ -50,7 +50,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         date: t.date,
         seq: t.seq,
         account: accName.get(t.accountId) ?? t.accountId,
-        what: `${TX_LABEL[t.type]} · ${GOLD_UNITS[t.ticker]?.label ?? t.ticker.replace("TEFAS:", "Fon ")}`,
+        what: `${TX_LABEL[t.type]} · ${GOLD_UNITS[t.ticker]?.label ?? (t.ticker.startsWith("BES:") ? (t.ticker.endsWith(":D") ? "BES devlet katkısı birimi" : "BES birimi") : t.ticker.replace("TEFAS:", "Fon "))}`,
         detail: `${qty(D(t.qty))} × ${money(D(t.price), accCcy.get(t.accountId))}${t.note ? ` · ${t.note}` : ""}`,
         amount: money(D(t.qty).times(t.price), accCcy.get(t.accountId)),
         del: () => (

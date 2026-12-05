@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
   if (!q) return NextResponse.json([]);
   const db = getDb();
   const names = new Map(db.select({ t: instruments.ticker, n: instruments.name }).from(instruments).all().map((r) => [r.t, r.n]));
-  const used = db.selectDistinct({ t: transactions.ticker }).from(transactions).where(sql`${transactions.ticker} NOT LIKE 'XAU_%' AND ${transactions.ticker} NOT LIKE 'TEFAS:%'`).all().map((r) => r.t);
+  const used = db.selectDistinct({ t: transactions.ticker }).from(transactions).where(sql`${transactions.ticker} NOT LIKE 'XAU_%' AND ${transactions.ticker} NOT LIKE 'TEFAS:%' AND ${transactions.ticker} NOT LIKE 'BES:%'`).all().map((r) => r.t);
   const up = q.toUpperCase();
   const lower = q.toLocaleLowerCase("tr-TR");
   const local: SymbolHit[] = used

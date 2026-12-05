@@ -24,6 +24,7 @@ function lastOn(s: Series | undefined, date: string): { date: string; v: Decimal
  * - ABD hisse/ETF: price_bars.close (düzeltilmemiş kapanış)
  * - Altın birimleri (XAU_*): elle fiyat varsa o, yoksa GC=F × USDTRY / 31,1035 × has gram × (1 − makas)
  * - TEFAS:<KOD>: fund_prices
+ * - BES:<hesap>:K|D: fund_prices (kod = tam sembol); BES sözleşmesinin birim değeri
  */
 export class DbPriceBook implements PriceBook {
   private bars = new Map<string, Series>();
@@ -74,6 +75,10 @@ export class DbPriceBook implements PriceBook {
   priceOn(ticker: string, date: string): { price: Decimal; date: string } | null {
     if (ticker.startsWith("TEFAS:")) {
       const p = lastOn(this.funds.get(ticker.slice(6)), date);
+      return p && { price: p.v, date: p.date };
+    }
+    if (ticker.startsWith("BES:")) {
+      const p = lastOn(this.funds.get(ticker), date);
       return p && { price: p.v, date: p.date };
     }
     if (ticker.startsWith("XAU_")) {

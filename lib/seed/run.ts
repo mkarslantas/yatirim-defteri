@@ -15,7 +15,7 @@ const ownersFile = z.object({
     z.object({
       id: z.string(),
       name: z.string(),
-      kind: z.enum(["BROKER_US", "BANK_DEPOSIT", "GOLD", "FUND", "CASH"]),
+      kind: z.enum(["BROKER_US", "BANK_DEPOSIT", "GOLD", "FUND", "BES", "CASH"]),
       currency: z.enum(["USD", "TRY"]),
       opened_at: z.string(),
       owners: z.array(z.object({ owner_id: z.string(), share: z.number() })),
