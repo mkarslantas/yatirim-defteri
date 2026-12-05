@@ -78,7 +78,7 @@ export default async function OverviewPage() {
                   <div key={w.id} style={{ width: `${w.pct.times(100).toNumber()}%`, background: w.color }} />
                 ))}
               </div>
-              <div className="num flex gap-3 text-xs text-muted">
+              <div className="num flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
                 {o.byOwner.map((w) => (
                   <span key={w.id} style={{ color: w.color }}>
                     {w.short} {pct(w.pct, 0)}
