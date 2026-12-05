@@ -1,10 +1,17 @@
 import { asc } from "drizzle-orm";
 import type { CashInput, ShareInput, TxInput } from "../engine/types";
 import type { DB } from "./client";
+import { memo } from "./memo";
 import { accountOwners, cashMovements, transactions } from "./schema";
 
 /** Veritabanındaki defteri motor girdilerine çevirir. */
 export function loadLedger(db: DB): { txs: TxInput[]; cash: CashInput[]; shares: ShareInput[] } {
+  // Diziler kopyalanır: çağıran sıralasa ya da eklese bile saklanan defter bozulmaz
+  const l = memo(db, "ledger", () => readLedger(db));
+  return { txs: [...l.txs], cash: [...l.cash], shares: [...l.shares] };
+}
+
+function readLedger(db: DB): { txs: TxInput[]; cash: CashInput[]; shares: ShareInput[] } {
   const txs = db
     .select()
     .from(transactions)

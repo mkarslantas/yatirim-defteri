@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, gte, isNull, lt, min } from "drizzle-orm";
 import type { DB } from "./db/client";
 import { loadLedger } from "./db/ledger";
+import { memo } from "./db/memo";
 import { DbPriceBook } from "./db/pricebook";
 import { accountSnapshots, accounts, appSettings, deposits } from "./db/schema";
 import {
@@ -171,6 +172,12 @@ export function catchUpSnapshots(db: DB, now: Date = new Date()): RebuildReport 
  * Her gün kendi kuruyla çevrilir; kur yoksa o gün atlanır.
  */
 export function scopeSeries(db: DB, scope: Scope, display: Currency, onlyAccounts?: Set<string>): ScopePoint[] {
+  const key = `series:${JSON.stringify(scope)}:${display}:${onlyAccounts ? [...onlyAccounts].sort().join(",") : "*"}`;
+  // Noktalar kopyalanır (Decimal değişmez): çağıran canlı nokta eklese de saklanan seri bozulmaz
+  return memo(db, key, () => buildScopeSeries(db, scope, display, onlyAccounts)).map((p) => ({ ...p, parts: p.parts && { ...p.parts } }));
+}
+
+function buildScopeSeries(db: DB, scope: Scope, display: Currency, onlyAccounts?: Set<string>): ScopePoint[] {
   const { shares } = loadLedger(db);
   const book = new DbPriceBook(db);
   const fx = book.fx.map((r) => ({ date: r.date, rate: r.v }));
