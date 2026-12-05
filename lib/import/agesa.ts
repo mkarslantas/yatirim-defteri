@@ -121,3 +121,44 @@ export function parseAgesa(lines: string[][]): AgesaStatement {
     warnings,
   };
 }
+
+/** AgeSA "Bireysel Emeklilik Tahsilat Makbuzu": tek katkının tarihi ve tutarı (birikim yok). */
+export interface AgesaReceipt {
+  receiptNo: string;
+  date: string;
+  amount: string;
+  /** Sözleşme sahibi (ödeyen değil) */
+  holder: string;
+  /** Yıldızlı sözleşme no, ör. "E 27***26" */
+  maskedContract: string | null;
+}
+
+export function isAgesaReceipt(lines: string[][]): boolean {
+  return lines.some((r) => r.join(" ").includes("TAHSİLAT MAKBUZU"));
+}
+
+export function parseAgesaReceipt(lines: string[][]): AgesaReceipt {
+  const after = (label: string) => {
+    for (const r of lines) {
+      const i = r.findIndex((c) => c.replace(/\s+/g, " ").startsWith(label));
+      if (i >= 0) return (r[i].slice(label.length).replace(/^\s*:\s*/, "") || r[i + 1] || "").trim();
+    }
+    return null;
+  };
+  const date = isoDate(after("TAHSİLAT TARİHİ") ?? "");
+  const amount = num(after("Ödenen Katkı Payı Tutarı") ?? "");
+  const receiptNo = after("MAKBUZ NO")?.match(/\d+/)?.[0];
+  const text = lines.map((r) => r.join(" ")).join(" ");
+  const m = text.match(/Kr,\s*(.+?)\s+adına tanzim edilmiş\s+(.+?)\s+numaralı sözleşme/);
+  if (!date || !amount || !receiptNo || !m) throw new AgesaParseError("Tahsilat makbuzu okunamadı (tarih, tutar, makbuz no ya da sözleşme sahibi)");
+  if (amount.lte(0)) throw new AgesaParseError("Makbuz tutarı sıfır");
+  return { receiptNo, date, amount: amount.toString(), holder: m[1].trim(), maskedContract: m[2].trim() || null };
+}
+
+/** "E 27***26" → sözleşme no 27…26 ile eşleşir mi (harfler ve boşluk yok sayılır). */
+export function maskMatches(masked: string, contractNo: string): boolean {
+  const core = masked.replace(/[^0-9*]/g, "");
+  if (!core.replace(/\*/g, "")) return false;
+  const re = new RegExp(`^${core.replace(/\*+/g, "\\d+")}$`);
+  return re.test(contractNo.replace(/\D/g, ""));
+}

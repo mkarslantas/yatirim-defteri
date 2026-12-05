@@ -1,7 +1,9 @@
 /**
- * AgeSA BES "Hesap Hareketleri" dökümlerini (PDF) içe aktarır.
- * Kullanım: pnpm import:bes "<klasör veya pdf>" [--kisi aydogan-arslantas] [--dene]
- *  --kisi  dökümdeki ad bir kişiyle eşleşmezse sahibi belirtir (tek dosya için)
+ * AgeSA BES "Hesap Hareketleri" dökümlerini ve tahsilat makbuzlarını (PDF) içe aktarır.
+ * Kullanım: pnpm import:bes "<klasör veya pdf>" [--kisi aydogan-arslantas] [--hesap <hesap id>] [--dene]
+ *  --kisi   dökümdeki ad bir kişiyle eşleşmezse sahibi belirtir (tek dosya için)
+ *  --hesap  makbuz için sözleşme (kişinin birden çok sözleşmesi varsa)
+ * Makbuz yalnız katkıyı ekler (tahmini devlet katkısıyla); birikim için ara sıra döküm de gerekir.
  *  --dene  hiçbir şey yazmadan ne yapılacağını gösterir
  * Her sözleşme için başlangıçtan bugüne tek döküm yeter. Aynı dökümü tekrar vermek güvenlidir;
  * sonraki dökümler yalnız yeni katkıları ve güncel birikimi ekler.
@@ -10,8 +12,8 @@ import { existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { openDb } from "../lib/db/client";
 import { owners } from "../lib/db/schema";
-import { AgesaParseError, parseAgesa } from "../lib/import/agesa";
-import { importBesStatement, matchOwner } from "../lib/import/bes-import";
+import { AgesaParseError, isAgesaReceipt, parseAgesa, parseAgesaReceipt, type AgesaReceipt } from "../lib/import/agesa";
+import { importBesReceipt, importBesStatement, matchOwner } from "../lib/import/bes-import";
 import { pdfLines } from "../lib/import/pdf-lines";
 
 function arg(name: string) {
@@ -21,7 +23,7 @@ function arg(name: string) {
 const tl = (v: string) => `${new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v))} ₺`;
 
 async function main() {
-  const target = process.argv.slice(2).find((a, i, all) => !a.startsWith("--") && all[i - 1] !== "--kisi");
+  const target = process.argv.slice(2).find((a, i, all) => !a.startsWith("--") && all[i - 1] !== "--kisi" && all[i - 1] !== "--hesap");
   if (!target || !existsSync(target)) {
     console.log('Kullanım: pnpm import:bes "<döküm klasörü>" [--kisi <kişi id>] [--dene]');
     process.exit(1);
@@ -41,9 +43,12 @@ async function main() {
   }
 
   const parsed = [];
+  const receipts: { file: string; r: AgesaReceipt }[] = [];
   for (const f of files) {
     try {
-      parsed.push({ file: path.basename(f), st: parseAgesa(await pdfLines(f)) });
+      const lines = await pdfLines(f);
+      if (isAgesaReceipt(lines)) receipts.push({ file: path.basename(f), r: parseAgesaReceipt(lines) });
+      else parsed.push({ file: path.basename(f), st: parseAgesa(lines) });
     } catch (e) {
       console.log(`- ${path.basename(f)}: ${e instanceof AgesaParseError ? e.message : String(e)}`);
     }
@@ -69,6 +74,24 @@ async function main() {
     console.log(`- ${file} · ${who} · sözleşme ${st.contractNo}: ${what}`);
     console.log(`    birikim ${tl(st.ownValue)} (ödenen ${tl(st.paidOwn)}) · devlet katkısı ${tl(st.stateValue)} (yatan ${tl(st.paidState)}) · ${st.valueDate}`);
     for (const n of r.notes) console.log(`    ! ${n}`);
+  }
+  // Makbuzlar dökümlerden sonra, eskiden yeniye
+  receipts.sort((a, b) => (a.r.date < b.r.date ? -1 : 1));
+  for (const { file, r } of receipts) {
+    const owner = forced ?? matchOwner(db, r.holder);
+    if (!owner) {
+      failed++;
+      console.log(`- ${file} (makbuz ${r.receiptNo}): sözleşme sahibi bir kişiyle eşleşmedi. --kisi ile belirt.`);
+      continue;
+    }
+    const x = importBesReceipt(db, r, owner, { dryRun: dry, accountId: arg("--hesap") });
+    if (x.action === "failed") failed++;
+    const head = `- ${file} · makbuz ${r.receiptNo} · ${r.date} · ${tl(r.amount)}${x.accountName ? ` → ${x.accountName}` : ""}`;
+    console.log(
+      x.action === "added"
+        ? `${head}: eklendi${x.state && Number(x.state) > 0 ? ` (+ tahmini devlet katkısı ${tl(x.state)})` : ""}`
+        : `${head}: ${x.action === "skipped" ? "atlandı" : "EKLENMEDİ"} · ${x.note}`,
+    );
   }
   if (dry) console.log("\n--dene: hiçbir şey yazılmadı.");
   if (failed) process.exit(2);

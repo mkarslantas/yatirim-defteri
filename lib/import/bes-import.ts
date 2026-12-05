@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
-import { createBesContract, recordBesFlows, removeEstimatedState, setBesValue } from "../bes";
+import { addBesContribution, createBesContract, recordBesFlows, removeEstimatedState, setBesValue } from "../bes";
 import type { DB } from "../db/client";
-import { besContracts, cashMovements, owners } from "../db/schema";
+import { accountOwners, accounts, besContracts, cashMovements, owners } from "../db/schema";
 import { D, addDays } from "../engine";
-import type { AgesaStatement } from "./agesa";
+import { maskMatches, type AgesaReceipt, type AgesaStatement } from "./agesa";
 
 export interface BesImportReport {
   contractNo: string;
@@ -115,4 +115,60 @@ export function importBesStatement(db: DB, st: AgesaStatement, ownerId: string, 
   setBesValue(db, { accountId: existing.accountId, date: st.valueDate, ownValue: st.ownValue, stateValue: st.stateValue }, "import:agesa");
   db.update(besContracts).set({ importedThrough: st.to, startDate: st.startDate }).where(eq(besContracts.accountId, existing.accountId)).run();
   return report;
+}
+
+export interface ReceiptReport {
+  receiptNo: string;
+  accountId: string | null;
+  accountName: string | null;
+  action: "added" | "skipped" | "failed";
+  state: string | null;
+  note: string;
+}
+
+/**
+ * Tahsilat makbuzu: katkıyı kişinin sözleşmesine tahmini devlet katkısıyla ekler (tek dokunuşla aynı).
+ * Kişinin birden çok sözleşmesi varsa yıldızlı numarayla seçilir; seçilemezse eklenmez.
+ * Aynı makbuz, dökümün zaten kapsadığı tarih ya da ±10 gün içinde aynı tutarlı katkı varsa atlanır.
+ */
+export function importBesReceipt(db: DB, r: AgesaReceipt, ownerId: string, opts: { dryRun?: boolean; accountId?: string } = {}): ReceiptReport {
+  const out: ReceiptReport = { receiptNo: r.receiptNo, accountId: null, accountName: null, action: "failed", state: null, note: "" };
+  const mine = new Set(db.select().from(accountOwners).where(eq(accountOwners.ownerId, ownerId)).all().map((x) => x.accountId));
+  const all = db.select().from(accounts).all().filter((a) => a.kind === "BES" && !a.archived);
+  const contracts = new Map(db.select().from(besContracts).all().map((c) => [c.accountId, c]));
+  let cands = opts.accountId ? all.filter((a) => a.id === opts.accountId) : all.filter((a) => mine.has(a.id));
+  if (!opts.accountId && cands.length > 1 && r.maskedContract) {
+    const byMask = cands.filter((a) => contracts.get(a.id)?.contractNo && maskMatches(r.maskedContract!, contracts.get(a.id)!.contractNo!));
+    if (byMask.length === 1) cands = byMask;
+  }
+  if (cands.length !== 1) {
+    out.note = cands.length ? `${cands.length} sözleşme var, hangisi olduğu anlaşılmadı (--hesap ile belirt: ${cands.map((a) => a.id).join(", ")})` : "Bu kişinin BES sözleşmesi yok: önce Hesap Hareketleri dökümünü içe aktar";
+    return out;
+  }
+  const acc = cands[0];
+  const c = contracts.get(acc.id);
+  out.accountId = acc.id;
+  out.accountName = acc.name;
+  const cash = db.select().from(cashMovements).where(eq(cashMovements.accountId, acc.id)).all();
+  if (cash.some((m) => m.note?.includes(`makbuz ${r.receiptNo}`))) {
+    out.action = "skipped";
+    out.note = "Bu makbuz zaten eklenmiş";
+    return out;
+  }
+  if (r.date < acc.openedAt || (c?.importedThrough && r.date <= c.importedThrough)) {
+    out.action = "skipped";
+    out.note = "Bu katkı dökümün kapsadığı döneme giriyor, zaten sayılmış";
+    return out;
+  }
+  const near = cash.find((m) => m.type === "DEPOSIT" && D(m.amount).eq(r.amount) && Math.abs(Date.parse(m.date) - Date.parse(r.date)) <= 10 * 86_400_000);
+  if (near) {
+    out.action = "skipped";
+    out.note = `${near.date} günü aynı tutarlı katkı zaten girilmiş`;
+    return out;
+  }
+  out.action = "added";
+  if (opts.dryRun) return out;
+  const res = addBesContribution(db, { accountId: acc.id, date: r.date, amount: r.amount, withState: true, note: `makbuz ${r.receiptNo}` }, "import:agesa-makbuz");
+  out.state = res.state;
+  return out;
 }
