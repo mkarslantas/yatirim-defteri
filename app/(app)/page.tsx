@@ -165,45 +165,11 @@ export default async function OverviewPage() {
           </Link>
         </div>
         <ul className="divide-y divide-border rounded-lg border border-border bg-surface text-sm">
-          {accountRows(o.accounts).map((g) =>
-            g.items.length === 1 ? (
-              <li key={g.key}>
-                <AccountRow a={g.items[0]} main={main} />
-              </li>
-            ) : (
-              <li key={g.key}>
-                <details className="group">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 hover:bg-background/40 [&::-webkit-details-marker]:hidden">
-                    <span className="min-w-0 space-y-0.5">
-                      <span className="flex items-center gap-1.5 truncate">
-                        <span aria-hidden className="text-xs text-muted transition-transform group-open:rotate-90">
-                          ▸
-                        </span>
-                        {g.title}
-                      </span>
-                      <span className="flex items-center gap-2 text-xs text-muted">
-                        <OwnerChips owners={g.items[0].owners} />
-                        <span>{g.items.length} sözleşme</span>
-                      </span>
-                    </span>
-                    <span className="num shrink-0 text-right">
-                      <span className="block">{money(sumOf(g.items, (a) => a.value), "TRY", 0)}</span>
-                      {main !== "TRY" && g.items.every((a) => a.display) && (
-                        <span className="block text-xs text-muted">{money(sumOf(g.items, (a) => a.display!), main, 0)}</span>
-                      )}
-                    </span>
-                  </summary>
-                  <ul className="divide-y divide-border border-t border-border bg-background/30">
-                    {g.items.map((a) => (
-                      <li key={a.account.id} className="pl-5">
-                        <AccountRow a={a} main={main} />
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              </li>
-            ),
-          )}
+          {accountTree(o.accounts, scope.kind === "family").map((n) => (
+            <li key={isNode(n) ? n.key : n.account.id}>
+              <Node n={n} main={main} />
+            </li>
+          ))}
         </ul>
       </section>
     </div>
@@ -212,34 +178,99 @@ export default async function OverviewPage() {
 
 type AccountItem = Awaited<ReturnType<typeof getOverview>>["accounts"][number];
 
-const sumOf = (xs: AccountItem[], pick: (a: AccountItem) => Decimal) => xs.reduce<Decimal>((t, a) => t.plus(pick(a)), ZERO);
+type TreeNode = { key: string; title: string; owners: AccountItem["owners"]; detail: string; items: AccountItem[]; children: (TreeNode | AccountItem)[] };
 
-/** Bir kişinin birden çok BES sözleşmesi tek satırda (dokununca açılır); diğer hesaplar olduğu gibi. */
-function accountRows(accounts: AccountItem[]) {
-  const out: { key: string; title: string; items: AccountItem[] }[] = [];
-  const bes = new Map<string, { key: string; title: string; items: AccountItem[] }>();
-  for (const a of accounts) {
-    const solo = a.owners.length === 1 ? a.owners[0] : null;
-    if (a.account.kind === "BES" && solo) {
-      let g = bes.get(solo.id);
-      if (!g) {
-        g = { key: `bes-${solo.id}`, title: `${solo.short} · BES`, items: [] };
-        bes.set(solo.id, g);
-        out.push(g);
-      }
-      g.items.push(a);
-    } else out.push({ key: a.account.id, title: a.account.name, items: [a] });
+const isNode = (x: TreeNode | AccountItem): x is TreeNode => "children" in x;
+const flat = (xs: (TreeNode | AccountItem)[]): AccountItem[] => xs.flatMap((x) => (isNode(x) ? x.items : [x]));
+
+/** Bir kişinin birden çok BES sözleşmesi tek satır; tek sözleşme olduğu gibi. */
+function withBesGroup(items: AccountItem[], key: string, short: string): (TreeNode | AccountItem)[] {
+  const bes = items.filter((a) => a.account.kind === "BES");
+  if (bes.length < 2) return items;
+  const out: (TreeNode | AccountItem)[] = [];
+  for (const a of items) {
+    if (a.account.kind !== "BES") out.push(a);
+    else if (a === bes[0]) out.push({ key: `${key}-bes`, title: `${short} · BES`, owners: a.owners, detail: `${bes.length} sözleşme`, items: bes, children: bes });
   }
   return out;
 }
 
-function AccountRow({ a, main }: { a: AccountItem; main: "TRY" | "USD" }) {
+/**
+ * Hesaplar ağacı: aile görünümünde her kişi tek satır (dokununca hesapları açılır), ortak hesaplar
+ * "Ortak" altında; kişinin BES sözleşmeleri ayrıca tek satırda toplanır.
+ */
+function accountTree(accounts: AccountItem[], byPerson: boolean): (TreeNode | AccountItem)[] {
+  const people = new Map<string, { owner: AccountItem["owners"][number]; items: AccountItem[] }>();
+  const shared: AccountItem[] = [];
+  for (const a of accounts) {
+    const solo = a.owners.length === 1 ? a.owners[0] : null;
+    if (!solo) shared.push(a);
+    else {
+      const p = people.get(solo.short) ?? { owner: solo, items: [] };
+      p.items.push(a);
+      people.set(solo.short, p);
+    }
+  }
+  if (!byPerson) return [...people.values()].flatMap((p) => withBesGroup(p.items, p.owner.short, p.owner.short)).concat(shared);
+  const out: (TreeNode | AccountItem)[] = [];
+  for (const { owner, items } of people.values()) {
+    const children = withBesGroup(items, owner.short, owner.short);
+    const only = children.length === 1 ? children[0] : null;
+    if (only && !isNode(only)) out.push(only);
+    // Yalnızca BES'i olan kişi (çocuklar): kişi satırı doğrudan sözleşmelere açılır
+    else if (only && isNode(only)) out.push({ ...only, key: `kisi-${owner.short}`, title: owner.short, detail: `${items.length} BES sözleşmesi` });
+    else out.push({ key: `kisi-${owner.short}`, title: owner.short, owners: [owner], detail: `${items.length} hesap`, items, children });
+  }
+  if (shared.length === 1) out.push(shared[0]);
+  else if (shared.length) out.push({ key: "ortak", title: "Ortak", owners: [], detail: `${shared.length} hesap`, items: shared, children: shared });
+  // Büyükten küçüğe
+  const v = (x: TreeNode | AccountItem) => (isNode(x) ? x.items : [x]).reduce((t, a) => t + (a.display?.toNumber() ?? 0), 0);
+  return out.sort((x, y) => v(y) - v(x));
+}
+
+function Node({ n, main, depth = 0, inPerson = false }: { n: TreeNode | AccountItem; main: "TRY" | "USD"; depth?: number; inPerson?: boolean }) {
+  if (!isNode(n)) return <AccountRow a={n} main={main} hideOwners={inPerson} />;
+  const items = flat(n.children);
+  const total = items.every((a) => a.display) ? sumOf(items, (a) => a.display!) : null;
+  // Kişi satırı: ad kişinin renginde, ayrıca etiket yok
+  const person = n.owners.length === 1 && n.owners[0].short === n.title ? n.owners[0] : null;
+  return (
+    <details className={depth ? "group/i" : "group/o"}>
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 hover:bg-background/40 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0 space-y-0.5">
+          <span className="flex items-center gap-1.5 truncate font-medium" style={person ? { color: person.color } : undefined}>
+            <span aria-hidden className={`text-xs text-muted transition-transform ${depth ? "group-open/i:rotate-90" : "group-open/o:rotate-90"}`}>
+              ▸
+            </span>
+            {n.title}
+          </span>
+          <span className="flex items-center gap-2 text-xs text-muted">
+            {n.owners.length > 0 && !person && !inPerson && <OwnerChips owners={n.owners} />}
+            <span>{n.detail}</span>
+          </span>
+        </span>
+        <span className="num shrink-0 text-right">{total ? money(total, main, 0) : "kur yok"}</span>
+      </summary>
+      <ul className="divide-y divide-border border-t border-border bg-background/30">
+        {n.children.map((c) => (
+          <li key={isNode(c) ? c.key : c.account.id} className="pl-5">
+            <Node n={c} main={main} depth={depth + 1} inPerson={inPerson || !!person} />
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+const sumOf = (xs: AccountItem[], pick: (a: AccountItem) => Decimal) => xs.reduce<Decimal>((t, a) => t.plus(pick(a)), ZERO);
+
+function AccountRow({ a, main, hideOwners = false }: { a: AccountItem; main: "TRY" | "USD"; hideOwners?: boolean }) {
   return (
     <Link href={KIND_HREF[a.account.kind]} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-background/40">
       <span className="min-w-0 space-y-0.5">
         <span className="block truncate">{a.account.name}</span>
         <span className="flex items-center gap-2 text-xs text-muted">
-          <OwnerChips owners={a.owners} />
+          {!hideOwners && <OwnerChips owners={a.owners} />}
           {a.weight.lt(1) && <span>payın {pct(a.weight, 0)}</span>}
           {a.lastSnapshot && <span title="Son değer kaydı">son kayıt {a.lastSnapshot.slice(8)}.{a.lastSnapshot.slice(5, 7)}</span>}
         </span>
