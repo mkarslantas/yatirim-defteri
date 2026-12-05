@@ -219,6 +219,16 @@ describe("altın ve fon (§9.16, §9.18)", () => {
     expect(holdingsView(db, { kind: "owner", ownerId: "mustafa" }, book, D(42), "2026-12-02", "gold").rows).toHaveLength(0);
   });
 
+  it("altın: fiyat boşsa o tarihin fiyatı (ons × kur × has gram); fiyat yoksa hata", async () => {
+    const db = await fresh(true);
+    const g = createAccount(db, { name: "Ortak · Altın", kind: "GOLD", owners: ["mustafa", "es"], openedAt: "2026-09-01" });
+    addGoldTx(db, { accountId: g, date: "2026-09-15", unit: "XAU_CEYREK", type: "OPEN", qty: "3", price: "" });
+    addGoldTx(db, { accountId: g, date: "2026-09-16", unit: "XAU_995_GRAM", type: "BUY", qty: "10" });
+    const txs = db.select().from(s.transactions).where(eq(s.transactions.accountId, g)).all();
+    expect(txs.map((t) => t.price)).toEqual([gramGoldTry(4000, 42).times("1.6067").toDecimalPlaces(2).toString(), gramGoldTry(4000, 42).times("0.995").toDecimalPlaces(2).toString()]);
+    expect(() => addGoldTx(db, { accountId: g, date: "2020-01-02", unit: "XAU_CEYREK", type: "OPEN", qty: "1" })).toThrow(/fiyatı bulunamadı/);
+  });
+
   it("fon: işlem fiyatı o günün fiyatı olur; ad ve tür kaydedilir; eski fiyat işaretlenir", async () => {
     const db = await fresh(true);
     const f = createAccount(db, { name: "Eşim · Fon", kind: "FUND", owner: "es", openedAt: "2026-09-01" });
