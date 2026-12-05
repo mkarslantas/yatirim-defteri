@@ -64,7 +64,7 @@ export function parseAgesa(lines: string[][]): AgesaStatement {
     if (!date) continue;
     const what = r[r.length - 1].trim();
     if (what !== "TAHSİLAT" && what !== "DKP TAHSİLAT") {
-      if (/TAHSİLAT|İPTAL|İADE(?!si)|ÇIKIŞ|AKTARIM/i.test(what) && !/YGK/.test(what)) warnings.push(`${date} "${what}" satırı tanınmadı, atlandı`);
+      if (/TAHSİLAT|İPTAL|ÇIKIŞ|AKTARIM/i.test(what) && !/YGK/.test(what)) warnings.push(`${date} "${what}" satırı tanınmadı, atlandı`);
       continue;
     }
     const amount = num(r[r.length - 3] ?? "");
@@ -100,11 +100,8 @@ export function parseAgesa(lines: string[][]): AgesaStatement {
   const stateValue = tables.filter(isState).reduce((s, x) => s.plus(x.total), new Decimal(0));
   const valueDate = isoDate(lines.map((r) => r.join(" ")).find((l) => /Fon Birim Fiyatı/.test(l)) ?? "") ?? to;
 
-  const sumOf = (p: "K" | "D") => contributions.filter((c) => c.part === p).reduce((s, c) => s.plus(c.amount), new Decimal(0));
-  if (from === startDate) {
-    if (!sumOf("K").eq(paidOwn)) warnings.push(`Tahsilatların toplamı ${sumOf("K")} ≠ ödenen katkı ${paidOwn}`);
-    if (!sumOf("D").eq(paidState)) warnings.push(`Devlet katkısı tahsilatları ${sumOf("D")} ≠ ödenen DK ${paidState}`);
-  }
+  // Not: tahsilat satırlarının toplamı özetle tutmayabilir (DEVİR, düzeltme kayıtları); açılışta özetteki
+  // toplamlar kullanılır, satırlar yalnız sonraki dökümlerde yeni katkıları bulmak için.
 
   return {
     contractNo,

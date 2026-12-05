@@ -9,7 +9,7 @@ import * as s from "@/lib/db/schema";
 import { classOf } from "@/lib/engine";
 import { addOwner } from "@/lib/family-write";
 import { isAgesaReceipt, maskMatches, parseAgesa, parseAgesaReceipt } from "@/lib/import/agesa";
-import { importBesReceipt, importBesStatement, matchOwner } from "@/lib/import/bes-import";
+import { importBesReceipt, importBesStatement, matchOwner, ownerFromFolder } from "@/lib/import/bes-import";
 import { LedgerError } from "@/lib/ledger-write";
 import { runSeed } from "@/lib/seed/run";
 import { scopeSeries } from "@/lib/snapshots";
@@ -166,8 +166,14 @@ describe("AgeSA dökümü", () => {
     const db = fresh();
     const ayse = addOwner(db, { name: "Ayşe" });
     expect(matchOwner(db, "AYŞE ÖRNEK YILMAZ")).toBe(ayse);
+    // Klasör adı kısa ad ya da adın ilk kelimesi (Türkçe harf ve büyük/küçük fark etmez)
+    const cocuk = addOwner(db, { name: "Yağmur Örnek", short: "Yağmur" });
+    expect(ownerFromFolder(db, "Yağmur")).toBe(cocuk);
+    expect(ownerFromFolder(db, "YAĞMUR")).toBe(cocuk);
+    expect(ownerFromFolder(db, "Yag")).toBe(null);
     const r1 = importBesStatement(db, parseAgesa(statement("01/11/2026", rows1, "2.500,00", "320,50", "2.000,00", "300,00")), ayse);
     expect(r1.action).toBe("created");
+    expect(besView(db, family, "2026-11-01").rows[0].name).toBe("Ayşe · AgeSA 123456");
     // Aynı döküm tekrar: atlanır
     expect(importBesStatement(db, parseAgesa(statement("01/11/2026", rows1, "2.500,00", "320,50", "2.000,00", "300,00")), ayse).action).toBe("skipped");
     // Tek dokunuşla girilen katkı (+ tahmini DK)
