@@ -85,7 +85,9 @@ async function main() {
     const what =
       r.action === "created"
         ? `yeni sözleşme (giriş ${st.startDate}, ${st.contributions.length} tahsilat okundu)`
-        : r.action === "updated"
+        : r.action === "history"
+          ? `geçmiş yazıldı (${st.contributions.length} katkı kendi tarihinde, giriş ${st.startDate})`
+          : r.action === "updated"
           ? `${r.added.K} katkı + ${r.added.D} devlet katkısı eklendi${r.matched ? `, ${r.matched} katkı zaten girilmişti` : ""}${r.removedEstimates ? `, ${r.removedEstimates} tahmini devlet katkısı gerçeğiyle değişti` : ""}`
           : "atlandı";
     console.log(`- ${file} · ${who} · sözleşme ${st.contractNo}: ${what}`);

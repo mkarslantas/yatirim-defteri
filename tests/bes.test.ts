@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { stateRateOn } from "@/config/bes";
-import { addBesContribution, addBesState, besTicker, besView, createBesContract, setBesValue, vesting } from "@/lib/bes";
+import { addBesContribution, addBesState, besGrowth, besTicker, besView, createBesContract, setBesValue, vesting } from "@/lib/bes";
 import { openDb, type DB } from "@/lib/db/client";
 import * as s from "@/lib/db/schema";
 import { classOf } from "@/lib/engine";
@@ -233,5 +233,21 @@ describe("AgeSA tahsilat makbuzu", () => {
     createBesContract(db, { ownerId: "es", startDate: "2020-01-01", asOf: "2026-09-01", ownValue: "1.000" });
     createBesContract(db, { ownerId: "es", startDate: "2021-01-01", asOf: "2026-09-01", ownValue: "1.000" });
     expect(importBesReceipt(db, parseAgesaReceipt(receipt("9", "01/12/2026", "500,00", "X")), "es").action).toBe("failed");
+  });
+});
+
+describe("BES geçmişi (dökümden)", () => {
+  it("büyüme katsayısı: döküm günü birikimi tutar", () => {
+    const flows = [
+      { x: 0, a: 1000 },
+      { x: 0.5, a: 1000 },
+      { x: 1, a: 1000 },
+    ];
+    const g = besGrowth(flows, 4000);
+    const value = flows.reduce((t, f) => t + f.a * Math.pow(g, 1 - f.x), 0);
+    expect(value).toBeCloseTo(4000, 4);
+    expect(g).toBeGreaterThan(1);
+    // Kayıp varsa g < 1
+    expect(besGrowth(flows, 2500)).toBeLessThan(1);
   });
 });
