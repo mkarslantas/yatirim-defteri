@@ -4,6 +4,7 @@ import {
   aggregate,
   combinedHoldings,
   concentration,
+  depositCycles,
   effectiveN,
   gramGoldTry,
   goldUnitTry,
@@ -42,6 +43,17 @@ describe("§12 çoklu sahip ve çoklu varlık", () => {
     expect(v.days).toBe(32);
     expect(v.grossInterest.toDecimalPlaces(2).toNumber()).toBe(3506.85);
     expect(v.netInterest.toDecimalPlaces(2).toNumber()).toBe(2980.82);
+  });
+
+  it("günlük kazandıran hesap: 1 günlük vade her gün yenilenir, faiz bileşik işler", () => {
+    const d = { principal: 100_000, rateAnnual: "0.40", withholdingRate: "0.15", startDate: "2026-01-01", maturityDate: "2026-01-02", autoRenew: true };
+    const cycles = depositCycles(d, "2026-01-31");
+    expect(cycles.length).toBe(31);
+    const cur = cycles[cycles.length - 1];
+    // 30 gün bileşik: 100.000 × (1 + 0,40 × 0,85 / 365)^30
+    const expected = 100_000 * Math.pow(1 + (0.4 * 0.85) / 365, 30);
+    expect(valueDeposit(cur, "2026-01-31").value.toNumber()).toBeCloseTo(expected, 4);
+    expect(cur.startDate).toBe("2026-01-31");
   });
 
   it("mevduat tahakkuku vadeden sonra durur; yenilemede net tutar yeni anapara", () => {

@@ -16,6 +16,7 @@ import {
   benchmarkChange,
   classOf,
   computeAccountSnapshots,
+  daysBetween,
   depositCycles,
   periodFromSeries,
   rateOn,
@@ -302,7 +303,7 @@ export async function getOverview(db: DB, scope: Scope, currency: Currency): Pro
 
   const upcoming: Overview["upcoming"] = [
     ...depositsView(db, scope, today).rows
-      .filter((d) => d.daysLeft <= 30)
+      .filter((d) => d.daysLeft <= 30 && !d.daily)
       .map((d) => ({
         kind: "deposit" as const,
         title: `${d.accountName} · ${money(d.principal.times(d.weight), d.currency, 0)}`,
@@ -467,6 +468,11 @@ export interface DepositViewRow {
   autoRenew: boolean;
   isOpening: boolean;
   weight: Decimal;
+  /** Günlük kazandıran hesap: 1 günlük vade, her gün kendiliğinden yenilenir */
+  daily: boolean;
+  /** İlk yatırılan anapara ve ilk başlangıç (yenilemelerden önce) */
+  firstPrincipal: Decimal;
+  firstStart: string;
 }
 
 export function depositsView(db: DB, scope: Scope, today: string) {
@@ -501,6 +507,9 @@ export function depositsView(db: DB, scope: Scope, today: string) {
       autoRenew: d.autoRenew,
       isOpening: d.isOpening,
       weight: w,
+      daily: d.autoRenew && daysBetween(d.startDate, d.maturityDate) <= 1,
+      firstPrincipal: D(d.principal),
+      firstStart: d.startDate,
     });
   }
   rows.sort((a, b) => (a.maturityDate < b.maturityDate ? -1 : 1));
