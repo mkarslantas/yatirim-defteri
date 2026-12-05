@@ -10,6 +10,8 @@ import { getPrefs } from "@/lib/prefs";
 import { RuleAlerts } from "@/components/RuleAlerts";
 import { getRisk } from "@/lib/risk";
 import { classShares, evaluateRules, getRules } from "@/lib/rules";
+import { liveBook } from "@/lib/family";
+import { notifiedToday, todayBrief, writeNotifications, writeRuleNotifications } from "@/lib/today";
 
 export const dynamic = "force-dynamic";
 
@@ -24,9 +26,19 @@ export default async function OverviewPage() {
   const violations = Object.keys(rules).length
     ? evaluateRules(rules, await getRisk(db, scope, currency).catch(() => null), scope.kind === "family" ? classShares(o.allocation) : null)
     : [];
+  // "Bugün": en çok hareket eden varlıklar; bildirimler günde bir kez burada da yazılır (worker kapalıysa)
+  const brief = todayBrief(db, scope, (await liveBook(db, o.today)).book, o.today);
+  try {
+    if (!notifiedToday(db)) writeNotifications(db);
+    if (scope.kind === "family") writeRuleNotifications(db, violations);
+  } catch (e) {
+    console.error("bildirim yazılamadı:", e);
+  }
   const main = o.currency;
   const other = main === "TRY" ? "USD" : "TRY";
   const m = (v: Decimal | null, c: "TRY" | "USD", signed = false) => (v ? money(v, c, 0, signed) : "kur yok");
+  // Hareket tutarları TL hesaplanır; dolar görünümünde bugünkü kurla çevrilir
+  const usd = (v: Decimal) => (main === "USD" && o.usdTry ? v.div(o.usdTry) : v);
   const allocTotal = o.allocation.reduce((t, a) => t + Math.max(0, a.value), 0) || 1;
 
   if (!o.accounts.length)
@@ -78,6 +90,19 @@ export default async function OverviewPage() {
             )}
           </div>
         </div>
+
+        {brief.movers.length > 0 && (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border px-5 py-3 text-sm">
+            <span className="text-xs uppercase tracking-wide text-muted">{brief.isToday ? "Bugün" : `Son işlem günü · ${brief.date.slice(8)}.${brief.date.slice(5, 7)}`}</span>
+            {brief.movers.slice(0, 5).map((mv) => (
+              <Link key={mv.ticker} href={mv.href} className="num flex items-baseline gap-1.5 hover:underline" title={`Değer ${money(mv.valueTry, "TRY", 0)}`}>
+                <span>{mv.label}</span>
+                <span className={tone(mv.pct)}>{pct(mv.pct, 1, true)}</span>
+                <span className="text-xs text-muted">{money(usd(mv.changeTry), main, 0, true)}</span>
+              </Link>
+            ))}
+          </div>
+        )}
 
         <div className="border-t border-border">
           {o.periods.length === 0 ? (
