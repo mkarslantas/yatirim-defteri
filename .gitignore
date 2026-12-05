@@ -43,3 +43,7 @@ next-env.d.ts
 
 # veritabanı ve yedekler (kişisel finansal veri, repoya girmez)
 /data/
+
+# Banka/aracı kurum ekstreleri (TCKN, IBAN içerir), asla repoya girmez
+/midas/
+*.pdf
