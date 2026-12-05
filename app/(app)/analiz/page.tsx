@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { saveLimitsAction } from "@/app/ai-actions";
 import { AskBox, RunAnalysisButton } from "@/components/AiForms";
+import { Md } from "@/components/Md";
 import { MODEL, aiConfigured, limitFor, monthSpend, usedToday } from "@/lib/ai/client";
 import { SECTION_TITLES, getAnalysis, listAnalyses, type Narrative, type Payload } from "@/lib/analysis";
 import { getDb } from "@/lib/db/client";
@@ -107,7 +108,7 @@ function Report({ payload: p, n, createdAt }: { payload: Payload; n: Narrative &
         <h2 className="font-medium">
           {s ? DOT[s.verdict] : "⚪"} {SECTION_TITLES[key]}
         </h2>
-        {s && <p className="text-sm leading-relaxed">{s.body}</p>}
+        {s && <Md text={s.body} className="text-sm leading-relaxed" />}
         {children}
       </section>
     );

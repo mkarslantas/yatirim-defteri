@@ -31,7 +31,7 @@ describe("Sayı doğrulayıcı (§7)", () => {
   });
 
   it("küçük sayımları ve tarih parçalarını serbest bırakır", () => {
-    expect(unknownNumbers("3 hisse zayıf, 2 bölüm. Veri 04.12.2026 günü.", payload)).toEqual([]);
+    expect(unknownNumbers("3 hisse zayıf, 2 bölüm. Veri 04.12.2026 günü. 52 haftalık zirve, SMA200.", payload)).toEqual([]);
     expect(payloadNumbers({ a: "x 2026-12-04" })).toContain(2026);
   });
 
