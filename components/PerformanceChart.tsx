@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 /** Günlük değer noktası. f: dış para akışı (yatırma − çekme), o: "zaten vardı" eklenen değer. */
 export interface PerfPoint {
@@ -148,18 +148,22 @@ export function PerformanceChart({ data, currency, title, series = [] }: { data:
     // Dönemde değeri olan varlık sınıfları (en az bir gün sıfırdan büyük)
     const lines = series.filter((c) => pts.some((p) => (p.parts?.[c.key] ?? 0) > 0));
     const shownLines = lines.filter((c) => !hidden.has(c.key));
+    // Birden çok sınıf varsa alanlar üst üste yığılır: en üst kenar toplamı verir, eksen 0'dan başlar
+    const stacked = lines.length > 1;
     const values = [
       ...(hidden.has("value") ? [] : pts.map((p) => p.value)),
-      ...shownLines.flatMap((c) => pts.map((p) => p.parts?.[c.key] ?? 0)),
+      ...(stacked
+        ? pts.map((p) => shownLines.reduce((t, c) => t + Math.max(0, p.parts?.[c.key] ?? 0), 0))
+        : shownLines.flatMap((c) => pts.map((p) => p.parts?.[c.key] ?? 0))),
     ];
     if (!values.length) values.push(...pts.map((p) => p.value));
-    const lo = Math.min(...values);
+    const lo = stacked ? 0 : Math.min(...values);
     const hi = Math.max(...values, ...(ath.value <= Math.max(...values) * 1.08 ? [ath.value] : []));
     const pad = (hi - lo) * 0.08 || hi * 0.01;
     const spanDays = (Date.parse(pts[pts.length - 1].date) - Date.parse(pts[0].date)) / 86_400_000;
     // Grafiğin okuyacağı düz satırlar: sınıf değerleri p_<anahtar> alanlarında
     const rows = pts.map((p) => ({ ...p, ...Object.fromEntries(lines.map((c) => [`p_${c.key}`, p.parts?.[c.key] ?? 0])) }));
-    return { pts, rows, lines, vStart, vEnd, flow, opening, profit, pct: base > 0 ? profit / base : 0, ath, domain: [Math.max(0, lo - pad), hi + pad] as [number, number], spanDays };
+    return { stacked, pts, rows, lines, vStart, vEnd, flow, opening, profit, pct: base > 0 ? profit / base : 0, ath, domain: [Math.max(0, lo - pad), hi + pad] as [number, number], spanDays };
   }, [data, range, from, to, first, last, series, hidden]);
 
   const up = (view?.profit ?? 0) >= 0;
@@ -227,7 +231,7 @@ export function PerformanceChart({ data, currency, title, series = [] }: { data:
           </div>
 
           <ResponsiveContainer width="100%" height={260}>
-            <LineChart data={view.rows} margin={{ top: 10, right: 12, bottom: 0, left: 0 }}>
+            <ComposedChart data={view.rows} margin={{ top: 10, right: 12, bottom: 0, left: 0 }}>
               <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="0" />
               <XAxis dataKey="date" tickFormatter={tick} minTickGap={36} axisLine={false} tickLine={false} tick={{ fill: "var(--muted)", fontSize: 11 }} />
               <YAxis domain={view.domain} tickFormatter={(v: number) => compact(v, currency)} width={58} axisLine={false} tickLine={false} tick={{ fill: "var(--muted)", fontSize: 11 }} />
@@ -267,13 +271,17 @@ export function PerformanceChart({ data, currency, title, series = [] }: { data:
               />
               {view.lines
                 .filter((c) => !hidden.has(c.key))
-                .map((c) => (
-                  <Line key={c.key} type="monotone" dataKey={`p_${c.key}`} stroke={c.color} strokeWidth={1.5} strokeOpacity={0.9} dot={false} activeDot={false} isAnimationActive={false} />
-                ))}
+                .map((c) =>
+                  view.stacked ? (
+                    <Area key={c.key} type="monotone" stackId="s" dataKey={`p_${c.key}`} stroke={c.color} strokeWidth={1} fill={c.color} fillOpacity={0.35} activeDot={false} isAnimationActive={false} />
+                  ) : (
+                    <Line key={c.key} type="monotone" dataKey={`p_${c.key}`} stroke={c.color} strokeWidth={1.5} strokeOpacity={0.9} dot={false} activeDot={false} isAnimationActive={false} />
+                  ),
+                )}
               {!hidden.has("value") && (
                 <Line type="monotone" dataKey="value" stroke={color} strokeWidth={2.5} dot={false} activeDot={{ r: 4, fill: color, stroke: "var(--background)" }} isAnimationActive={false} />
               )}
-            </LineChart>
+            </ComposedChart>
           </ResponsiveContainer>
           {view.lines.length > 1 && (
             <div className="flex flex-wrap gap-1.5 text-xs" aria-label="Çizgiler">
@@ -287,14 +295,14 @@ export function PerformanceChart({ data, currency, title, series = [] }: { data:
                     aria-pressed={!off}
                     className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 ${off ? "border-border text-muted opacity-60" : "border-border text-foreground"}`}
                   >
-                    <span className="inline-block h-0.5 w-3 rounded" style={{ background: c.color, opacity: off ? 0.4 : 1 }} />
+                    <span className={`inline-block w-3 rounded ${c.key !== "value" && view.stacked ? "h-2.5" : "h-0.5"}`} style={{ background: c.color, opacity: off ? 0.4 : 1 }} />
                     {c.label}
                   </button>
                 );
               })}
             </div>
           )}
-          <p className="text-xs text-muted">Grafik hesap değerini gösterir; kâr/zarar ve yüzde, dönem içindeki para girişleri çıkarılarak hesaplanır.</p>
+          <p className="text-xs text-muted">{view.stacked ? "Renkli alanlar varlık sınıflarıdır, üst üste toplamı verir; çizgi toplamdır. " : ""}Grafik hesap değerini gösterir; kâr/zarar ve yüzde, dönem içindeki para girişleri çıkarılarak hesaplanır.</p>
         </>
       )}
     </div>
