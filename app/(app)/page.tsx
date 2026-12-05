@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Donut } from "@/components/Charts";
 import { PerformanceChart } from "@/components/PerformanceChart";
 import { Flip } from "@/components/Flip";
 import { OwnerChips } from "@/components/FamilyForms";
@@ -28,6 +27,7 @@ export default async function OverviewPage() {
   const main = o.currency;
   const other = main === "TRY" ? "USD" : "TRY";
   const m = (v: Decimal | null, c: "TRY" | "USD", signed = false) => (v ? money(v, c, 0, signed) : "kur yok");
+  const allocTotal = o.allocation.reduce((t, a) => t + Math.max(0, a.value), 0) || 1;
 
   if (!o.accounts.length)
     return (
@@ -40,7 +40,7 @@ export default async function OverviewPage() {
     );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <RuleAlerts violations={violations} compact />
       {o.delayed && (
         <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-300">
@@ -51,78 +51,68 @@ export default async function OverviewPage() {
         <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-300">Fiyatı bulunamayan: {o.missing.join(", ")}. Bu varlıklar toplama 0 olarak katıldı.</p>
       )}
 
-      <section className="grid gap-3 lg:grid-cols-3">
-        <div className="rounded-xl border border-border bg-surface p-5 lg:col-span-2">
-          <div className="text-xs uppercase tracking-wide text-muted">Toplam birikim</div>
-          <Flip
-            className="num text-3xl font-semibold sm:text-4xl"
-            primary={m(o.total[main], main)}
-            secondary={m(o.total[other], other)}
-            primaryLabel={SYM[main]}
-            secondaryLabel={SYM[other]}
-          />
-          <div className={`num mt-3 text-sm ${tone(o.change.TRY)}`}>
-            Son kapanıştan beri {m(o.change[main], main, true)} {o.change.pct ? `(${pct(o.change.pct, 2, true)})` : ""}
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="grid gap-5 p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)] lg:gap-8">
+          <div className="min-w-0">
+            <div className="text-xs uppercase tracking-wide text-muted">Toplam birikim</div>
+            <Flip
+              className="num text-3xl font-semibold sm:text-4xl"
+              primary={m(o.total[main], main)}
+              secondary={m(o.total[other], other)}
+              primaryLabel={SYM[main]}
+              secondaryLabel={SYM[other]}
+            />
+            <div className="num mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-sm">
+              <span className={tone(o.change.TRY)}>
+                Son kapanıştan beri {m(o.change[main], main, true)} {o.change.pct ? `(${pct(o.change.pct, 2, true)})` : ""}
+              </span>
+              <span className="text-xs text-muted">
+                {o.usdTry ? `USD/TRY ${o.usdTry.toDecimalPlaces(4).toString().replace(".", ",")}` : "Kur yok"} · {o.delayed ? "gecikmeli" : `canlı ${o.asOf ? trTime(new Date(o.asOf)) : ""}`}
+              </span>
+            </div>
           </div>
-          <div className="mt-1 text-xs text-muted">
-            {o.usdTry ? `USD/TRY ${o.usdTry.toDecimalPlaces(4).toString().replace(".", ",")}` : "Kur yok"} · {o.delayed ? "gecikmeli" : `canlı ${o.asOf ? trTime(new Date(o.asOf)) : ""}`}
+          <div className="min-w-0 space-y-3">
+            <Bar title="Varlık dağılımı" items={o.allocation.map((a) => ({ key: a.key, label: a.label, color: a.color, share: a.value / allocTotal }))} />
+            {scope.kind === "family" && o.byOwner.length > 1 && (
+              <Bar title="Kişiler" items={o.byOwner.map((w) => ({ key: w.id, label: w.short, color: w.color, share: w.pct.toNumber() }))} />
+            )}
           </div>
         </div>
-        <div className="rounded-xl border border-border bg-surface p-5">
-          <h2 className="mb-3 text-xs uppercase tracking-wide text-muted">Varlık dağılımı</h2>
-          <Donut data={o.allocation.map(({ display: _d, ...a }) => (void _d, a))} />
-          {scope.kind === "family" && o.byOwner.length > 1 && (
-            <div className="mt-4 space-y-1">
-              <div className="flex h-2 overflow-hidden rounded-full">
-                {o.byOwner.map((w) => (
-                  <div key={w.id} style={{ width: `${w.pct.times(100).toNumber()}%`, background: w.color }} />
-                ))}
-              </div>
-              <div className="num flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
-                {o.byOwner.map((w) => (
-                  <span key={w.id} style={{ color: w.color }}>
-                    {w.short} {pct(w.pct, 0)}
-                  </span>
-                ))}
-              </div>
+
+        <div className="border-t border-border">
+          {o.periods.length === 0 ? (
+            <p className="px-5 py-3 text-sm text-muted">Dönem getirileri en az iki günlük değer kaydı oluşunca dolacak (fiyatlar her akşam eşitlenir).</p>
+          ) : (
+            <div className="grid divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+              {o.periods.map((p) => {
+                const a = p[main];
+                const b = p[other];
+                return (
+                  <div key={p.key} className="min-w-0 px-5 py-3">
+                    <div className="text-xs text-muted">{p.label}</div>
+                    <Flip
+                      hint={false}
+                      className={`num font-medium ${tone(a?.profit)}`}
+                      subClassName="num"
+                      primary={a ? `${pct(a.pct, 2, true)} · ${money(a.profit, main, 0, true)}` : "—"}
+                      secondary={b ? `${pct(b.pct, 2, true)} · ${money(b.profit, other, 0, true)}` : "—"}
+                      primaryLabel={SYM[main]}
+                      secondaryLabel={SYM[other]}
+                    />
+                    <div className="num mt-1 flex flex-wrap gap-x-2 text-[11px] text-muted" title="Aynı dönemde karşılaştırma">
+                      <span>Dolar {p.bench.usdtry ? pct(p.bench.usdtry, 1, true) : "—"}</span>
+                      <span>Altın {p.bench.gold ? pct(p.bench.gold, 1, true) : "—"}</span>
+                      <span>NDX {p.bench.ndx ? pct(p.bench.ndx, 1, true) : "—"}</span>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
       </section>
 
-      <section className="space-y-2">
-        <h2 className="font-medium">Dönem getirisi</h2>
-        {o.periods.length === 0 ? (
-          <p className="rounded-lg border border-border bg-surface p-4 text-sm text-muted">En az iki günlük değer kaydı oluşunca dolacak (fiyatlar her akşam eşitlenir).</p>
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-3">
-            {o.periods.map((p) => {
-              const a = p[main];
-              const b = p[other];
-              return (
-                <div key={p.key} className="space-y-1 rounded-lg border border-border bg-surface p-4">
-                  <div className="text-sm text-muted">{p.label}</div>
-                  <Flip
-                    className={`num text-lg ${tone(a?.profit)}`}
-                    subClassName="num"
-                    primary={a ? `${SYM[main]} ${pct(a.pct, 2, true)} · ${money(a.profit, main, 0, true)}` : "—"}
-                    secondary={b ? `${SYM[other]} ${pct(b.pct, 2, true)} · ${money(b.profit, other, 0, true)}` : "—"}
-                    primaryLabel={SYM[main]}
-                    secondaryLabel={SYM[other]}
-                  />
-                  <div className="num space-x-2 pt-1 text-xs text-muted">
-                    <span>Dolar {p.bench.usdtry ? pct(p.bench.usdtry, 1, true) : "—"}</span>
-                    <span>Gram altın {p.bench.gold ? pct(p.bench.gold, 1, true) : "—"}</span>
-                    <span>NDX {p.bench.ndx ? pct(p.bench.ndx, 1, true) : "—"}</span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      <section className="rounded-lg border border-border bg-surface p-4">
+      <section className="rounded-xl border border-border bg-surface p-4">
         <PerformanceChart
           data={o.series.map((r) => ({
             date: String(r.date),
@@ -135,6 +125,7 @@ export default async function OverviewPage() {
           series={ASSET_CLASSES.map((k) => ({ key: k, label: CLASS_LABELS[k].label, color: CLASS_LABELS[k].color }))}
           currency={main}
           title={`Toplam birikim (${SYM[main]})`}
+          showNow={false}
         />
       </section>
 
@@ -172,6 +163,30 @@ export default async function OverviewPage() {
           ))}
         </ul>
       </section>
+    </div>
+  );
+}
+
+/** Tek satırlık yüzde çubuğu ve altında renkli etiketler (halka grafiğin yerine, daha az yer kaplar). */
+function Bar({ title, items }: { title: string; items: { key: string; label: string; color: string; share: number }[] }) {
+  const f = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 });
+  return (
+    <div className="space-y-1.5">
+      <div className="text-xs uppercase tracking-wide text-muted">{title}</div>
+      <div className="flex h-2.5 gap-px overflow-hidden rounded-full bg-background">
+        {items.map((x) => (
+          <div key={x.key} title={`${x.label} %${f.format(x.share * 100)}`} style={{ width: `${Math.max(0, x.share) * 100}%`, background: x.color }} />
+        ))}
+      </div>
+      <ul className="num flex flex-wrap gap-x-3 gap-y-0.5 text-xs">
+        {items.map((x) => (
+          <li key={x.key} className="flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full" style={{ background: x.color }} />
+            <span>{x.label}</span>
+            <span className="text-muted">%{f.format(x.share * 100)}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
