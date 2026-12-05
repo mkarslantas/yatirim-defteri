@@ -6,7 +6,7 @@ import { SYMBOLS, type Bar, type PriceProvider } from "./provider";
 
 /** Değerleme için borsa fiyatı gereken semboller: altın birimleri ve TEFAS fonları hariç. */
 export function isExchangeTicker(t: string): boolean {
-  return !t.startsWith("XAU_") && !t.startsWith("TEFAS:");
+  return !t.startsWith("XAU_") && !t.startsWith("TEFAS:") && !t.startsWith("BES:");
 }
 
 export const BENCHMARK_TICKERS = [SYMBOLS.spx, SYMBOLS.ndx, SYMBOLS.ixic, SYMBOLS.vix, SYMBOLS.gold, SYMBOLS.usdtry] as const;

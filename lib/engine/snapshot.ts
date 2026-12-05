@@ -27,14 +27,14 @@ export interface DepositRow extends DepositInput {
 export type OpeningMode = "close" | "entry";
 
 /** Varlık sınıfı (§4.16 varlık dağılımı). */
-export type AssetClass = "stock" | "gold" | "fund" | "deposit" | "cash";
-export const ASSET_CLASSES: AssetClass[] = ["stock", "gold", "fund", "deposit", "cash"];
+export type AssetClass = "stock" | "gold" | "fund" | "bes" | "deposit" | "cash";
+export const ASSET_CLASSES: AssetClass[] = ["stock", "gold", "fund", "bes", "deposit", "cash"];
 export type Parts = Record<AssetClass, Decimal>;
 
-export const classOf = (ticker: string): "stock" | "gold" | "fund" =>
-  ticker.startsWith("XAU_") ? "gold" : ticker.startsWith("TEFAS:") ? "fund" : "stock";
+export const classOf = (ticker: string): "stock" | "gold" | "fund" | "bes" =>
+  ticker.startsWith("XAU_") ? "gold" : ticker.startsWith("TEFAS:") ? "fund" : ticker.startsWith("BES:") ? "bes" : "stock";
 
-export const emptyParts = (): Parts => ({ stock: ZERO, gold: ZERO, fund: ZERO, deposit: ZERO, cash: ZERO });
+export const emptyParts = (): Parts => ({ stock: ZERO, gold: ZERO, fund: ZERO, bes: ZERO, deposit: ZERO, cash: ZERO });
 
 export interface AccountSnapshotRow {
   date: string;
@@ -126,7 +126,7 @@ export function computeAccountSnapshots(
       const c = classOf(p.ticker);
       parts[c] = parts[c].plus(p.qty.times(priceOf(p.ticker)));
     }
-    const equity = parts.stock.plus(parts.gold).plus(parts.fund);
+    const equity = parts.stock.plus(parts.gold).plus(parts.fund).plus(parts.bes);
     const depositValue = sum(deps.map((d) => depositOn(d, date).value));
     const cashBal = cashBalance(account.id, txs, cash, date).plus(depositCashOn(deps, account.id, date));
 

@@ -40,6 +40,7 @@ export const CLASS_LABELS: Record<AssetClass, { label: string; color: string; hr
   gold: { label: "Altın", color: "#f5b14c", href: "/altin" },
   deposit: { label: "Mevduat", color: "#a78bfa", href: "/mevduat" },
   fund: { label: "Fon", color: "#34d399", href: "/fonlar" },
+  bes: { label: "BES", color: "#e879f9", href: "/bes" },
   cash: { label: "Nakit", color: "#8a95ad", href: "/hesaplar" },
 };
 
@@ -48,6 +49,7 @@ export const KIND_HREF: Record<string, string> = {
   BANK_DEPOSIT: "/mevduat",
   GOLD: "/altin",
   FUND: "/fonlar",
+  BES: "/bes",
   CASH: "/hesaplar",
 };
 

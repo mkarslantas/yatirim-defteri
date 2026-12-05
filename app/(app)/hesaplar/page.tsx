@@ -72,7 +72,7 @@ export default async function AccountsPage() {
         </div>
         <AccountForm
           owners={os}
-          kinds={Object.entries(ACCOUNT_KINDS).map(([k, v]) => [k, v.label])}
+          kinds={Object.entries(ACCOUNT_KINDS).filter(([k]) => k !== "BES").map(([k, v]) => [k, v.label])}
           today={today}
           defaultOwner={scope.kind === "owner" ? scope.ownerId : (os[1]?.id ?? os[0]?.id ?? "")}
         />

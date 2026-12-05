@@ -9,6 +9,7 @@ const DESKTOP = [
   { href: "/altin", label: "Altın" },
   { href: "/mevduat", label: "Mevduat" },
   { href: "/fonlar", label: "Fonlar" },
+  { href: "/bes", label: "BES" },
   { href: "/risk", label: "Risk" },
   { href: "/analiz", label: "Analiz" },
   { href: "/islemler", label: "İşlemler" },

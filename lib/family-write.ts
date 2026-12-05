@@ -23,6 +23,7 @@ export const ACCOUNT_KINDS = {
   BANK_DEPOSIT: { label: "Banka (mevduat)", currency: "TRY" },
   GOLD: { label: "Altın", currency: "TRY" },
   FUND: { label: "Fon (TEFAS)", currency: "TRY" },
+  BES: { label: "Bireysel emeklilik (BES)", currency: "TRY" },
   CASH: { label: "Nakit / vadesiz", currency: "TRY" },
 } as const;
 export type AccountKind = keyof typeof ACCOUNT_KINDS;
@@ -39,7 +40,7 @@ function getAccount(db: DB, id: string) {
 
 export const accountSchema = z.object({
   name: z.string().trim().min(2, "Hesaba bir ad verin").max(80),
-  kind: z.enum(["BROKER_US", "BANK_DEPOSIT", "GOLD", "FUND", "CASH"]),
+  kind: z.enum(["BROKER_US", "BANK_DEPOSIT", "GOLD", "FUND", "BES", "CASH"]),
   currency: z.enum(["USD", "TRY"]).optional(),
   institution: optText,
   /** Sahip id'leri: birden fazlaysa eşit pay. "joint" = tüm kişiler (eski kullanım). */

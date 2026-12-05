@@ -8,6 +8,7 @@ const ITEMS = [
   { href: "/analiz", label: "Kişisel analiz", sub: "Claude'un yorumu ve Portföyüne sor" },
   { href: "/altin", label: "Altın", sub: "Çeyrek, gram, bilezik… güncel değer ve K/Z" },
   { href: "/fonlar", label: "Fonlar", sub: "TEFAS fonları ve fiyat güncelleme" },
+  { href: "/bes", label: "Bireysel emeklilik", sub: "BES sözleşmeleri, katkı, devlet katkısı, hak ediş" },
   { href: "/hesaplar", label: "Hesaplar", sub: "Hesap ekle, sahipler, aile içi transfer" },
   { href: "/islemler", label: "İşlemler", sub: "Tüm kayıtlar, düzenleme ve silme" },
   { href: "/kapananlar", label: "Kapananlar", sub: "Tamamen satılmış pozisyonlar" },
