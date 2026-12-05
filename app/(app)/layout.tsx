@@ -4,11 +4,13 @@ import { ScopeBar } from "@/components/ScopeBar";
 import { getDb } from "@/lib/db/client";
 import { listOwners } from "@/lib/portfolio";
 import { getPrefs, scopeKey } from "@/lib/prefs";
+import { unreadCount } from "@/lib/today";
 
 export const dynamic = "force-dynamic";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { scope, currency } = await getPrefs();
+  const unread = unreadCount(getDb());
   const owners = listOwners(getDb()).map((o) => ({ id: o.id, short: o.short, color: o.color }));
   return (
     <div className="mx-auto max-w-6xl px-4 pb-24 md:pb-10">
@@ -16,7 +18,23 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <Link href="/" className="font-semibold">
           Yatırım Defteri
         </Link>
-        <ScopeBar owners={owners} scope={scopeKey(scope)} currency={currency} />
+        <div className="flex min-w-0 items-center gap-2">
+          <ScopeBar owners={owners} scope={scopeKey(scope)} currency={currency} />
+          <Link
+            href="/bildirimler"
+            aria-label={unread ? `Bildirimler, ${unread} okunmamış` : "Bildirimler"}
+            title="Bildirimler"
+            className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-muted hover:text-foreground"
+          >
+            <svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+              <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+            </svg>
+            {unread > 0 && (
+              <span className="num absolute -right-1 -top-1 min-w-4 rounded-full bg-accent px-1 text-center text-[10px] font-semibold leading-4 text-accent-fg">{unread > 99 ? "99+" : unread}</span>
+            )}
+          </Link>
+        </div>
         <div className="hidden w-full md:block">
           <Nav />
         </div>
