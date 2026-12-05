@@ -136,7 +136,8 @@ export async function submitGold(_: FormState, fd: FormData): Promise<FormState>
       unit: String(fd.get("unit")),
       type: String(fd.get("type")) as "BUY",
       qty: String(fd.get("qty") ?? ""),
-      price: String(fd.get("price") ?? ""),
+      // "Zaten vardı" + fiyat boş → formdaki bugünkü birim fiyat
+      price: String(fd.get("price") ?? "").trim() || (fd.get("type") === "OPEN" ? String(fd.get("todayPrice") ?? "") : ""),
       note: str(fd, "note"),
     }),
     undefined,

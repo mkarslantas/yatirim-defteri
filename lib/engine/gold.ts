@@ -18,6 +18,8 @@ export function gramGoldTry(ounceUsd: Decimal.Value, usdTry: Decimal.Value, spre
  */
 export const GOLD_UNITS: Record<string, { label: string; fineGrams: string }> = {
   XAU_GRAM: { label: "Gram altın (24 ayar)", fineGrams: "1" },
+  /** Külçe ve paketli gram altın (995/1000): 100 g, 20 g, 1 g… adet yerine gram girilir. */
+  XAU_995_GRAM: { label: "Külçe / gram altın (995)", fineGrams: "0.995" },
   XAU_CEYREK: { label: "Çeyrek altın", fineGrams: "1.6067" },
   XAU_YARIM: { label: "Yarım altın", fineGrams: "3.2133" },
   XAU_TAM: { label: "Tam altın", fineGrams: "6.4267" },

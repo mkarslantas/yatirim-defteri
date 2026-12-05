@@ -61,6 +61,15 @@ describe("§12 çoklu sahip ve çoklu varlık", () => {
     expect(goldUnitTry("XAU_CEYREK", "5401.32").toDecimalPlaces(2).toNumber()).toBe(8678.3);
   });
 
+  it("995 külçe/gram: 444 g + 2 ata beşli + 2 yarım + 1 çeyrek ≈ 515,96 g has", () => {
+    const fine = goldUnitTry("XAU_995_GRAM", 1).times(444)
+      .plus(goldUnitTry("XAU_ATA_BESLI", 1).times(2))
+      .plus(goldUnitTry("XAU_YARIM", 1).times(2))
+      .plus(goldUnitTry("XAU_CEYREK", 1));
+    expect(fine.toDecimalPlaces(1).toNumber()).toBe(516);
+    expect(goldUnitTry("XAU_995_GRAM", 1000).toNumber()).toBe(995);
+  });
+
   it("ortak hesap %50/%50, değer 1.000 → Ben 500 · Eşim 500 · Aile 1.000", () => {
     const acc = [{ accountId: "ortak", amount: 1000 }];
     expect(aggregate(BEN, D0, acc, shares).toNumber()).toBe(500);

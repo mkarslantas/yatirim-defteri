@@ -422,7 +422,7 @@ export function GoldForm({ accounts, units, today, prices }: { accounts: Account
     <form ref={form.ref} onSubmit={form.onSubmit} className={card}>
       <h2 className="font-medium">Altın ekle</h2>
       <TypeToggle value={type} onChange={setType} options={TX_TYPES} />
-      {type === "OPEN" && <p className="text-xs text-muted">Evde/kasada zaten olan altın: nakitten düşülmez, kâr sayılmaz. Fiyata bildiğin alış fiyatını yaz; bilmiyorsan bugünkü fiyatı.</p>}
+      {type === "OPEN" && <p className="text-xs text-muted">Evde/kasada zaten olan altın: nakitten düşülmez, kâr sayılmaz. Fiyata bildiğin alış fiyatını yaz; boş bırakırsan bugünkü fiyat kullanılır.</p>}
       <div className="grid gap-3 sm:grid-cols-2">
         <AccountSelect accounts={accounts} />
         <label className={label}>
@@ -445,7 +445,8 @@ export function GoldForm({ accounts, units, today, prices }: { accounts: Account
         </label>
         <label className={label}>
           <span className="text-muted">Birim fiyat (₺)</span>
-          <input name="price" inputMode="decimal" required placeholder={prices[unit] ?? ""} className={`${input} num`} />
+          <input name="price" inputMode="decimal" required={!(type === "OPEN" && prices[unit])} placeholder={prices[unit] ?? ""} className={`${input} num`} />
+          {type === "OPEN" && prices[unit] && <input type="hidden" name="todayPrice" value={prices[unit]} />}
         </label>
         <label className={label}>
           <span className="text-muted">Not</span>
