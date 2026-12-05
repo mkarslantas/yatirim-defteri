@@ -20,7 +20,7 @@ export default async function PortfolioPage() {
     return (
       <div className="rounded-lg border border-border bg-surface p-6 text-sm text-muted">
         <p>Bu kişinin henüz hissesi yok.</p>
-        <Link href="/islem-ekle?tur=hisse" className="mt-3 inline-block rounded-md bg-accent px-4 py-2 font-medium text-white">
+        <Link href="/islem-ekle?tur=hisse" className="mt-3 inline-block rounded-md bg-accent px-4 py-2 font-medium text-accent-fg">
           Hisse ekle
         </Link>
       </div>
@@ -36,7 +36,7 @@ export default async function PortfolioPage() {
     <div className="space-y-5">
       {/* Kısayollar */}
       <nav className="flex gap-2 overflow-x-auto pb-1 text-sm">
-        <Link href="/islem-ekle?tur=hisse" className="shrink-0 rounded-md bg-accent px-3 py-1.5 font-medium text-white hover:bg-accent-strong">
+        <Link href="/islem-ekle?tur=hisse" className="shrink-0 rounded-md bg-accent px-3 py-1.5 font-medium text-accent-fg hover:bg-accent-strong">
           + İşlem ekle
         </Link>
         <Link href="/islem-ekle?tur=nakit" className="shrink-0 rounded-md border border-border px-3 py-1.5 text-muted hover:text-foreground">
@@ -119,7 +119,7 @@ export default async function PortfolioPage() {
       <section className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <div className="rounded-xl border border-border bg-surface p-4">
           <AllocationCard
-            pockets={p.byPocket.map((x, i) => ({ label: `${x.id} · ${x.name}`, color: ["#2d8b8b", "#e9c46a", "#f4a261", "#a490c2"][i % 4], value: x.value }))}
+            pockets={p.byPocket.map((x, i) => ({ label: `${x.id} · ${x.name}`, color: ["#a586ff", "#5aa2ff", "#f5b14c", "#27c281"][i % 4], value: x.value }))}
             themes={p.byTheme}
             cash={p.cashUsd.toNumber()}
           />

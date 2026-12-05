@@ -120,7 +120,7 @@ export interface AllocRow {
 /** Dağılım kartı: Cep / Tema arasında geçiş, halka + tablo. */
 export function AllocationCard({ pockets, themes, cash }: { pockets: AllocRow[]; themes: AllocRow[]; cash: number }) {
   const [mode, setMode] = useState<"pocket" | "theme">("pocket");
-  const rows = mode === "pocket" ? [...pockets, ...(cash > 0 ? [{ label: "Nakit", color: "#a8dadc", value: cash }] : [])] : themes;
+  const rows = mode === "pocket" ? [...pockets, ...(cash > 0 ? [{ label: "Nakit", color: "#8a95ad", value: cash }] : [])] : themes;
   const total = rows.reduce((a, r) => a + r.value, 0);
   return (
     <div className="space-y-3">
@@ -133,7 +133,7 @@ export function AllocationCard({ pockets, themes, cash }: { pockets: AllocRow[];
               ["theme", "Tema"],
             ] as const
           ).map(([k, l]) => (
-            <button key={k} onClick={() => setMode(k)} className={`px-2.5 py-1 ${mode === k ? "bg-accent text-white" : "text-muted hover:text-foreground"}`}>
+            <button key={k} onClick={() => setMode(k)} className={`px-2.5 py-1 ${mode === k ? "bg-accent text-accent-fg" : "text-muted hover:text-foreground"}`}>
               {l}
             </button>
           ))}

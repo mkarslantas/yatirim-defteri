@@ -35,7 +35,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           />
         </label>
         {hata && <p className="text-sm text-down">Şifre yanlış.</p>}
-        <button className="w-full rounded-md bg-accent px-3 py-2 font-medium text-white hover:bg-accent-strong">Giriş</button>
+        <button className="w-full rounded-md bg-accent px-3 py-2 font-medium text-accent-fg hover:bg-accent-strong">Giriş</button>
       </form>
     </main>
   );

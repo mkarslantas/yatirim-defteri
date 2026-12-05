@@ -162,7 +162,7 @@ export function TransactionForm({ people, fixedOwner, pockets, today, ticker }: 
         </label>
       )}
       <div className="flex items-center gap-3">
-        <button disabled={pending} className="rounded-md bg-accent px-4 py-2 font-medium text-white hover:bg-accent-strong disabled:opacity-50">
+        <button disabled={pending} className="rounded-md bg-accent px-4 py-2 font-medium text-accent-fg hover:bg-accent-strong disabled:opacity-50">
           {pending ? "Kaydediliyor…" : "Kaydet"}
         </button>
         <Result state={state} />
@@ -237,7 +237,7 @@ export function CashForm({ accounts, today }: { accounts: Account[]; today: stri
         </>
       )}
       <div className="flex items-center gap-3">
-        <button disabled={pending} className="rounded-md bg-accent px-4 py-2 font-medium text-white hover:bg-accent-strong disabled:opacity-50">
+        <button disabled={pending} className="rounded-md bg-accent px-4 py-2 font-medium text-accent-fg hover:bg-accent-strong disabled:opacity-50">
           {pending ? "Kaydediliyor…" : "Kaydet"}
         </button>
         <Result state={state} />

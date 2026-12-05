@@ -27,7 +27,7 @@ export interface AccountChoice {
 }
 
 const card = "space-y-4 rounded-xl border border-border bg-surface p-5";
-const btn = "rounded-md bg-accent px-4 py-2 font-medium text-white hover:bg-accent-strong disabled:opacity-50";
+const btn = "rounded-md bg-accent px-4 py-2 font-medium text-accent-fg hover:bg-accent-strong disabled:opacity-50";
 
 function useForm(action: (s: FormState, fd: FormData) => Promise<FormState>) {
   const [state, act, pending] = useActionState(action, null);

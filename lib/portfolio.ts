@@ -196,7 +196,7 @@ export async function getPortfolio(db: DB, scope: Scope, currency: Currency): Pr
       value,
     }))
     .sort((a, b) => b.value - a.value);
-  if (cashUsd.gt(0)) byTheme.push({ label: "Nakit", color: "#a8dadc", value: cashUsd.toNumber() });
+  if (cashUsd.gt(0)) byTheme.push({ label: "Nakit", color: "#8a95ad", value: cashUsd.toNumber() });
 
   const pocketNames = new Map(db.select().from(pockets).all().map((r) => [r.id, r.name]));
   const pocketTotals = new Map<string, number>();

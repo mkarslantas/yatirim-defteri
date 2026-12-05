@@ -22,7 +22,7 @@ export default async function AccountsPage() {
   const all = db.select().from(accounts).orderBy(asc(accounts.name)).all();
   const groups = [
     ...os.map((o) => ({ title: o.name, color: o.color, rows: all.filter((a) => (om.get(a.id) ?? []).length === 1 && om.get(a.id)![0].id === o.id) })),
-    { title: "Ortak", color: "#f1faee", rows: all.filter((a) => (om.get(a.id) ?? []).length > 1) },
+    { title: "Ortak", color: "#e8edf5", rows: all.filter((a) => (om.get(a.id) ?? []).length > 1) },
   ].filter((g) => g.rows.length);
 
   return (

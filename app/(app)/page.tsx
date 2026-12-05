@@ -25,7 +25,7 @@ export default async function OverviewPage() {
     return (
       <div className="space-y-3 rounded-lg border border-border bg-surface p-6 text-sm">
         <p>Bu kapsamda henüz hesap yok.</p>
-        <Link href="/hesaplar" className="inline-block rounded-md bg-accent px-4 py-2 font-medium text-white">
+        <Link href="/hesaplar" className="inline-block rounded-md bg-accent px-4 py-2 font-medium text-accent-fg">
           Hesap ekle
         </Link>
       </div>

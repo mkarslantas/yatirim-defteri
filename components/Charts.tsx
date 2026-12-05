@@ -24,8 +24,8 @@ export function ValueChart({ data, currency }: { data: { date: string; value: nu
       <AreaChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
         <defs>
           <linearGradient id="vg" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#2d8b8b" stopOpacity={0.55} />
-            <stop offset="100%" stopColor="#2d8b8b" stopOpacity={0.02} />
+            <stop offset="0%" stopColor="#a586ff" stopOpacity={0.55} />
+            <stop offset="100%" stopColor="#a586ff" stopOpacity={0.02} />
           </linearGradient>
         </defs>
         <XAxis dataKey="date" tick={{ fill: "#93a9b4", fontSize: 11 }} tickFormatter={dateTick(data)} minTickGap={40} axisLine={false} tickLine={false} />
@@ -35,7 +35,7 @@ export function ValueChart({ data, currency }: { data: { date: string; value: nu
           labelStyle={{ color: "#93a9b4" }}
           formatter={(v) => [fmt(Number(v), currency), "Değer"]}
         />
-        <Area type="monotone" dataKey="value" stroke="#a8dadc" strokeWidth={2} fill="url(#vg)" isAnimationActive={false} />
+        <Area type="monotone" dataKey="value" stroke="#a586ff" strokeWidth={2} fill="url(#vg)" isAnimationActive={false} />
       </AreaChart>
     </ResponsiveContainer>
   );

@@ -1,21 +1,23 @@
 @import "tailwindcss";
 
 /*
- * Tema: Ocean Depths. Koyu lacivert zemin, camgöbeği vurgu, deniz köpüğü ikincil, krem yazı.
- * Yazı tipi DejaVu Sans (app/fonts, uygulamayla birlikte gelir). Rakamlar tablo hizalı.
+ * Tema: örnek platformun "terminal" paleti. Neredeyse siyah zemin, mor vurgu (koyu yazılı düğme),
+ * mavi ikincil, yeşil/kırmızı kâr-zarar, kehribar zirve. Yazı tipi Geist (geist paketi). Rakamlar tablo hizalı.
  */
 :root {
-  --background: #1a2332; /* Deep Navy */
-  --surface: #212c3e;
-  --surface-2: #283548;
-  --border: #33445b;
-  --foreground: #f1faee; /* Cream */
-  --muted: #93a9b4;
-  --accent: #2d8b8b; /* Teal */
-  --accent-strong: #33a0a0;
-  --seafoam: #a8dadc; /* Seafoam */
-  --up: #5fd4a0;
-  --down: #f08080;
+  --background: #0d1218;
+  --surface: #1f2733;
+  --surface-2: #161c25;
+  --border: #2a3343;
+  --foreground: #e8edf5;
+  --muted: #8a95ad;
+  --accent: #a586ff; /* mor */
+  --accent-strong: #b89dff;
+  --accent-fg: #12091f; /* mor düğme üstündeki yazı */
+  --seafoam: #5aa2ff; /* ikincil mavi (bağlantılar) */
+  --amber: #f5b14c;
+  --up: #27c281;
+  --down: #ff5d6c;
 }
 
 @theme inline {
@@ -27,11 +29,13 @@
   --color-muted: var(--muted);
   --color-accent: var(--accent);
   --color-accent-strong: var(--accent-strong);
+  --color-accent-fg: var(--accent-fg);
+  --color-amber: var(--amber);
   --color-seafoam: var(--seafoam);
   --color-up: var(--up);
   --color-down: var(--down);
-  --font-sans: var(--font-dejavu);
-  --font-mono: var(--font-dejavu);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
 }
 
 body {

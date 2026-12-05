@@ -141,7 +141,7 @@ export function PerformanceChart({ data, currency, title }: { data: PerfPoint[];
               aria-selected={range === r.key}
               title={r.title}
               onClick={() => pick(r.key)}
-              className={`num shrink-0 px-2.5 py-1.5 ${range === r.key ? "bg-accent text-white" : "text-muted hover:text-foreground"}`}
+              className={`num shrink-0 px-2.5 py-1.5 ${range === r.key ? "bg-accent text-accent-fg" : "text-muted hover:text-foreground"}`}
             >
               {r.label}
             </button>
@@ -190,7 +190,7 @@ export function PerformanceChart({ data, currency, title }: { data: PerfPoint[];
               <XAxis dataKey="date" tickFormatter={tick} minTickGap={36} axisLine={false} tickLine={false} tick={{ fill: "var(--muted)", fontSize: 11 }} />
               <YAxis domain={view.domain} tickFormatter={(v: number) => compact(v, currency)} width={58} axisLine={false} tickLine={false} tick={{ fill: "var(--muted)", fontSize: 11 }} />
               {view.ath.value <= view.domain[1] && view.ath.value >= view.domain[0] && (
-                <ReferenceLine y={view.ath.value} stroke="#e9c46a" strokeDasharray="5 4" strokeOpacity={0.8} label={{ value: "Zirve", position: "insideTopLeft", fill: "#e9c46a", fontSize: 11 }} />
+                <ReferenceLine y={view.ath.value} stroke="#f5b14c" strokeDasharray="5 4" strokeOpacity={0.8} label={{ value: "Zirve", position: "insideTopLeft", fill: "#f5b14c", fontSize: 11 }} />
               )}
               <ReferenceLine y={view.vStart} stroke="var(--muted)" strokeDasharray="3 4" strokeOpacity={0.7} label={{ value: "baz", position: "insideTopRight", fill: "var(--muted)", fontSize: 11 }} />
               <Tooltip

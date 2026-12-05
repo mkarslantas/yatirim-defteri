@@ -36,11 +36,11 @@ import { liveQuotes } from "./quotes";
 import { goldSpread, loadDeposits, openingMode, scopeSeries } from "./snapshots";
 
 export const CLASS_LABELS: Record<AssetClass, { label: string; color: string; href: string }> = {
-  stock: { label: "Hisse", color: "#2d8b8b", href: "/hisse-portfoy" },
+  stock: { label: "Hisse", color: "#5aa2ff", href: "/hisse-portfoy" },
   gold: { label: "Altın", color: "#f5b14c", href: "/altin" },
   deposit: { label: "Mevduat", color: "#a78bfa", href: "/mevduat" },
   fund: { label: "Fon", color: "#34d399", href: "/fonlar" },
-  cash: { label: "Nakit", color: "#a8dadc", href: "/hesaplar" },
+  cash: { label: "Nakit", color: "#8a95ad", href: "/hesaplar" },
 };
 
 export const KIND_HREF: Record<string, string> = {

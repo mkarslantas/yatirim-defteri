@@ -39,7 +39,7 @@ export default async function TaxPage({ searchParams }: { searchParams: Promise<
             {y}
           </Link>
         ))}
-        <a href={`/vergi/csv?kisi=${ownerId}&yil=${year}`} className="ml-auto rounded-md bg-accent px-3 py-1.5 font-medium text-white hover:bg-accent-strong">
+        <a href={`/vergi/csv?kisi=${ownerId}&yil=${year}`} className="ml-auto rounded-md bg-accent px-3 py-1.5 font-medium text-accent-fg hover:bg-accent-strong">
           CSV indir
         </a>
       </div>
