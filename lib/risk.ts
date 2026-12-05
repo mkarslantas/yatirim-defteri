@@ -95,9 +95,21 @@ function returnsByDate(list: { date: string; adj: number }[]) {
 /** Risk sayfası (§4.7–4.8): yoğunluk, beta, oynaklık, stres, zirveden uzaklık, sağlık skoru. */
 export async function getRisk(db: DB, scope: Scope, currency: Currency, portfolio?: Portfolio): Promise<Risk> {
   const p = portfolio ?? (await getPortfolio(db, scope, currency));
-  const totalUsd = p.totalUsd.toNumber();
-  const equityUsd = p.equityUsd.toNumber();
-  const held = p.positions.filter((x) => x.value.gt(0));
+  const held = p.positions.filter((x) => x.value.gt(0)).map((x) => ({ ticker: x.ticker, value: x.value.toNumber(), price: x.price?.toNumber() ?? null }));
+  return { portfolio: p, ...riskFromHoldings(db, held, p.cashUsd.toNumber()) };
+}
+
+export interface Holding {
+  ticker: string;
+  value: number;
+  price: number | null;
+}
+
+/** Verilen pozisyon değerleri ve nakitten risk ölçüleri (simülatör aynı hesabı "sonra" hâli için kullanır). */
+export function riskFromHoldings(db: DB, holdings: Holding[], cash: number): Omit<Risk, "portfolio"> {
+  const held = holdings.filter((x) => x.value > 0).sort((a, b) => b.value - a.value);
+  const equityUsd = held.reduce((a, x) => a + x.value, 0);
+  const totalUsd = equityUsd + cash;
   const tickers = held.map((x) => x.ticker);
 
   const last = db.select({ d: priceBars.date }).from(priceBars).where(eq(priceBars.ticker, SYMBOLS.ndx)).orderBy(desc(priceBars.date)).limit(1).get()?.d ?? null;
@@ -124,14 +136,14 @@ export async function getRisk(db: DB, scope: Scope, currency: Currency, portfoli
     const vols = volDates.filter((d) => ret.has(d)).map((d) => ret.get(d)!);
     const lastDate = list.at(-1)?.date;
     const yearAgo = lastDate ? addDays(lastDate, -365) : "";
-    const price = x.price?.toNumber() ?? list.at(-1)?.close ?? 0;
+    const price = x.price ?? list.at(-1)?.close ?? 0;
     const h = list.length ? fromHigh(price, list.filter((r) => r.date > yearAgo).map((r) => r.high)) : null;
     return {
       ticker: x.ticker,
       sector: sectorOf(x.ticker),
-      value: x.value.toNumber(),
-      weight: x.weight.toNumber(),
-      equityWeight: equityUsd > 0 ? x.value.toNumber() / equityUsd : 0,
+      value: x.value,
+      weight: totalUsd > 0 ? x.value / totalUsd : 0,
+      equityWeight: equityUsd > 0 ? x.value / equityUsd : 0,
       beta: b?.beta ?? null,
       vol: annualVol(vols),
       high52: h?.high ?? null,
@@ -172,10 +184,9 @@ export async function getRisk(db: DB, scope: Scope, currency: Currency, portfoli
   const maxPosition = top ? { ticker: top.ticker, share: conc.max.toNumber(), level: level(conc.max.toNumber(), HEALTH_BANDS.position) } : null;
 
   return {
-    portfolio: p,
     totalUsd,
     equityUsd,
-    cashShare: totalUsd > 0 ? p.cashUsd.toNumber() / totalUsd : 0,
+    cashShare: totalUsd > 0 ? cash / totalUsd : 0,
     positions,
     sectors,
     maxPosition,

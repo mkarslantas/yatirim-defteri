@@ -65,7 +65,15 @@ export default async function RiskPage() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-lg font-bold">Risk</h1>
+        <div className="flex items-baseline gap-3">
+          <h1 className="text-lg font-bold">Risk</h1>
+          <Link href="/kurallar" className="rounded border border-border px-2 py-0.5 text-xs text-muted hover:text-foreground">
+            Kurallarım
+          </Link>
+          <Link href="/simulator" className="rounded border border-border px-2 py-0.5 text-xs text-seafoam hover:border-seafoam">
+            Simülatör
+          </Link>
+        </div>
         <span className="text-xs text-muted">
           {r.asOf ? `${trDate(r.asOf)} kapanışına kadarki fiyatlarla` : "Fiyat geçmişi yok"} · hisse tarafı {m(r.equityUsd)}
         </span>

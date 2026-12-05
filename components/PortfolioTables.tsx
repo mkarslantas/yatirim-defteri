@@ -89,6 +89,9 @@ export function PositionsTable({ rows, cash, total }: { rows: PosRow[]; cash: nu
                 <Link href={`/islem-ekle?tur=hisse&sembol=${r.ticker}`} className="rounded border border-border px-2 py-0.5 text-xs text-seafoam hover:border-seafoam">
                   Al/Sat
                 </Link>
+                <Link href={`/simulator?sembol=${r.ticker}`} className="ml-1.5 rounded border border-border px-2 py-0.5 text-xs text-muted hover:text-foreground" title="Satsam / alsam riske etkisi ne olur?">
+                  Dene
+                </Link>
                 <Link href={`/islemler?sembol=${r.ticker}`} className="ml-1.5 rounded border border-border px-2 py-0.5 text-xs text-muted hover:text-foreground">
                   İşlemler
                 </Link>
