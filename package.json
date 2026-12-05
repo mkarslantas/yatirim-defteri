@@ -17,7 +17,11 @@
     "import:midas": "tsx scripts/import-midas.ts",
     "prices:sync": "tsx scripts/sync.ts",
     "prices:check-opening": "tsx scripts/check-opening.ts",
-    "worker": "tsx scripts/worker.ts"
+    "worker": "tsx scripts/worker.ts",
+    "yedekle": "tsx scripts/yedek.ts al",
+    "yedekler": "tsx scripts/yedek.ts liste",
+    "geri-yukle": "tsx scripts/yedek.ts geri",
+    "sync": "tsx scripts/sync.ts"
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",

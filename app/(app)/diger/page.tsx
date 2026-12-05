@@ -7,6 +7,7 @@ const ITEMS = [
   { href: "/hesaplar", label: "Hesaplar", sub: "Hesap ekle, sahipler, aile içi transfer" },
   { href: "/islemler", label: "İşlemler", sub: "Tüm kayıtlar, düzenleme ve silme" },
   { href: "/kapananlar", label: "Kapananlar", sub: "Tamamen satılmış pozisyonlar" },
+  { href: "/yedekler", label: "Yedekler", sub: "Şimdi yedekle, indir, yedekten geri yükle" },
   { href: "/vergi", label: "Vergi dökümü", sub: "Kişi ve yıl bazında satışlar ve faiz, CSV" },
 ];
 
