@@ -26,12 +26,12 @@ const MOBILE = [
 ];
 
 /** "Diğer" sekmesi altındaki sayfalar aktif sayılır. */
-const MORE = ["/risk", "/kurallar", "/simulator", "/altin", "/fonlar", "/islemler", "/kapananlar", "/hesaplar", "/vergi", "/yedekler", "/diger"];
+const MORE = ["/risk", "/kurallar", "/simulator", "/porttech", "/altin", "/fonlar", "/islemler", "/kapananlar", "/hesaplar", "/vergi", "/yedekler", "/diger"];
 
 function useActive() {
   const path = usePathname();
   return (h: string) =>
-    h === "/" ? path === "/" : h === "/diger" ? MORE.some((m) => path.startsWith(m)) : h === "/risk" ? ["/risk", "/kurallar", "/simulator"].some((m) => path.startsWith(m)) : path.startsWith(h);
+    h === "/" ? path === "/" : h === "/diger" ? MORE.some((m) => path.startsWith(m)) : h === "/risk" ? ["/risk", "/kurallar", "/simulator", "/porttech"].some((m) => path.startsWith(m)) : path.startsWith(h);
 }
 
 /** Masaüstü üst menü (§8). */

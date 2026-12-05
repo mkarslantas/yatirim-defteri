@@ -12,3 +12,4 @@ export * from "./risk";
 export * from "./calendar";
 export * from "./periods";
 export * from "./snapshot";
+export * from "./technical";
