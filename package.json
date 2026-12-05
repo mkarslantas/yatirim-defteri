@@ -16,6 +16,7 @@
     "db:backup": "tsx scripts/backup.ts",
     "db:temizle": "tsx scripts/prune.ts",
     "otomatik-baslat": "bash scripts/otomatik-baslat.sh",
+    "guncelle": "git pull && pnpm install && bash scripts/otomatik-baslat.sh --yeniden",
     "db:reset": "tsx scripts/reset.ts",
     "import:midas": "tsx scripts/import-midas.ts",
     "import:bes": "tsx scripts/import-bes.ts",
