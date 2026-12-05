@@ -27,7 +27,8 @@ export default async function AnalysisPage({ searchParams }: { searchParams: Pro
   const a = getAnalysis(db, scope, id ? Number(id) : undefined);
   const history = listAnalyses(db, scope);
   const lim = { analysis: limitFor(db, "analysis"), ask: limitFor(db, "ask"), vision: limitFor(db, "vision") };
-  const left = { analysis: Math.max(0, lim.analysis - usedToday(db, "analysis")), ask: Math.max(0, lim.ask - usedToday(db, "ask")) };
+  const rest = (l: number | null, used: number) => (l == null ? null : Math.max(0, l - used));
+  const left = { analysis: rest(lim.analysis, usedToday(db, "analysis")), ask: rest(lim.ask, usedToday(db, "ask")) };
   const spend = monthSpend(db);
 
   return (
@@ -46,7 +47,7 @@ export default async function AnalysisPage({ searchParams }: { searchParams: Pro
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4">
-        <RunAnalysisButton disabled={!configured || left.analysis <= 0} left={left.analysis} />
+        <RunAnalysisButton disabled={!configured || left.analysis === 0} left={left.analysis} />
         {history.length > 0 && (
           <details className="text-sm">
             <summary className="cursor-pointer text-muted">Geçmiş analizler ({history.length})</summary>
@@ -68,14 +69,15 @@ export default async function AnalysisPage({ searchParams }: { searchParams: Pro
       <AskBox left={left.ask} enabled={configured} />
 
       <details className="rounded-xl border border-border bg-surface p-4 text-sm">
-        <summary className="cursor-pointer">Kotalar ve harcama</summary>
+        <summary className="cursor-pointer">Harcama ve isteğe bağlı günlük sınır</summary>
         <form action={saveLimitsAction} className="mt-3 grid grid-cols-3 gap-3">
           {(["analysis", "ask", "vision"] as const).map((f) => (
             <label key={f} className="space-y-1">
               <span className="text-xs text-muted">{FEATURE_TR[f]} / gün</span>
-              <input name={f} type="number" min={0} max={50} defaultValue={lim[f]} className="w-full rounded-md border border-border bg-background px-2 py-1.5 num" />
+              <input name={f} type="number" min={0} max={500} defaultValue={lim[f] ?? ""} placeholder="sınırsız" className="w-full rounded-md border border-border bg-background px-2 py-1.5 num" />
             </label>
           ))}
+          <p className="col-span-3 text-xs text-muted">Boş bırakılan özellikte sınır yok.</p>
           <button className="col-span-3 justify-self-start rounded-md border border-border px-3 py-1.5 hover:border-accent">Kaydet</button>
         </form>
         <ul className="mt-3 space-y-0.5 text-xs text-muted">

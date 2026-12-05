@@ -19,9 +19,6 @@ const PRICES: Record<string, { input: number; output: number }> = {
   "claude-haiku-5-5": { input: 0.1, output: 0.5 },
 };
 
-/** Günlük kota varsayılanları (§7); `app_settings` içinde `ai.limit.<özellik>` ile değişir. */
-export const DEFAULT_LIMITS: Record<Feature, number> = { analysis: 2, ask: 5, vision: 20, news: 1, porttech: 1 };
-
 export class AiError extends Error {}
 
 let client: Anthropic | null = null;
@@ -53,14 +50,20 @@ export function costOf(model: string, input: number, output: number) {
   return (input * p.input + output * p.output) / 1_000_000;
 }
 
-export function limitFor(db: DB, feature: Feature): number {
+/** Günlük sınır; null = sınırsız (varsayılan). */
+export function limitFor(db: DB, feature: Feature): number | null {
   const v = db.select().from(appSettings).where(eq(appSettings.key, `ai.limit.${feature}`)).get()?.value;
-  const n = v != null ? Number(v) : NaN;
-  return Number.isFinite(n) && n >= 0 ? n : DEFAULT_LIMITS[feature];
+  const n = v != null && v !== "" ? Number(v) : NaN;
+  return Number.isFinite(n) && n >= 0 ? n : null;
 }
 
-export function setLimit(db: DB, feature: Feature, n: number) {
-  const value = String(Math.max(0, Math.min(50, Math.round(n))));
+/** Sınır koyar; null sınırı kaldırır. */
+export function setLimit(db: DB, feature: Feature, n: number | null) {
+  if (n == null) {
+    db.delete(appSettings).where(eq(appSettings.key, `ai.limit.${feature}`)).run();
+    return;
+  }
+  const value = String(Math.max(0, Math.min(500, Math.round(n))));
   db.insert(appSettings).values({ key: `ai.limit.${feature}`, value }).onConflictDoUpdate({ target: appSettings.key, set: { value } }).run();
 }
 
@@ -68,10 +71,10 @@ export function usedToday(db: DB, feature: Feature, day = istanbulToday()) {
   return db.select().from(aiUsage).where(and(eq(aiUsage.date, day), eq(aiUsage.feature, feature))).get()?.count ?? 0;
 }
 
-/** Kota dolduysa AiError. Sayaç başarılı çağrıdan sonra `recordUsage` ile artar. */
+/** Sınır konmuşsa ve dolduysa AiError. Sayaç başarılı çağrıdan sonra `recordUsage` ile artar. */
 export function checkQuota(db: DB, feature: Feature) {
   const limit = limitFor(db, feature);
-  if (usedToday(db, feature) >= limit) throw new AiError(`Bugünkü hakkın doldu (${limit}/${limit}). Yarın yenilenir; sınırı Analiz sayfasından değiştirebilirsin.`);
+  if (limit != null && usedToday(db, feature) >= limit) throw new AiError(`Bugünkü hakkın doldu (${limit}/${limit}). Yarın yenilenir; sınırı Analiz sayfasından değiştirebilirsin.`);
 }
 
 export interface Usage {
