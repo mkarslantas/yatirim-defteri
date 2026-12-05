@@ -47,3 +47,4 @@ next-env.d.ts
 # Banka/aracı kurum ekstreleri (TCKN, IBAN içerir), asla repoya girmez
 /midas/
 *.pdf
+/bes/

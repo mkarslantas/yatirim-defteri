@@ -5,6 +5,7 @@ const ITEMS = [
   { href: "/kurallar", label: "Kurallarım", sub: "Tek hisse, sektör, nakit, beta, zarar/kâr sınırların" },
   { href: "/simulator", label: "Karar Simülatörü", sub: "Satsam / alsam portföy riski nasıl değişir?" },
   { href: "/porttech", label: "Teknik durum", sub: "Trend puanı, Weinstein evresi, çıkış fiyatı" },
+  { href: "/analiz", label: "Kişisel analiz", sub: "Claude'un yorumu ve Portföyüne sor" },
   { href: "/altin", label: "Altın", sub: "Çeyrek, gram, bilezik… güncel değer ve K/Z" },
   { href: "/fonlar", label: "Fonlar", sub: "TEFAS fonları ve fiyat güncelleme" },
   { href: "/hesaplar", label: "Hesaplar", sub: "Hesap ekle, sahipler, aile içi transfer" },

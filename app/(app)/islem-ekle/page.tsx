@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { asc } from "drizzle-orm";
 import { CashForm, TransactionForm } from "@/components/EntryForms";
+import { ImageImport } from "@/components/ImageImport";
+import { aiConfigured } from "@/lib/ai/client";
 import { DepositForm, FundForm, GoldForm, TransferForm } from "@/components/FamilyForms";
 import { getDb } from "@/lib/db/client";
 import { instruments, pockets } from "@/lib/db/schema";
@@ -13,6 +15,7 @@ export const dynamic = "force-dynamic";
 
 const TABS = [
   ["hisse", "Hisse"],
+  ["goruntu", "Görüntüden"],
   ["mevduat", "Mevduat"],
   ["altin", "Altın"],
   ["fon", "Fon"],
@@ -43,6 +46,7 @@ export default async function AddPage({ searchParams }: { searchParams: Promise<
         ))}
       </nav>
       {tab === "hisse" && <TransactionForm people={stockPeople(db)} fixedOwner={scope.kind === "owner" ? scope.ownerId : undefined} pockets={db.select().from(pockets).orderBy(asc(pockets.sort)).all()} today={today} ticker={sembol?.toUpperCase()} />}
+      {tab === "goruntu" && <ImageImport people={stockPeople(db)} fixedOwner={scope.kind === "owner" ? scope.ownerId : undefined} pockets={db.select().from(pockets).orderBy(asc(pockets.sort)).all()} today={today} configured={aiConfigured()} />}
       {tab === "mevduat" && <DepositForm accounts={by("BANK_DEPOSIT", "CASH")} today={today} />}
       {tab === "altin" && <GoldForm accounts={by("GOLD", "CASH", "BANK_DEPOSIT").filter((a) => a.currency === "TRY")} units={Object.entries(GOLD_UNITS).map(([k, v]) => [k, v.label])} today={today} prices={{}} />}
       {tab === "fon" && (

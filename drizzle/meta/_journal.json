@@ -15,6 +15,13 @@
       "when": 1796401805145,
       "tag": "0001_aile_birikimleri",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796481609738,
+      "tag": "0002_ai_harcama",
+      "breakpoints": true
     }
   ]
 }
