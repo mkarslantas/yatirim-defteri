@@ -44,7 +44,8 @@ export async function submitCrypto(_: FormState, fd: FormData): Promise<FormStat
       date: String(fd.get("date")),
       coin: String(fd.get("coin") ?? ""),
       type: String(fd.get("type")) as "BUY",
-      qty: String(fd.get("qty") ?? ""),
+      qty: String(fd.get("qty") ?? "").trim(),
+      amount: String(fd.get("amount") ?? "").trim(),
       price: String(fd.get("price") ?? "").trim(),
       note: str(fd, "note"),
     });

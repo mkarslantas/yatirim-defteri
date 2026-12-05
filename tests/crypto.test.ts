@@ -52,6 +52,14 @@ describe("kripto", () => {
     expect(v.totalUsd.toNumber()).toBe(0.6 * 90000 + 2 * 4000);
     expect(v.pnlUsd.toNumber()).toBe(1000);
     expect(v.rows.find((r) => r.coin === "XAUT")!.gold).toBe(true);
+    // Yalnız tutar (borsa "11.809,19 USDT" gösterir): adet = tutar / o günün fiyatı; "1,234" adet binlik sanılmaz
+    await addCryptoTx(db, { accountId: a, date: "2026-09-12", coin: "XAUT", type: "BUY", amount: "10.000,00" }, null);
+    await addCryptoTx(db, { accountId: a, date: "2026-09-12", coin: "XAUT", type: "BUY", qty: "1,234", price: "4000" }, null);
+    const last = db.select().from(s.transactions).all().filter((t) => t.accountId === a).slice(-2);
+    expect(last.map((t) => [t.qty, D(t.qty).times(t.price).toFixed(2)])).toEqual([
+      ["2.5", "10000.00"],
+      ["1.234", "4936.00"],
+    ]);
     await expect(addCryptoTx(db, { accountId: a, date: "2026-09-10", coin: "ETH", type: "OPEN", qty: "1" }, null)).rejects.toThrow(/fiyatı bulunamadı/);
   });
 });

@@ -6,7 +6,7 @@ import { accounts } from "./db/schema";
 import { eq } from "drizzle-orm";
 import { getProvider, type PriceProvider } from "./data";
 import { syncPrices } from "./data/sync";
-import { Decimal, GOLD_TOKENS, ZERO, addDays, replayLedger, sum, weightOf, type Scope } from "./engine";
+import { D, Decimal, GOLD_TOKENS, ZERO, addDays, replayLedger, sum, weightOf, type Scope } from "./engine";
 import { LedgerError, addTransaction, date, plainDecimal } from "./ledger-write";
 import { goldSpread, rebuildSnapshots } from "./snapshots";
 
@@ -27,7 +27,10 @@ export const cryptoTxSchema = z.object({
     .toUpperCase()
     .regex(/^[A-Z0-9]{2,10}(-USD)?$/, "Coin sembolü 2–10 harf/rakam olmalı (ör. BTC, ETH, XAUT)"),
   type: z.enum(["OPEN", "BUY", "SELL"]),
-  qty: plainDecimal.refine((v) => Number(v) > 0, "Adet sıfırdan büyük olmalı"),
+  /** Adet; boşsa tutar / fiyat (borsalar çoğu zaman yalnız ödenen tutarı gösterir) */
+  qty: z.union([z.literal(""), plainDecimal]).optional(),
+  /** Ödenen / alınan tutar, USD (USDT). Adet boşsa adet bundan hesaplanır. */
+  amount: z.union([z.literal(""), plainDecimal]).optional(),
   /** Birim fiyat, USD. Boşsa o günün kapanışı (Yahoo). */
   price: z.union([z.literal(""), plainDecimal]).optional(),
   note: z.string().trim().max(200).optional(),
@@ -40,6 +43,9 @@ export async function addCryptoTx(db: DB, form: CryptoTxForm, provider: PricePro
   const acc = db.select().from(accounts).where(eq(accounts.id, f.accountId)).get();
   if (!acc || acc.kind !== "CRYPTO") throw new LedgerError("Kripto hesabı seçin");
   const ticker = coinTicker(f.coin);
+  const hasQty = f.qty !== undefined && f.qty !== "" && Number(f.qty) > 0;
+  const hasAmount = f.amount !== undefined && f.amount !== "" && Number(f.amount) > 0;
+  if (!hasQty && !hasAmount) throw new LedgerError("Adet ya da tutar girin");
   let price: string | undefined = form.price === undefined || form.price === "" ? undefined : String(form.price);
   if (!price) {
     if (provider)
@@ -52,7 +58,12 @@ export async function addCryptoTx(db: DB, form: CryptoTxForm, provider: PricePro
     if (!p) throw new LedgerError(`${coinSymbol(ticker)} için ${f.date} fiyatı bulunamadı; birim fiyatı (USD) elle girin`);
     price = p.price.toDecimalPlaces(8).toString();
   }
-  const r = addTransaction(db, { accountId: f.accountId, date: f.date, ticker, type: f.type, qty: form.qty, price, pocketId: "P1", note: f.note, coverShortfall: true }, source);
+  const qty = hasQty ? String(f.qty) : D(String(f.amount)).div(price).toDecimalPlaces(8).toString();
+  // Tutardan adet hesaplandıysa fiyat = tutar / adet (maliyet kuruşu kuruşuna tutsun)
+  if (!hasQty) price = D(String(f.amount)).div(qty).toDecimalPlaces(10).toString();
+  // addTransaction sayıyı tr-TR olarak yeniden okur: "1.234" binlik sanılmasın diye virgülle verilir
+  const tr = (v: string) => v.replace(".", ",");
+  const r = addTransaction(db, { accountId: f.accountId, date: f.date, ticker, type: f.type, qty: tr(qty), price: tr(price), pocketId: "P1", note: f.note, coverShortfall: true }, source);
   rebuildSnapshots(db, { from: f.date });
   return r;
 }

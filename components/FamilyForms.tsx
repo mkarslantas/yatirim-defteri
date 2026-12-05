@@ -526,7 +526,11 @@ export function CryptoForm({ accounts, today, known }: { accounts: AccountChoice
         </label>
         <label className={label}>
           <span className="text-muted">Adet</span>
-          <input name="qty" inputMode="decimal" required className={`${input} num`} />
+          <input name="qty" inputMode="decimal" placeholder="bilmiyorsan tutarı yaz" className={`${input} num`} />
+        </label>
+        <label className={label}>
+          <span className="text-muted">Tutar ($ / USDT)</span>
+          <input name="amount" inputMode="decimal" placeholder="adet boşsa: ödenen tutar" className={`${input} num`} />
         </label>
         <label className={label}>
           <span className="text-muted">Birim fiyat ($)</span>
