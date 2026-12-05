@@ -11,7 +11,7 @@ export interface ScopePoint {
   /** O günün kaydına düşen açılış eklenen değer */
   opening: Decimal;
   /** Varlık sınıfı dağılımı, gösterim biriminde (kayıtta varsa) */
-  parts?: Record<"stock" | "gold" | "fund" | "bes" | "deposit" | "cash", Decimal>;
+  parts?: Record<"stock" | "gold" | "fund" | "bes" | "crypto" | "deposit" | "cash", Decimal>;
 }
 
 export type PeriodKey = "1H" | "MTD" | "1A" | "3A" | "YTD" | "ALL";

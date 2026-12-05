@@ -27,14 +27,27 @@ export interface DepositRow extends DepositInput {
 export type OpeningMode = "close" | "entry";
 
 /** Varlık sınıfı (§4.16 varlık dağılımı). */
-export type AssetClass = "stock" | "gold" | "fund" | "bes" | "deposit" | "cash";
-export const ASSET_CLASSES: AssetClass[] = ["stock", "gold", "fund", "bes", "deposit", "cash"];
+export type AssetClass = "stock" | "gold" | "fund" | "bes" | "crypto" | "deposit" | "cash";
+export const ASSET_CLASSES: AssetClass[] = ["stock", "gold", "fund", "bes", "crypto", "deposit", "cash"];
 export type Parts = Record<AssetClass, Decimal>;
 
-export const classOf = (ticker: string): "stock" | "gold" | "fund" | "bes" =>
-  ticker.startsWith("XAU_") ? "gold" : ticker.startsWith("TEFAS:") ? "fund" : ticker.startsWith("BES:") ? "bes" : "stock";
+/** Altına bağlı kripto paralar (1 birim = 1 ons altın): dağılımda altın sayılır. */
+export const GOLD_TOKENS = ["XAUT-USD", "PAXG-USD"];
+/** Kripto: Yahoo sembolü "<COIN>-USD" (BTC-USD, ETH-USD…). */
+export const isCrypto = (ticker: string) => ticker.endsWith("-USD");
 
-export const emptyParts = (): Parts => ({ stock: ZERO, gold: ZERO, fund: ZERO, bes: ZERO, deposit: ZERO, cash: ZERO });
+export const classOf = (ticker: string): "stock" | "gold" | "fund" | "bes" | "crypto" =>
+  ticker.startsWith("XAU_") || GOLD_TOKENS.includes(ticker)
+    ? "gold"
+    : ticker.startsWith("TEFAS:")
+      ? "fund"
+      : ticker.startsWith("BES:")
+        ? "bes"
+        : isCrypto(ticker)
+          ? "crypto"
+          : "stock";
+
+export const emptyParts = (): Parts => ({ stock: ZERO, gold: ZERO, fund: ZERO, bes: ZERO, crypto: ZERO, deposit: ZERO, cash: ZERO });
 
 export interface AccountSnapshotRow {
   date: string;
@@ -126,7 +139,7 @@ export function computeAccountSnapshots(
       const c = classOf(p.ticker);
       parts[c] = parts[c].plus(p.qty.times(priceOf(p.ticker)));
     }
-    const equity = parts.stock.plus(parts.gold).plus(parts.fund).plus(parts.bes);
+    const equity = parts.stock.plus(parts.gold).plus(parts.fund).plus(parts.bes).plus(parts.crypto);
     const depositValue = sum(deps.map((d) => depositOn(d, date).value));
     const cashBal = cashBalance(account.id, txs, cash, date).plus(depositCashOn(deps, account.id, date));
 

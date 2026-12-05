@@ -3,7 +3,7 @@ import { asc } from "drizzle-orm";
 import { CashForm, TransactionForm } from "@/components/EntryForms";
 import { ImageImport } from "@/components/ImageImport";
 import { aiConfigured } from "@/lib/ai/client";
-import { DepositForm, FundForm, GoldForm, TransferForm } from "@/components/FamilyForms";
+import { CryptoForm, DepositForm, FundForm, GoldForm, TransferForm } from "@/components/FamilyForms";
 import { getDb } from "@/lib/db/client";
 import { instruments, pockets } from "@/lib/db/schema";
 import { GOLD_UNITS } from "@/lib/engine";
@@ -19,6 +19,7 @@ const TABS = [
   ["mevduat", "Mevduat"],
   ["altin", "Altın"],
   ["fon", "Fon"],
+  ["kripto", "Kripto"],
   ["nakit", "Nakit"],
   ["transfer", "Transfer"],
 ] as const;
@@ -59,6 +60,18 @@ export default async function AddPage({ searchParams }: { searchParams: Promise<
             .all()
             .filter((i) => i.ticker.startsWith("TEFAS:"))
             .map((i) => ({ code: i.ticker.slice(6), name: i.name, fundType: i.fundType }))}
+        />
+      )}
+      {tab === "kripto" && (
+        <CryptoForm
+          accounts={by("CRYPTO")}
+          today={today}
+          known={db
+            .select()
+            .from(instruments)
+            .all()
+            .filter((i) => i.assetClass === "CRYPTO")
+            .map((i) => i.ticker.replace(/-USD$/, ""))}
         />
       )}
       {tab === "nakit" && <CashForm accounts={all} today={today} />}

@@ -1,4 +1,4 @@
-import { D, Decimal, GOLD_UNITS, gramGoldTry } from "../engine";
+import { D, Decimal, GOLD_TOKENS, GOLD_UNITS, gramGoldTry } from "../engine";
 import type { PriceBook } from "../engine/snapshot";
 import { SYMBOLS } from "../data/provider";
 import type { DB } from "./client";
@@ -94,6 +94,11 @@ export class DbPriceBook implements PriceBook {
       return computed;
     }
     const p = lastOn(this.bars.get(ticker), date);
+    // Altın kripto (XAUT, PAXG = 1 ons): Yahoo'da yoksa ons altın fiyatı
+    if (!p && GOLD_TOKENS.includes(ticker)) {
+      const g = lastOn(this.bars.get(SYMBOLS.gold), date);
+      return g && { price: g.v, date: g.date };
+    }
     return p && { price: p.v, date: p.date };
   }
 }

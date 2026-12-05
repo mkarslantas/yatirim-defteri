@@ -36,6 +36,26 @@ const str = (fd: FormData, k: string) => {
 const on = (fd: FormData, k: string) => fd.get(k) === "on";
 
 /** Kaydeder; geçmiş tarihliyse o günden önceki fiyat/kur geçmişini de çeker. */
+export async function submitCrypto(_: FormState, fd: FormData): Promise<FormState> {
+  try {
+    const { addCryptoTx } = await import("@/lib/crypto");
+    await addCryptoTx(getDb(), {
+      accountId: String(fd.get("accountId") ?? ""),
+      date: String(fd.get("date")),
+      coin: String(fd.get("coin") ?? ""),
+      type: String(fd.get("type")) as "BUY",
+      qty: String(fd.get("qty") ?? "").trim(),
+      amount: String(fd.get("amount") ?? "").trim(),
+      price: String(fd.get("price") ?? "").trim(),
+      note: str(fd, "note"),
+    });
+    revalidatePath("/", "layout");
+    return { ok: true, message: "Kaydedildi." };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
 async function run(f: () => unknown, message = "Kaydedildi.", date?: unknown): Promise<FormState> {
   try {
     f();
