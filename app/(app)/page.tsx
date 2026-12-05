@@ -4,8 +4,8 @@ import { PerformanceChart } from "@/components/PerformanceChart";
 import { Flip } from "@/components/Flip";
 import { OwnerChips } from "@/components/FamilyForms";
 import { getDb } from "@/lib/db/client";
-import { trTime, type Decimal } from "@/lib/engine";
-import { KIND_HREF, getOverview } from "@/lib/family";
+import { ASSET_CLASSES, ZERO, trTime, type Decimal } from "@/lib/engine";
+import { CLASS_LABELS, KIND_HREF, getOverview } from "@/lib/family";
 import { money, pct, tone } from "@/lib/format";
 import { getPrefs } from "@/lib/prefs";
 import { RuleAlerts } from "@/components/RuleAlerts";
@@ -123,7 +123,19 @@ export default async function OverviewPage() {
       </section>
 
       <section className="rounded-lg border border-border bg-surface p-4">
-        <PerformanceChart data={o.series.map((r) => ({ date: String(r.date), value: Number(r.value), f: Number(r.f), o: Number(r.o) }))} currency={main} title={`Toplam birikim (${SYM[main]})`} />
+        <PerformanceChart
+          data={o.series.map((r) => ({
+            date: String(r.date),
+            value: Number(r.value),
+            f: Number(r.f),
+            o: Number(r.o),
+            live: r.live === 1,
+            parts: Object.fromEntries(ASSET_CLASSES.map((k) => [k, Number(r[k] ?? 0)])),
+          }))}
+          series={ASSET_CLASSES.map((k) => ({ key: k, label: CLASS_LABELS[k].label, color: CLASS_LABELS[k].color }))}
+          currency={main}
+          title={`Toplam birikim (${SYM[main]})`}
+        />
       </section>
 
       {o.upcoming.length > 0 && (
@@ -153,26 +165,89 @@ export default async function OverviewPage() {
           </Link>
         </div>
         <ul className="divide-y divide-border rounded-lg border border-border bg-surface text-sm">
-          {o.accounts.map((a) => (
-            <li key={a.account.id}>
-              <Link href={KIND_HREF[a.account.kind]} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-background/40">
-                <span className="min-w-0 space-y-0.5">
-                  <span className="block truncate">{a.account.name}</span>
-                  <span className="flex items-center gap-2 text-xs text-muted">
-                    <OwnerChips owners={a.owners} />
-                    {a.weight.lt(1) && <span>payın {pct(a.weight, 0)}</span>}
-                    {a.lastSnapshot && <span title="Son değer kaydı">son kayıt {a.lastSnapshot.slice(8)}.{a.lastSnapshot.slice(5, 7)}</span>}
-                  </span>
-                </span>
-                <span className="num shrink-0 text-right">
-                  <span className="block">{money(a.value, a.account.currency, 0)}</span>
-                  {a.account.currency !== main && a.display && <span className="block text-xs text-muted">{money(a.display, main, 0)}</span>}
-                </span>
-              </Link>
-            </li>
-          ))}
+          {accountRows(o.accounts).map((g) =>
+            g.items.length === 1 ? (
+              <li key={g.key}>
+                <AccountRow a={g.items[0]} main={main} />
+              </li>
+            ) : (
+              <li key={g.key}>
+                <details className="group">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 hover:bg-background/40 [&::-webkit-details-marker]:hidden">
+                    <span className="min-w-0 space-y-0.5">
+                      <span className="flex items-center gap-1.5 truncate">
+                        <span aria-hidden className="text-xs text-muted transition-transform group-open:rotate-90">
+                          ▸
+                        </span>
+                        {g.title}
+                      </span>
+                      <span className="flex items-center gap-2 text-xs text-muted">
+                        <OwnerChips owners={g.items[0].owners} />
+                        <span>{g.items.length} sözleşme</span>
+                      </span>
+                    </span>
+                    <span className="num shrink-0 text-right">
+                      <span className="block">{money(sumOf(g.items, (a) => a.value), "TRY", 0)}</span>
+                      {main !== "TRY" && g.items.every((a) => a.display) && (
+                        <span className="block text-xs text-muted">{money(sumOf(g.items, (a) => a.display!), main, 0)}</span>
+                      )}
+                    </span>
+                  </summary>
+                  <ul className="divide-y divide-border border-t border-border bg-background/30">
+                    {g.items.map((a) => (
+                      <li key={a.account.id} className="pl-5">
+                        <AccountRow a={a} main={main} />
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              </li>
+            ),
+          )}
         </ul>
       </section>
     </div>
+  );
+}
+
+type AccountItem = Awaited<ReturnType<typeof getOverview>>["accounts"][number];
+
+const sumOf = (xs: AccountItem[], pick: (a: AccountItem) => Decimal) => xs.reduce<Decimal>((t, a) => t.plus(pick(a)), ZERO);
+
+/** Bir kişinin birden çok BES sözleşmesi tek satırda (dokununca açılır); diğer hesaplar olduğu gibi. */
+function accountRows(accounts: AccountItem[]) {
+  const out: { key: string; title: string; items: AccountItem[] }[] = [];
+  const bes = new Map<string, { key: string; title: string; items: AccountItem[] }>();
+  for (const a of accounts) {
+    const solo = a.owners.length === 1 ? a.owners[0] : null;
+    if (a.account.kind === "BES" && solo) {
+      let g = bes.get(solo.id);
+      if (!g) {
+        g = { key: `bes-${solo.id}`, title: `${solo.short} · BES`, items: [] };
+        bes.set(solo.id, g);
+        out.push(g);
+      }
+      g.items.push(a);
+    } else out.push({ key: a.account.id, title: a.account.name, items: [a] });
+  }
+  return out;
+}
+
+function AccountRow({ a, main }: { a: AccountItem; main: "TRY" | "USD" }) {
+  return (
+    <Link href={KIND_HREF[a.account.kind]} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-background/40">
+      <span className="min-w-0 space-y-0.5">
+        <span className="block truncate">{a.account.name}</span>
+        <span className="flex items-center gap-2 text-xs text-muted">
+          <OwnerChips owners={a.owners} />
+          {a.weight.lt(1) && <span>payın {pct(a.weight, 0)}</span>}
+          {a.lastSnapshot && <span title="Son değer kaydı">son kayıt {a.lastSnapshot.slice(8)}.{a.lastSnapshot.slice(5, 7)}</span>}
+        </span>
+      </span>
+      <span className="num shrink-0 text-right">
+        <span className="block">{money(a.value, a.account.currency, 0)}</span>
+        {a.account.currency !== main && a.display && <span className="block text-xs text-muted">{money(a.display, main, 0)}</span>}
+      </span>
+    </Link>
   );
 }

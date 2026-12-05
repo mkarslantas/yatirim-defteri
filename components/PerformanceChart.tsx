@@ -9,6 +9,17 @@ export interface PerfPoint {
   value: number;
   f?: number;
   o?: number;
+  /** Bugünün canlı değeri (kapanış kaydı değil) */
+  live?: boolean;
+  /** Varlık sınıfı değerleri (anahtar: series[].key) */
+  parts?: Record<string, number>;
+}
+
+/** Ayrı çizgisi çizilen seri (ör. varlık sınıfı). */
+export interface PerfSeries {
+  key: string;
+  label: string;
+  color: string;
 }
 
 type RangeKey = "1H" | "AB" | "1A" | "3A" | "YB" | "1Y" | "ALL" | "CUSTOM";
@@ -65,14 +76,35 @@ const STORE = "perf-range";
  * Değer / performans grafiği: hazır aralıklar ya da tarih seçimi; seçilen dönemin kâr/zararı
  * para yatırma ve "zaten vardı" eklemeleri ayıklanarak hesaplanır (dönem kartlarıyla aynı formül).
  */
-export function PerformanceChart({ data, currency, title }: { data: PerfPoint[]; currency: "USD" | "TRY"; title: string }) {
+export function PerformanceChart({ data, currency, title, series = [] }: { data: PerfPoint[]; currency: "USD" | "TRY"; title: string; series?: PerfSeries[] }) {
   const first = data[0]?.date ?? "";
   const last = data[data.length - 1]?.date ?? "";
   const [range, setRange] = useState<RangeKey>("YB");
   const [from, setFrom] = useState(first);
   const [to, setTo] = useState(last);
 
+  // Gizlenen çizgiler (lejanttan dokunarak)
+  const [hidden, setHidden] = useState<Set<string>>(new Set());
+  const toggle = (k: string) =>
+    setHidden((h) => {
+      const n = new Set(h);
+      if (n.has(k)) n.delete(k);
+      else n.add(k);
+      try {
+        localStorage.setItem(`${STORE}-gizli`, JSON.stringify([...n]));
+      } catch {
+        /* depolama yok */
+      }
+      return n;
+    });
+
   useEffect(() => {
+    try {
+      const h = JSON.parse(localStorage.getItem(`${STORE}-gizli`) ?? "[]");
+      if (Array.isArray(h)) setHidden(new Set(h.map(String)));
+    } catch {
+      /* depolama yok */
+    }
     try {
       const saved = localStorage.getItem(STORE) as RangeKey | null;
       if (saved && RANGES.some((r) => r.key === saved) && saved !== "CUSTOM") setRange(saved);
@@ -113,16 +145,26 @@ export function PerformanceChart({ data, currency, title }: { data: PerfPoint[];
     const base = vStart + Math.max(0, flow) + opening;
     let ath = data[0];
     for (const p of data) if (p.date <= end && p.value >= ath.value) ath = p;
-    const values = pts.map((p) => p.value);
+    // Dönemde değeri olan varlık sınıfları (en az bir gün sıfırdan büyük)
+    const lines = series.filter((c) => pts.some((p) => (p.parts?.[c.key] ?? 0) > 0));
+    const shownLines = lines.filter((c) => !hidden.has(c.key));
+    const values = [
+      ...(hidden.has("value") ? [] : pts.map((p) => p.value)),
+      ...shownLines.flatMap((c) => pts.map((p) => p.parts?.[c.key] ?? 0)),
+    ];
+    if (!values.length) values.push(...pts.map((p) => p.value));
     const lo = Math.min(...values);
     const hi = Math.max(...values, ...(ath.value <= Math.max(...values) * 1.08 ? [ath.value] : []));
     const pad = (hi - lo) * 0.08 || hi * 0.01;
     const spanDays = (Date.parse(pts[pts.length - 1].date) - Date.parse(pts[0].date)) / 86_400_000;
-    return { pts, vStart, vEnd, flow, opening, profit, pct: base > 0 ? profit / base : 0, ath, domain: [Math.max(0, lo - pad), hi + pad] as [number, number], spanDays };
-  }, [data, range, from, to, first, last]);
+    // Grafiğin okuyacağı düz satırlar: sınıf değerleri p_<anahtar> alanlarında
+    const rows = pts.map((p) => ({ ...p, ...Object.fromEntries(lines.map((c) => [`p_${c.key}`, p.parts?.[c.key] ?? 0])) }));
+    return { pts, rows, lines, vStart, vEnd, flow, opening, profit, pct: base > 0 ? profit / base : 0, ath, domain: [Math.max(0, lo - pad), hi + pad] as [number, number], spanDays };
+  }, [data, range, from, to, first, last, series, hidden]);
 
   const up = (view?.profit ?? 0) >= 0;
-  const color = up ? "var(--up)" : "var(--down)";
+  // Sınıf çizgileri varken toplam nötr renkte (fon yeşiliyle karışmasın); tek çizgide kâr/zarar rengi
+  const color = (view?.lines.length ?? 0) > 1 ? "var(--foreground)" : up ? "var(--up)" : "var(--down)";
   const tick = (d: string) => {
     const dt = new Date(`${d}T12:00:00Z`);
     if ((view?.spanDays ?? 0) <= 200) return dt.toLocaleDateString("tr-TR", { day: "numeric", month: "short", timeZone: "UTC" });
@@ -162,7 +204,7 @@ export function PerformanceChart({ data, currency, title }: { data: PerfPoint[];
       ) : (
         <>
           <div className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border bg-border text-sm sm:grid-cols-4">
-            <Stat label="Şimdi" value={money(view.vEnd, currency)} sub={longDate(view.pts[view.pts.length - 1].date)} />
+            <Stat label="Şimdi" value={money(view.vEnd, currency)} sub={`${longDate(view.pts[view.pts.length - 1].date)}${view.pts[view.pts.length - 1].live ? " · canlı" : ""}`} />
             <Stat label="Dönem başı" value={money(view.vStart, currency)} sub={longDate(view.pts[0].date)} />
             <Stat
               label="Kâr / zarar"
@@ -185,14 +227,14 @@ export function PerformanceChart({ data, currency, title }: { data: PerfPoint[];
           </div>
 
           <ResponsiveContainer width="100%" height={260}>
-            <LineChart data={view.pts} margin={{ top: 10, right: 12, bottom: 0, left: 0 }}>
+            <LineChart data={view.rows} margin={{ top: 10, right: 12, bottom: 0, left: 0 }}>
               <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="0" />
               <XAxis dataKey="date" tickFormatter={tick} minTickGap={36} axisLine={false} tickLine={false} tick={{ fill: "var(--muted)", fontSize: 11 }} />
               <YAxis domain={view.domain} tickFormatter={(v: number) => compact(v, currency)} width={58} axisLine={false} tickLine={false} tick={{ fill: "var(--muted)", fontSize: 11 }} />
               {view.ath.value <= view.domain[1] && view.ath.value >= view.domain[0] && (
                 <ReferenceLine y={view.ath.value} stroke="#f5b14c" strokeDasharray="5 4" strokeOpacity={0.8} label={{ value: "Zirve", position: "insideTopLeft", fill: "#f5b14c", fontSize: 11 }} />
               )}
-              <ReferenceLine y={view.vStart} stroke="var(--muted)" strokeDasharray="3 4" strokeOpacity={0.7} label={{ value: "baz", position: "insideTopRight", fill: "var(--muted)", fontSize: 11 }} />
+              {view.vStart > 0 && <ReferenceLine y={view.vStart} stroke="var(--muted)" strokeDasharray="3 4" strokeOpacity={0.7} label={{ value: "baz", position: "insideTopRight", fill: "var(--muted)", fontSize: 11 }} />}
               <Tooltip
                 cursor={{ stroke: "var(--muted)", strokeWidth: 1 }}
                 content={({ active, payload }) => {
@@ -201,16 +243,57 @@ export function PerformanceChart({ data, currency, title }: { data: PerfPoint[];
                   const ch = p.value / view.vStart - 1;
                   return (
                     <div className="rounded-md border border-border bg-surface-2 px-3 py-2 text-xs shadow-lg">
-                      <div className="text-muted">{longDate(p.date)}</div>
+                      <div className="text-muted">
+                        {longDate(p.date)}
+                        {p.live ? " · canlı" : ""}
+                      </div>
                       <div className="num text-sm font-bold">{money(p.value, currency)}</div>
-                      <div className={`num ${ch >= 0 ? "text-up" : "text-down"}`}>{pct(ch)} başa göre</div>
+                      {view.vStart > 0 && <div className={`num ${ch >= 0 ? "text-up" : "text-down"}`}>{pct(ch)} başa göre</div>}
+                      {view.lines.length > 1 && (
+                        <ul className="num mt-1.5 space-y-0.5 border-t border-border pt-1.5">
+                          {view.lines
+                            .filter((c) => (p.parts?.[c.key] ?? 0) > 0)
+                            .map((c) => (
+                              <li key={c.key} className="flex justify-between gap-4">
+                                <span style={{ color: c.color }}>{c.label}</span>
+                                <span>{money(p.parts![c.key], currency)}</span>
+                              </li>
+                            ))}
+                        </ul>
+                      )}
                     </div>
                   );
                 }}
               />
-              <Line type="monotone" dataKey="value" stroke={color} strokeWidth={2} dot={false} activeDot={{ r: 4, fill: color, stroke: "var(--background)" }} isAnimationActive={false} />
+              {view.lines
+                .filter((c) => !hidden.has(c.key))
+                .map((c) => (
+                  <Line key={c.key} type="monotone" dataKey={`p_${c.key}`} stroke={c.color} strokeWidth={1.5} strokeOpacity={0.9} dot={false} activeDot={false} isAnimationActive={false} />
+                ))}
+              {!hidden.has("value") && (
+                <Line type="monotone" dataKey="value" stroke={color} strokeWidth={2.5} dot={false} activeDot={{ r: 4, fill: color, stroke: "var(--background)" }} isAnimationActive={false} />
+              )}
             </LineChart>
           </ResponsiveContainer>
+          {view.lines.length > 1 && (
+            <div className="flex flex-wrap gap-1.5 text-xs" aria-label="Çizgiler">
+              {[{ key: "value", label: "Toplam", color }, ...view.lines].map((c) => {
+                const off = hidden.has(c.key);
+                return (
+                  <button
+                    key={c.key}
+                    type="button"
+                    onClick={() => toggle(c.key)}
+                    aria-pressed={!off}
+                    className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 ${off ? "border-border text-muted opacity-60" : "border-border text-foreground"}`}
+                  >
+                    <span className="inline-block h-0.5 w-3 rounded" style={{ background: c.color, opacity: off ? 0.4 : 1 }} />
+                    {c.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
           <p className="text-xs text-muted">Grafik hesap değerini gösterir; kâr/zarar ve yüzde, dönem içindeki para girişleri çıkarılarak hesaplanır.</p>
         </>
       )}

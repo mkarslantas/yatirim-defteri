@@ -277,6 +277,26 @@ export async function getOverview(db: DB, scope: Scope, currency: Currency): Pro
     else row.stock = p.value.toDecimalPlaces(0).toNumber();
     return row;
   });
+  // Bugünün canlı noktası: değer kayıtları iş günü kapanışında yazılır; bugün eklenen hesap (ör. BES)
+  // ve günün hareketi grafikte de görünsün. Yeni hesap "zaten vardı", kalan fark para girişi sayılır.
+  const lastRow = series[series.length - 1];
+  const liveTotal = total[shown];
+  const liveChange = shown === "USD" ? chUSD : chTRY;
+  if (liveTotal && liveChange && (!lastRow || String(lastRow.date) < today)) {
+    let opening = ZERO;
+    for (const a of accs) if (!a.lastSnapshot) opening = opening.plus(conv(a.value.times(a.weight), a.account.currency, shown) ?? ZERO);
+    const prev = lastRow ? D(lastRow.value as number) : ZERO;
+    const flow = liveTotal.minus(prev).minus(liveChange).minus(opening);
+    const row: Record<string, number | string> = {
+      date: today,
+      value: liveTotal.toDecimalPlaces(2).toNumber(),
+      f: flow.abs().lt(0.5) ? 0 : flow.toDecimalPlaces(2).toNumber(),
+      o: opening.toDecimalPlaces(2).toNumber(),
+      live: 1,
+    };
+    for (const x of allocation) row[x.key] = Math.max(0, Math.round(x.value));
+    series.push(row);
+  }
 
   const upcoming: Overview["upcoming"] = [
     ...depositsView(db, scope, today).rows
