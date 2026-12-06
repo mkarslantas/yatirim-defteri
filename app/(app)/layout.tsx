@@ -25,7 +25,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="md:flex">
       <Sidebar initial={navMode} />
       <div className="min-w-0 flex-1 pb-24 md:pb-10">
-        <header className="sticky top-0 z-10 flex min-h-[calc(61px+env(safe-area-inset-top))] flex-wrap items-center justify-between gap-3 border-b border-border bg-surface-2 px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] md:justify-end md:px-6">
+        <header className="sticky top-0 z-10 flex min-h-[calc(61px+var(--ust))] flex-wrap items-center justify-between gap-3 border-b border-border bg-surface-2 px-4 pb-3 pt-[calc(0.75rem+var(--ust))] md:justify-end md:px-6">
           <Link href="/" className="font-semibold md:hidden">
             Yatırım Defteri
           </Link>
@@ -36,7 +36,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               href="/bildirimler"
               aria-label={unread ? `Bildirimler, ${unread} okunmamış` : "Bildirimler"}
               title="Bildirimler"
-              className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-foreground/80 hover:text-foreground"
+              className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-foreground"
             >
               <svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />

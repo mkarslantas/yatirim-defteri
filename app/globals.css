@@ -18,6 +18,14 @@
   --amber: #f5b14c;
   --up: #27c281;
   --down: #ff5d6c;
+  /* Üst boşluk: saat çubuğu payı. iPad ana ekran uygulamasında iPadOS 26 üst kenara kendi koyu
+     katmanını koyuyor (WebKit 301994); üst çubuk ve menü o katmanın altından başlasın diye 2rem eklenir. */
+  --ust: env(safe-area-inset-top);
+}
+@media (display-mode: standalone) and (min-width: 768px) {
+  :root {
+    --ust: calc(env(safe-area-inset-top) + 2rem);
+  }
 }
 
 @theme inline {
