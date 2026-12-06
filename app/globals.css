@@ -187,3 +187,9 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     display: none;
   }
 }
+
+/* Yatay telefonda çentik / yuvarlak köşe altına içerik girmesin (viewport-fit=cover) */
+body {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}

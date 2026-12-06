@@ -14,7 +14,9 @@ export const metadata: Metadata = {
   icons: { icon: "/icon-192.png", apple: "/apple-touch-icon.png" },
 };
 
-export const viewport: Viewport = { themeColor: "#0d1218" };
+// viewportFit "cover": ana ekrandan açılınca (black-translucent) sayfa saat çubuğunun altına uzanır;
+// env(safe-area-inset-*) değerleri yalnız bununla dolar ve üst çubuk/kenar çubuğu o kadar aşağıdan başlar.
+export const viewport: Viewport = { themeColor: "#0d1218", viewportFit: "cover" };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   // Rakamlar gizliyse sayfa, maskeleme bitene kadar görünmez çizilir (globals.css); gerçek tutar bir an bile parlamaz.

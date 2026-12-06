@@ -90,7 +90,7 @@ export function Refresher() {
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center"
+      className="pointer-events-none fixed inset-x-0 top-[env(safe-area-inset-top)] z-50 flex justify-center"
       style={{ transform: `translateY(${pulling ? pull : 12}px)`, transition: pulling ? "none" : "transform 150ms" }}
     >
       <span className="flex items-center gap-2 rounded-full border border-border bg-surface-2 px-3 py-1.5 text-xs text-muted shadow-lg">
