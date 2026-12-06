@@ -41,6 +41,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <Logo className="h-7 w-7 shrink-0" />
             Yatırım Defteri
           </Link>
+          <SayfaBasligi yer="ust" />
           <div className="flex min-w-0 items-center gap-2">
             <ScopeBar owners={owners} scope={scopeKey(scope)} currency={currency} />
             <GizlilikDugmesi initial={gizli} />
@@ -61,7 +62,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
         </header>
         <main className="mx-auto max-w-6xl space-y-4 px-4 py-5 md:px-6">
-          <SayfaBasligi />
+          <SayfaBasligi yer="govde" />
           <Cevrimdisi />
           {children}
         </main>
