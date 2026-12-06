@@ -75,7 +75,7 @@ describe("newsJob", () => {
       {},
       { [t]: [n("x", 1)], [MARKET_QUERY]: [n("y", 2)] },
     );
-    const r = await newsJob(db, p, now, { ai: false });
+    const r = await newsJob(db, p, now, { ai: false, rss: false });
     expect(r.fetched).toBe(2);
     const items = readNews(db);
     expect(items.map((h) => [h.id, h.ilgili])).toEqual([

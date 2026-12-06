@@ -1,7 +1,8 @@
 /**
  * Günün haberleri (Genel Bakış): elindeki hisselerin ve genel piyasanın son haber başlıkları.
  *
- * Worker yarım saatte bir sağlayıcıdan (Yahoo) başlıkları çeker, son 3 günü `cache` tablosunda tutar.
+ * Worker yarım saatte bir Yahoo ve ücretsiz RSS kaynaklarından (lib/rss.ts) başlıkları çeker, aynı başlığı
+ * tek sayar, son 3 günü `cache` tablosunda tutar.
  * Claude bağlıysa yeni başlıklar Türkçeye çevrilir ve ilgili hisse için olumlu / olumsuz / nötr
  * etiketlenir (tek toplu çağrı). Etiket yapay zekâ yorumudur, fiyat tahmini değildir.
  */
@@ -14,9 +15,10 @@ import { isExchangeTicker } from "./data/sync";
 import type { DB } from "./db/client";
 import { loadLedger } from "./db/ledger";
 import { DbPriceBook } from "./db/pricebook";
-import { cache } from "./db/schema";
+import { cache, instruments } from "./db/schema";
 import { replayLedger } from "./engine";
 import { istanbulToday } from "./family-write";
+import { fetchRss, httpFetcher, shortName, titleKey, type Fetcher } from "./rss";
 
 export type Ton = "olumlu" | "olumsuz" | "nötr";
 
@@ -31,7 +33,7 @@ export interface Haber extends NewsRaw {
 
 const KEY = "haberler";
 const KEEP_MS = 3 * 24 * 3600_000;
-const MAX_ITEMS = 150;
+const MAX_ITEMS = 250;
 /** Genel piyasa haberleri için sorgu */
 export const MARKET_QUERY = "^GSPC";
 
@@ -87,8 +89,20 @@ export function mergeNews(
 ): Haber[] {
   const order = new Map(held.map((t, i) => [t, i]));
   const byId = new Map(old.map((h) => [h.id, h]));
+  // Aynı haber birden çok kaynaktan gelirse (Yahoo, Google, Seeking Alpha…) ilk görülen kalır
+  const byTitle = new Map(old.map((h) => [titleKey(h.title), h.id]));
   for (const { query, items } of fresh)
     for (const n of items) {
+      const same = byTitle.get(titleKey(n.title));
+      if (same && same !== n.id) {
+        const h = byId.get(same);
+        if (h) {
+          const extra = n.tickers.filter((t) => order.has(t) && !h.ilgili.includes(t));
+          if (extra.length) h.ilgili = [...h.ilgili, ...extra].sort((a, b) => order.get(a)! - order.get(b)!);
+        }
+        continue;
+      }
+      byTitle.set(titleKey(n.title), n.id);
       const prev = byId.get(n.id);
       const tickers = [...new Set([...(prev?.tickers ?? []), ...n.tickers])];
       // Sağlayıcı sembol vermediyse haber sorgulanan hisseye aittir
@@ -130,7 +144,7 @@ Her haberin "id" alanını aynen geri ver.`;
 
 /** Çevrilmemiş başlıkları Claude ile Türkçeleştirir ve etiketler (en fazla 40'ı tek çağrıda). */
 export async function enrichNews(db: DB, items: Haber[]): Promise<number> {
-  const todo = items.filter((h) => h.baslik == null).slice(0, 40);
+  const todo = items.filter((h) => h.baslik == null).slice(0, 40); // tek çağrıda en fazla 40
   if (!todo.length) return 0;
   const r = await structured(db, {
     feature: "news",
@@ -164,26 +178,41 @@ export async function newsJob(
   db: DB,
   provider: PriceProvider = getProvider(),
   now = new Date(),
-  opts: { ai?: boolean; top?: number } = {},
+  opts: { ai?: boolean; top?: number; rss?: Fetcher | false } = {},
 ) {
-  if (!provider.news)
-    return { fetched: 0, enriched: 0, failed: [] as string[] };
   const held = heldByWeight(db);
-  const queries = [...held.slice(0, opts.top ?? 15), MARKET_QUERY];
+  const top = held.slice(0, opts.top ?? 15);
   const fresh: { query: string; items: NewsRaw[] }[] = [];
   const failed: string[] = [];
-  for (const q of queries) {
-    try {
-      fresh.push({ query: q, items: await provider.news(q, 6) });
-    } catch {
-      failed.push(q);
+  if (provider.news)
+    for (const q of [...top, MARKET_QUERY]) {
+      try {
+        fresh.push({ query: q, items: await provider.news(q, 6) });
+      } catch {
+        failed.push(`Yahoo:${q}`);
+      }
     }
+  const rss = opts.rss ?? (process.env.HABER_RSS === "0" ? false : httpFetcher);
+  if (rss) {
+    const names = new Map(db.select().from(instruments).all().map((i) => [i.ticker, i.assetClass === "EQUITY" ? shortName(i.name) : null]));
+    const r = await fetchRss(
+      top.map((t) => ({ ticker: t, name: names.get(t) ?? null })),
+      rss,
+      { perSource: 5 },
+    );
+    fresh.push(...r.fresh);
+    failed.push(...r.failed);
   }
   const merged = mergeNews(readNews(db), fresh, held, now);
   let enriched = 0;
   if (opts.ai ?? aiConfigured()) {
     try {
-      enriched = await enrichNews(db, merged);
+      // Bir turda en fazla 3 toplu çağrı (120 başlık); kalanlar sonraki turda
+      for (let k = 0; k < 3; k++) {
+        const n = await enrichNews(db, merged);
+        enriched += n;
+        if (!n) break;
+      }
     } catch {
       // Claude yoksa ya da hata verdiyse başlıklar özgün haliyle kalır, bir sonraki turda yeniden denenir
     }
