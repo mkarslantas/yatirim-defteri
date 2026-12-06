@@ -64,7 +64,7 @@ export function GizlilikDugmesi({ initial }: { initial: boolean }) {
       aria-pressed={on}
       aria-label={label}
       title={label}
-      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface hover:text-foreground ${on ? "text-accent" : "text-muted"}`}
+      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface hover:text-foreground ${on ? "text-accent" : "text-foreground/80"}`}
     >
       <svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         {on ? (

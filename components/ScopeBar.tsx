@@ -23,7 +23,7 @@ export function ScopeBar({ owners, scope, currency }: Props) {
             role="radio"
             aria-checked={scope === o.key}
             onClick={() => start(() => setScope(o.key))}
-            className={`${pill} ${scope === o.key ? "bg-background font-medium" : "text-muted hover:text-foreground"}`}
+            className={`${pill} ${scope === o.key ? "bg-background font-medium" : "text-foreground/80 hover:text-foreground"}`}
             style={scope === o.key ? { color: o.color } : undefined}
           >
             {o.label}
@@ -37,7 +37,7 @@ export function ScopeBar({ owners, scope, currency }: Props) {
             role="radio"
             aria-checked={currency === c}
             onClick={() => start(() => setCurrency(c))}
-            className={`${pill} num ${currency === c ? "bg-background font-medium" : "text-muted hover:text-foreground"}`}
+            className={`${pill} num ${currency === c ? "bg-background font-medium" : "text-foreground/80 hover:text-foreground"}`}
           >
             {c === "TRY" ? "₺" : "$"}
           </button>
