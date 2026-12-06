@@ -206,22 +206,16 @@ export function MobileTabs({ ust }: { ust?: React.ReactNode }) {
 }
 
 /**
- * Sayfa başlığı (örnek platform tarzı): küçük harfli bölüm etiketi + büyük başlık. Kendi <h1>'i olan
- * sayfalarda yalnız etiket yazılır (başlığı sayfa verir); Genel Bakış kendi başlığını çizer.
+ * Sayfa başlığı: yalnız büyük başlık (üstteki bölüm etiketi kalktı). Kendi <h1>'i olan sayfalarda
+ * hiçbir şey çizilmez; Genel Bakış da kendi başlığını çizer.
  */
 const OWN_H1 = ["/analiz", "/islemler", "/kapananlar", "/kurallar", "/porttech", "/rapor", "/risk", "/simulator", "/uyarilar", "/yedekler"];
 export function SayfaBasligi() {
   const path = usePathname();
   if (path === "/") return null;
-  const group = NAV_GROUPS.find((g) => g.items.some((i) => i.href === path || path.startsWith(i.href + "/")));
-  const item = group?.items.find((i) => i.href === path || path.startsWith(i.href + "/"));
+  if (OWN_H1.some((h) => path === h || path.startsWith(h + "/"))) return null;
+  const item = NAV_GROUPS.flatMap((g) => g.items).find((i) => i.href === path || path.startsWith(i.href + "/"));
   const title = path === "/islem-ekle" ? "İşlem ekle" : item?.label;
   if (!title) return null;
-  const own = OWN_H1.some((h) => path === h || path.startsWith(h + "/"));
-  return (
-    <div className={own ? "mb-1" : ""}>
-      <div className="etiket">{path === "/islem-ekle" ? "Kayıtlar" : group?.title}</div>
-      {!own && <h1 className="mt-1">{title}</h1>}
-    </div>
-  );
+  return <h1>{title}</h1>;
 }
