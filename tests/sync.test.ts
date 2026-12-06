@@ -58,6 +58,19 @@ describe("fiyat eşitleme ve değer kayıtları (kayıtlı veriyle, ağsız)", (
     expect(chk.missing).toEqual(["NASA"]);
   });
 
+  it("kayıt başlangıcından sonra borsaya giren sembol her eşitlemede 'geriye dolduruldu' sayılmaz", async () => {
+    const db = fresh();
+    // NASA, kayıt başlangıcından iki hafta sonra işlem görmeye başlamış gibi
+    const late = { ...bars, NASA: bars.NASA.slice(10) };
+    const first = await syncPrices(db, new FixtureProvider(late), { from: "2026-08-28" });
+    expect(first.backfilled).toEqual([]);
+    const again = await syncPrices(db, new FixtureProvider(late), { from: "2026-08-28" });
+    expect(again.backfilled).toEqual([]);
+    // Daha eski fiyatlar sonradan gelirse yine geriye doldurma sayılır
+    const full = await syncPrices(db, new FixtureProvider(bars), { from: "2026-08-28" });
+    expect(full.backfilled).toEqual(["NASA"]);
+  });
+
   it("ilk kayıt 31 Ağustos; kayıtlar tekrar hesaplanınca değişmez", async () => {
     const db = fresh();
     await syncPrices(db, new FixtureProvider(bars), { from: "2026-08-28" });

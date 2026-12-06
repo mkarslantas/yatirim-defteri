@@ -167,6 +167,18 @@ describe("telefona gönderim", () => {
     expect(got.get(sub(1).endpoint)).toBe("toplam 5 ₺");
   });
 
+  it("yedek hatası, Midas ekstresi ve aylık rapor bildirimleri de varsayılan olarak telefona gider", async () => {
+    const db = bare();
+    await deliverPending(db);
+    saveSubscription(db, sub(1), "iPhone");
+    note(db, "yedek", "Yedek alınamadı");
+    note(db, "midas", "Midas: ekstre içe aktarıldı");
+    note(db, "rapor", "Kasım raporu hazır");
+    const got: { title: string; url: string }[] = [];
+    expect(await deliverPending(db, { sender: async (_x, payload) => void got.push(JSON.parse(payload)) })).toBe(3);
+    expect(got.map((g) => g.url)).toEqual(["/yedekler", "/bildirimler", "/rapor"]);
+  });
+
   it("Mac bildirimi açıksa abone olmasa da Mac'e yazar", async () => {
     const db = bare();
     await deliverPending(db);

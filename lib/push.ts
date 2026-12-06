@@ -12,7 +12,7 @@ import { setting } from "./snapshots";
  * uyarısı…) worker her dakika yeni satırları buradan gönderir; böylece tek kaynak bildirimler tablosudur.
  */
 
-export const PUSH_KINDS = ["fiyat", "hedef", "kural", "hareket", "vade", "ozet"] as const;
+export const PUSH_KINDS = ["fiyat", "hedef", "kural", "hareket", "vade", "ozet", "midas", "yedek", "rapor"] as const;
 const LAST_ID = "push_last_id";
 const KINDS = "push_kinds";
 const MAC = "mac_notify";
@@ -126,7 +126,7 @@ export function macNotify(title: string, body: string): Promise<void> {
   return new Promise((resolve) => execFile("osascript", ["-e", script], () => resolve()));
 }
 
-const URL_OF: Record<string, string> = { fiyat: "/uyarilar", hedef: "/uyarilar", kural: "/kurallar", vade: "/mevduat", hareket: "/", ozet: "/" };
+const URL_OF: Record<string, string> = { fiyat: "/uyarilar", hedef: "/uyarilar", kural: "/kurallar", vade: "/mevduat", hareket: "/", ozet: "/", rapor: "/rapor", yedek: "/yedekler", midas: "/bildirimler" };
 
 /**
  * Henüz gönderilmemiş bildirimleri telefona ve Mac'e gönderir. İlk çalıştırmada eski bildirimler
