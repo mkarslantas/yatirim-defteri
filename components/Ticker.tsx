@@ -32,11 +32,14 @@ export function Ticker({ initial, delayed: delayed0 }: { initial: TickerItem[]; 
         /* ağ yok: son değerler kalır */
       }
     };
+    // Sayfa eldeki (belki eski) fiyatlarla açılır; canlısı hemen ardından istenir.
+    if (delayed0) load();
     const id = setInterval(load, REFRESH_MS);
     return () => {
       alive = false;
       clearInterval(id);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (!items.length) return null;

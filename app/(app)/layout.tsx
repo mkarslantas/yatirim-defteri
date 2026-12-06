@@ -12,7 +12,7 @@ import { MENU_CLOSED_COOKIE, NAV_COOKIE, parseClosed, parseNavMode } from "@/lib
 import { listOwners } from "@/lib/portfolio";
 import { GIZLI_COOKIE } from "@/lib/gizlilik";
 import { getPrefs, scopeKey } from "@/lib/prefs";
-import { liveQuotes } from "@/lib/quotes";
+import { cachedQuotes } from "@/lib/quotes";
 import { tickerItems, tickerSymbols } from "@/lib/ticker";
 import { unreadCount } from "@/lib/today";
 
@@ -26,7 +26,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const navMode = parseNavMode(jar.get(NAV_COOKIE)?.value);
   const gizli = jar.get(GIZLI_COOKIE)?.value === "1";
   const sym = tickerSymbols(getDb());
-  const bandLive = await liveQuotes(getDb(), [...sym.market, ...sym.held]);
+  const bandLive = cachedQuotes(getDb(), [...sym.market, ...sym.held]);
   const band = tickerItems(getDb(), bandLive);
   return (
     <div className="md:flex">
