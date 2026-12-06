@@ -18,11 +18,18 @@
   --amber: #f5b14c;
   --up: #27c281;
   --down: #ff5d6c;
-  /* Üst boşluk: saat çubuğu payı + en üstte sabit duran kayan fiyat bandı (--bant). iPad ana ekran
-     uygulamasında iPadOS 26 üst kenara kendi koyu katmanını koyuyor (WebKit 301994); bant tam o gölgeli
-     şeride oturur, üst çubuk ve menü bandın altından başlar. */
+  /* Üst boşluk: saat çubuğu payı + iPad gölge payı (--golge) + en üstte sabit kayan fiyat bandı (--bant).
+     iPad ana ekran uygulamasında iPadOS 26 saat satırının altına kendi koyu katmanını koyuyor (WebKit 301994)
+     ve oraya çizilen her şeyi karartıyor (bant orada sönük kaldı, PR 56); bu yüzden o şerit boş bırakılır,
+     bant hemen altından başlar. */
+  --golge: 0px;
   --bant: 2rem;
-  --ust: calc(env(safe-area-inset-top) + var(--bant));
+  --ust: calc(env(safe-area-inset-top) + var(--golge) + var(--bant));
+}
+@media (display-mode: standalone) and (min-width: 768px) {
+  :root {
+    --golge: 2rem;
+  }
 }
 
 @theme inline {
