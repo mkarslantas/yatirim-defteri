@@ -5,7 +5,7 @@ import { OwnerChips } from "@/components/FamilyForms";
 import { getDb } from "@/lib/db/client";
 import { ASSET_CLASSES, ZERO, trTime, type Decimal } from "@/lib/engine";
 import { CLASS_LABELS, KIND_HREF, getOverview } from "@/lib/family";
-import { money, pct, tone, trDay } from "@/lib/format";
+import { money, moneyShort, pct, tone, trDay } from "@/lib/format";
 import { getPrefs } from "@/lib/prefs";
 import { listOwners } from "@/lib/portfolio";
 import { RuleAlerts } from "@/components/RuleAlerts";
@@ -94,6 +94,8 @@ export default async function OverviewPage() {
             subClassName="num mt-1"
             primary={m(o.total[main], main)}
             secondary={m(o.total[other], other)}
+            primaryShort={o.total[main] ? moneyShort(o.total[main], main) : undefined}
+            secondaryShort={o.total[other] ? moneyShort(o.total[other], other) : undefined}
             primaryLabel={SYM[main]}
             secondaryLabel={SYM[other]}
           />

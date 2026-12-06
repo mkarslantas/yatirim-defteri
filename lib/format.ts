@@ -11,6 +11,17 @@ export function money(v: N, currency: "USD" | "TRY" = "USD", digits = 2, signed 
   return `${sign}${s} ${currency === "USD" ? "$" : "₺"}`;
 }
 
+/**
+ * Büyük tutar için kısa yazım: 1 milyon ve üstü `18,73 M ₺`, altı tam (`367.619 $`). Dar kutulara
+ * sığmayan toplamlar içindir; tam tutar yanında ayrıca gösterilmeli.
+ */
+export function moneyShort(v: N, currency: "USD" | "TRY" = "USD"): string {
+  const n = toNum(v);
+  if (Math.abs(n) < 1e6) return money(n, currency, 0);
+  const s = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.abs(n) / 1e6);
+  return `${n < 0 ? "−" : ""}${s} M ${currency === "USD" ? "$" : "₺"}`;
+}
+
 /** Değerin işaretine göre renk sınıfı */
 export const tone = (v: N | null | undefined) => (v == null ? "" : toNum(v) < 0 ? "text-down" : toNum(v) > 0 ? "text-up" : "");
 
