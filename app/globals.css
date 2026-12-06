@@ -172,6 +172,9 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 .side[data-nav="genis"] .nav-cap {
   display: none;
 }
+.side[data-nav="genis"] .nav-sub[data-kapali] {
+  display: none;
+}
 .side[data-nav="genis"] .nav-sub {
   margin-left: 0.5rem;
   padding-left: 0.5rem;
@@ -197,6 +200,9 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     padding-block: 0;
   }
   .side[data-nav="auto"] .nav-cap {
+    display: none;
+  }
+  .side[data-nav="auto"] .nav-sub[data-kapali] {
     display: none;
   }
   .side[data-nav="auto"] .nav-sub {
@@ -226,8 +232,11 @@ body {
   font-size: 15px;
   font-weight: 700;
 }
-.nav-grp svg {
+.nav-grp > svg:first-child {
   color: var(--c);
+}
+.nav-grp:hover {
+  background: color-mix(in srgb, var(--c) 14%, #080c12);
 }
 .nav-tile {
   display: grid;

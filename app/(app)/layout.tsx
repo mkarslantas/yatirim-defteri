@@ -7,7 +7,7 @@ import { Refresher } from "@/components/Refresher";
 import { ScopeBar } from "@/components/ScopeBar";
 import { cookies } from "next/headers";
 import { getDb } from "@/lib/db/client";
-import { NAV_COOKIE, parseNavMode } from "@/lib/nav-mode";
+import { MENU_CLOSED_COOKIE, NAV_COOKIE, parseClosed, parseNavMode } from "@/lib/nav-mode";
 import { listOwners } from "@/lib/portfolio";
 import { GIZLI_COOKIE } from "@/lib/gizlilik";
 import { getPrefs, scopeKey } from "@/lib/prefs";
@@ -24,7 +24,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const gizli = jar.get(GIZLI_COOKIE)?.value === "1";
   return (
     <div className="md:flex">
-      <Sidebar initial={navMode} />
+      <Sidebar initial={navMode} initialClosed={parseClosed(jar.get(MENU_CLOSED_COOKIE)?.value)} />
       <div className="min-w-0 flex-1 pb-24 md:pb-10">
         <header className="sticky top-0 z-10 flex min-h-[calc(61px+var(--ust))] flex-wrap items-center justify-between gap-3 border-b border-border bg-background px-4 pb-3 pt-[calc(0.75rem+var(--ust))] md:justify-end md:px-6">
           <Link href="/" className="flex items-center gap-2 font-semibold md:hidden">
