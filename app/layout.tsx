@@ -10,12 +10,13 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: { default: "Yatırım Defteri", template: "%s · Yatırım Defteri" },
   description: "Ailenin yatırım defteri",
-  appleWebApp: { capable: true, title: "Defter", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "Defter", statusBarStyle: "black" },
   icons: { icon: "/icon-192.png", apple: "/apple-touch-icon.png" },
 };
 
-// viewportFit "cover": ana ekrandan açılınca (black-translucent) sayfa saat çubuğunun altına uzanır;
-// env(safe-area-inset-*) değerleri yalnız bununla dolar ve üst çubuk/kenar çubuğu o kadar aşağıdan başlar.
+// statusBarStyle "black": ana ekran uygulamasında saat çubuğu düz siyah ve sayfanın üstüne binmez
+// (black-translucent iken iPadOS üst şeridi buzlu/gölgeli gösteriyordu). viewportFit "cover" ve
+// env(safe-area-inset-*) payları kalıyor; bu kipte üst pay 0 olur, yan paylar çentikli telefonlarda işe yarar.
 export const viewport: Viewport = { themeColor: "#0d1218", viewportFit: "cover" };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
