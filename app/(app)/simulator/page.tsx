@@ -13,7 +13,7 @@ export default async function SimulatorPage({ searchParams }: { searchParams: Pr
   const { scope, currency } = await getPrefs();
   const p = await getPortfolio(getDb(), scope, currency);
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
+    <div className="max-w-4xl space-y-4">
       <div>
         <h1 className="text-lg font-bold">Karar Simülatörü</h1>
         <p className="text-xs text-muted">Bir ya da birkaç alım/satımın portföy riskine etkisini önceden gör. Fiyatlar son bilinen fiyattır; işlem kaydedilmez.</p>

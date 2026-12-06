@@ -46,8 +46,8 @@ export function Simulator({ initial, held }: { initial?: { ticker: string; side:
               ))}
             </div>
             <input type="hidden" name={`side${i}`} value={l.side} />
-            <div className="w-32">
-              <TickerInput name={`ticker${i}`} defaultValue={l.ticker} className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm uppercase" />
+            <div className="w-44">
+              <TickerInput name={`ticker${i}`} defaultValue={l.ticker} className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm uppercase placeholder:normal-case" />
             </div>
             <select
               name={`mode${i}`}
