@@ -56,18 +56,7 @@ export function Sidebar({ initial, initialClosed = [], alt }: { initial: NavMode
         </Link>
       </div>
 
-      <div className="px-3 pt-3">
-        <Link
-          href="/islem-ekle"
-          title="İşlem ekle"
-          className="flex h-10 items-center justify-center gap-2 rounded-lg bg-accent text-[15px] font-semibold text-accent-fg hover:bg-accent-strong"
-        >
-          <Icon name="plus" className="h-4 w-4" />
-          <span className="nav-label">İşlem ekle</span>
-        </Link>
-      </div>
-
-      <nav aria-label="Ana menü" className="flex-1 overflow-y-auto overscroll-contain px-3 py-2">
+      <nav aria-label="Ana menü" className="flex-1 overflow-y-auto overscroll-contain px-3 py-3">
         {NAV_GROUPS.map((g, gi) => {
           const here = g.items.some((l) => active(l.href));
           const shut = closed.includes(g.title) && !here;
@@ -119,6 +108,17 @@ export function Sidebar({ initial, initialClosed = [], alt }: { initial: NavMode
         })}
       </nav>
 
+      {/* İşlem ekle menünün altında, kişi seçicinin üstünde (başparmağa yakın) */}
+      <div className="border-t border-border px-3 pt-2.5">
+        <Link
+          href="/islem-ekle"
+          title="İşlem ekle"
+          className="flex h-10 items-center justify-center gap-2 rounded-lg bg-accent text-[15px] font-semibold text-accent-fg hover:bg-accent-strong"
+        >
+          <Icon name="plus" className="h-4 w-4" />
+          <span className="nav-label">İşlem ekle</span>
+        </Link>
+      </div>
       {alt}
       <div className="border-t border-border px-3 py-2">
         <button
@@ -158,7 +158,7 @@ export function MobileTabs({ ust }: { ust?: React.ReactNode }) {
   return (
     <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] md:hidden">
       {/* Sekmelerin üstünde kişi seçici, ₺/$, gizle ve zil (telefonda üst çubukta yalnız logo kalır) */}
-      {ust && <div className="flex items-center gap-2 overflow-x-auto border-b border-border px-3 py-2">{ust}</div>}
+      {ust && <div className="border-b border-border px-3 py-2">{ust}</div>}
       <div className="grid grid-cols-5">
         {MOBILE.map((l) => (
           <Link

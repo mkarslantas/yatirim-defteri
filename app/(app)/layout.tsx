@@ -1,10 +1,8 @@
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { Cevrimdisi } from "@/components/Cevrimdisi";
-import { GizlilikDugmesi } from "@/components/Gizlilik";
 import { MobileTabs, SayfaBasligi, Sidebar } from "@/components/Nav";
 import { Refresher } from "@/components/Refresher";
-import { ScopeBar } from "@/components/ScopeBar";
 import { YanKontroller } from "@/components/YanKontroller";
 import { Zil } from "@/components/Zil";
 import { Ticker } from "@/components/Ticker";
@@ -55,13 +53,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           {children}
         </main>
         <MobileTabs
-          ust={
-            <>
-              <ScopeBar owners={owners} scope={scopeKey(scope)} currency={currency} />
-              <GizlilikDugmesi initial={gizli} />
-              <Zil unread={unread} />
-            </>
-          }
+          ust={<YanKontroller tek owners={owners} scope={scopeKey(scope)} currency={currency} gizli={gizli} zil={<Zil unread={unread} />} />}
         />
         <Refresher />
       </div>

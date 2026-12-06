@@ -10,16 +10,18 @@ interface Props {
   currency: "USD" | "TRY";
   gizli: boolean;
   zil: React.ReactNode;
+  /** Telefonda alt sekmelerin üstündeki tek satır (sol menü dışında; geniş/dar ayrımı yok) */
+  tek?: boolean;
 }
 
 type Opt = { key: string; label: string; color: string };
 
 /**
  * Sol menünün altındaki denetimler (tablet ve masaüstünde üst çubuk yok): kişi seçici, ₺/$, rakamları gizle,
- * bildirimler. Menüden yer çalmasın diye tek satır: kişi seçici seçili kişiyi gösteren bir düğme, dokununca
+ * bildirimler (telefonda `tek` ile alt sekmelerin üstünde aynı satır). Menüden yer çalmasın diye tek satır: kişi seçici seçili kişiyi gösteren bir düğme, dokununca
  * liste açılır (geniş menüde yukarı, dar menüde sağa). ₺/$ tek düğme, dokununca değişir.
  */
-export function YanKontroller({ owners, scope, currency, gizli, zil }: Props) {
+export function YanKontroller({ owners, scope, currency, gizli, zil, tek = false }: Props) {
   const [pending, start] = useTransition();
   const root = useRef<HTMLDivElement>(null);
   const opts: Opt[] = [...owners.map((o) => ({ key: `owner:${o.id}`, label: o.short, color: o.color })), { key: "family", label: "Aile", color: "#e8edf5" }];
@@ -69,23 +71,32 @@ export function YanKontroller({ owners, scope, currency, gizli, zil }: Props) {
   );
   const summary = "flex h-9 cursor-pointer list-none items-center rounded-full border border-border bg-surface text-sm font-semibold [&::-webkit-details-marker]:hidden";
 
-  return (
-    <div ref={root} className={`border-t border-border px-3 py-2.5 ${pending ? "opacity-60" : ""}`}>
-      {/* Geniş menü: tek satır */}
-      <div className="nav-label">
-        <div className="flex items-center gap-1.5">
-          <details className="relative min-w-0 flex-1">
-            <summary title="Kişi seç" className={`${summary} gap-1.5 px-2.5`}>
-              <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: cur.color }} />
-              <span className="min-w-0 flex-1 truncate">{cur.label}</span>
-            </summary>
-            {list("bottom-full left-0 mb-2")}
-          </details>
-          {para}
-          <GizlilikDugmesi initial={gizli} />
-          {zil}
-        </div>
+  const satir = (
+    <div className="flex items-center gap-1.5">
+      <details className="relative min-w-0 flex-1">
+        <summary title="Kişi seç" className={`${summary} gap-1.5 px-2.5`}>
+          <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: cur.color }} />
+          <span className="min-w-0 flex-1 truncate">{cur.label}</span>
+        </summary>
+        {list("bottom-full left-0 mb-2")}
+      </details>
+      {para}
+      <GizlilikDugmesi initial={gizli} />
+      {zil}
+    </div>
+  );
+
+  if (tek)
+    return (
+      <div ref={root} className={`w-full ${pending ? "opacity-60" : ""}`}>
+        {satir}
       </div>
+    );
+
+  return (
+    <div ref={root} className={`px-3 py-2.5 ${pending ? "opacity-60" : ""}`}>
+      {/* Geniş menü: tek satır */}
+      <div className="nav-label">{satir}</div>
 
       {/* Dar menü: alt alta */}
       <div className="nav-dar flex flex-col items-center gap-2">
