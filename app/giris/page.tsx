@@ -1,4 +1,5 @@
 import { cookies, headers } from "next/headers";
+import { Logo } from "@/components/Logo";
 import { redirect } from "next/navigation";
 import { SESSION_COOKIE, SESSION_DAYS, checkPasscode, createSessionToken, sessionSecret } from "@/lib/auth";
 import { OnbellekTemizle } from "@/components/Cevrimdisi";
@@ -35,7 +36,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <main className="flex min-h-dvh items-center justify-center px-4">
       <OnbellekTemizle />
       <form action={login} className="w-full max-w-xs space-y-4 rounded-xl border border-border bg-surface p-6">
-        <h1 className="text-lg font-semibold">Yatırım Defteri</h1>
+        <h1 className="flex items-center gap-2 text-lg font-semibold">
+          <Logo className="h-8 w-8 shrink-0" />
+          Yatırım Defteri
+        </h1>
         <label className="block space-y-1 text-sm">
           <span className="text-muted">Hane şifresi</span>
           <input

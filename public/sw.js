@@ -1,6 +1,6 @@
 // Basit service worker (§1): statik varlıklar önbellekten, sayfalar ağdan (ağ yoksa son kopya).
 // Ağ yokken verilen eski kopyaya <html data-cevrimdisi="<kaydedildiği an>"> eklenir; sayfa üstte uyarı gösterir.
-const STATIC = "yd-static-v1";
+const STATIC = "yd-static-v2";
 const PAGES = "yd-pages-v1";
 // Her güncellemede yeni dosya adları gelir; eskiler birikmesin diye en yeni bu kadarı tutulur.
 const STATIC_MAX = 400;
