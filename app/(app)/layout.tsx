@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { MobileTabs, Nav } from "@/components/Nav";
+import { Refresher } from "@/components/Refresher";
 import { ScopeBar } from "@/components/ScopeBar";
 import { getDb } from "@/lib/db/client";
 import { listOwners } from "@/lib/portfolio";
@@ -41,6 +42,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </header>
       <main className="py-5">{children}</main>
       <MobileTabs />
+      <Refresher />
     </div>
   );
 }
