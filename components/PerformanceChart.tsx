@@ -66,8 +66,9 @@ const pct = (v: number, signed = true) => `${signed && v > 0 ? "+" : v < 0 ? "�
 const longDate = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("tr-TR", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const compact = (v: number, ccy: "USD" | "TRY") => {
   const a = Math.abs(v);
-  const s = a >= 1e6 ? `${nf(a >= 1e7 ? 0 : 1).format(v / 1e6)}M` : a >= 1e3 ? `${nf(0).format(v / 1e3)}B` : nf(0).format(v);
-  return ccy === "USD" ? `$${s}` : `${s} ₺`;
+  // "B" İngilizcede milyar diye okunur; Türkçe "bin". Birim, uygulamanın geri kalanı gibi sonda.
+  const s = a >= 1e6 ? `${nf(a >= 1e7 ? 0 : 1).format(v / 1e6)}M` : a >= 1e3 ? `${nf(0).format(v / 1e3)} bin` : nf(0).format(v);
+  return `${s} ${ccy === "USD" ? "$" : "₺"}`;
 };
 
 const STORE = "perf-range";
