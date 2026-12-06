@@ -32,7 +32,7 @@ export default async function AlertsPage({ searchParams }: { searchParams: Promi
   const fired = alerts.filter((a) => a.triggeredAt).sort((x, y) => (y.triggeredAt ?? "").localeCompare(x.triggeredAt ?? ""));
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
+    <div className="max-w-3xl space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h1 className="text-lg font-bold">Fiyat ve hedef uyarıları</h1>

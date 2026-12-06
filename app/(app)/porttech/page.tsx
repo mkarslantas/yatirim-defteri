@@ -16,10 +16,10 @@ const usd = (v: number) => `${nf(2).format(v)} $`;
 const short = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("tr-TR", { day: "numeric", month: "short", timeZone: "UTC" });
 
 const TONE: Record<string, { bar: string; text: string; icon: string }> = {
-  Güçlü: { bar: "border-l-[var(--up)]", text: "text-up", icon: "🔵" },
-  Sağlıklı: { bar: "border-l-[var(--up)]", text: "text-up", icon: "🔵" },
-  Kırılgan: { bar: "border-l-[var(--amber)]", text: "text-amber", icon: "🟡" },
-  Bitti: { bar: "border-l-[var(--down)]", text: "text-down", icon: "🔴" },
+  Güçlü: { bar: "border-l-[var(--up)]", text: "text-up", icon: "bg-up" },
+  Sağlıklı: { bar: "border-l-[var(--up)]", text: "text-up", icon: "bg-up" },
+  Kırılgan: { bar: "border-l-[var(--amber)]", text: "text-amber", icon: "bg-amber" },
+  Bitti: { bar: "border-l-[var(--down)]", text: "text-down", icon: "bg-down" },
 };
 const STAGE_TONE = { 1: "text-muted", 2: "text-up", 3: "text-amber", 4: "text-down" } as const;
 
@@ -159,7 +159,8 @@ function Card({ r }: { r: TechRow }) {
     <div className={`space-y-1.5 rounded-xl border border-l-[3px] border-border bg-surface p-4 ${tone.bar}`}>
       <div className="flex items-baseline justify-between gap-2">
         <span className="font-bold">
-          {tone.icon} {r.ticker} <span className="text-xs font-normal text-muted">{pc(r.weight)}</span>
+          <span aria-hidden className={`mr-1.5 inline-block h-2.5 w-2.5 rounded-full align-middle ${tone.icon}`} />
+          {r.ticker} <span className="text-xs font-normal text-muted">{pc(r.weight)}</span>
         </span>
         <span className={`text-sm ${tone.text}`}>
           <b className="num">{t.score}</b> · {t.label}

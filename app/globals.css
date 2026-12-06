@@ -273,6 +273,13 @@ main .num.text-lg {
   font-weight: 700;
   letter-spacing: -0.01em;
 }
+/* Bölüm başlıkları: tek boyut ve kalınlık (etiket tarzı olanlar hariç) */
+main h2:not(.uppercase):not(.etiket):not(.sr-only) {
+  font-size: 1.0625rem;
+  line-height: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
 main h1:not(.sr-only) {
   font-size: 1.625rem;
   line-height: 2rem;
@@ -294,4 +301,8 @@ main h1:not(.sr-only) {
   line-height: 2rem;
   font-weight: 700;
   letter-spacing: -0.02em;
+}
+/* Büyük harf yazılan sembol kutularında örnek metin (placeholder) normal kalsın */
+input.uppercase::placeholder {
+  text-transform: none;
 }

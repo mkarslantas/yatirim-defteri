@@ -190,7 +190,7 @@ export function SayfaBasligi() {
   if (!title) return null;
   const own = OWN_H1.some((h) => path === h || path.startsWith(h + "/"));
   return (
-    <div className={own ? "-mb-1" : ""}>
+    <div className={own ? "mb-1" : ""}>
       <div className="etiket">{path === "/islem-ekle" ? "Kayıtlar" : group?.title}</div>
       {!own && <h1 className="mt-1">{title}</h1>}
     </div>

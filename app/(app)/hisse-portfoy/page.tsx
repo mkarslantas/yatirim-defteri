@@ -106,8 +106,8 @@ export default async function PortfolioPage() {
         </div>
         <div className="grid grid-cols-2 gap-px border-t border-border bg-border sm:grid-cols-3 lg:border-l lg:border-t-0">
           {p.periods.length === 0 && <div className="col-span-full bg-surface p-4 text-sm text-muted">Değer kaydı oluşunca dolacak.</div>}
-          {p.periods.map((c) => (
-            <div key={c.key} className="space-y-0.5 bg-surface p-3.5">
+          {p.periods.map((c, i) => (
+            <div key={c.key} className={`space-y-0.5 bg-surface p-3.5 ${i === p.periods.length - 1 ? fillLast(p.periods.length) : ""}`}>
               <div className="text-[11px] uppercase tracking-wide text-muted">{c.label}</div>
               <div className={`num text-lg font-bold ${tone(c.profit)}`}>{pct(c.pct, 2, true)}</div>
               <div className={`num text-xs ${tone(c.profit)}`}>{money(c.profit, currency, 0, true)}</div>
@@ -218,4 +218,11 @@ function Mini({ label, value, sub, cls = "" }: { label: string; value: string; s
       {sub && <div className="text-xs text-muted">{sub}</div>}
     </div>
   );
+}
+
+/** Izgarada son kutu boş hücre bırakmasın: telefonda 2, tablet ve üstünde 3 sütun. */
+function fillLast(n: number) {
+  const two = n % 2 === 1 ? "col-span-2" : "";
+  const three = n % 3 === 2 ? "sm:col-span-2" : n % 3 === 1 ? "sm:col-span-3" : "sm:col-span-1";
+  return `${two} ${three}`;
 }

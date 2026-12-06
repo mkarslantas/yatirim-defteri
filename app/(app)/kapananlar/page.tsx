@@ -28,6 +28,7 @@ export default async function ClosedPage() {
       <div className="flex items-baseline justify-between">
         <h1 className="text-lg font-medium">Kapananlar ({rows.length})</h1>
         <span className="num space-x-3">
+          <span className="etiket mr-1">Toplam K/Z</span>
           {(["USD", "TRY"] as const)
             .filter((c) => rows.some((r) => r.ccy === c))
             .map((c) => (

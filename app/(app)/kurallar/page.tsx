@@ -22,7 +22,7 @@ export default async function RulesPage({ searchParams }: { searchParams: Promis
   const violated = new Set(evaluateRules(set, risk, classes).map((v) => v.key));
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
+    <div className="max-w-3xl space-y-4">
       <div>
         <h1 className="text-lg font-bold">Kurallarım</h1>
         <p className="text-xs text-muted">
