@@ -34,6 +34,20 @@ export interface PriceProvider {
   search?(query: string): Promise<{ symbol: string; name: string; exchange: string | null }[]>;
   /** Sektör / sektör içi alan / tür (risk sayfasının sektör yoğunluğu için). */
   profile?(ticker: string): Promise<Profile | null>;
+  /** Bir sembolle ilgili son haberler (Genel Bakış · günün haberleri). */
+  news?(query: string, count?: number): Promise<NewsRaw[]>;
+}
+
+/** Sağlayıcıdan gelen haber başlığı. */
+export interface NewsRaw {
+  id: string;
+  title: string;
+  publisher: string;
+  link: string;
+  /** Yayın zamanı (ISO) */
+  time: string;
+  /** Haberin ilgili olduğu semboller (sağlayıcının verdiği) */
+  tickers: string[];
 }
 
 export interface Profile {

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { PerformanceChart } from "@/components/PerformanceChart";
 import { Analitik } from "@/components/Analitik";
+import { GunHaberleri } from "@/components/Haberler";
+import { readNews } from "@/lib/news";
 import { getAnalytics } from "@/lib/analytics";
 import { Flip } from "@/components/Flip";
 import { OwnerChips } from "@/components/FamilyForms";
@@ -42,6 +44,7 @@ export default async function OverviewPage() {
   // Kayan bant: piyasa göstergeleri ve elindeki varlıklar (aynı 60 sn'lik fiyat önbelleği)
   const main = o.currency;
   const analitik = getAnalytics(db, scope, main);
+  const haberler = readNews(db);
   const other = main === "TRY" ? "USD" : "TRY";
   const m = (v: Decimal | null, c: "TRY" | "USD", signed = false) => (v ? money(v, c, 0, signed) : "kur yok");
   // Hareket tutarları TL hesaplanır; dolar görünümünde bugünkü kurla çevrilir
@@ -136,6 +139,8 @@ export default async function OverviewPage() {
       {o.periods.length === 0 && (
         <p className="text-sm text-muted">Dönem getirileri en az iki günlük değer kaydı oluşunca dolacak (fiyatlar her akşam eşitlenir).</p>
       )}
+
+      <GunHaberleri items={haberler} />
 
       {/* Dağılım ve günün öne çıkanları yan yana */}
       <div className={`grid gap-4 ${brief.movers.length > 0 ? "md:grid-cols-2" : ""}`}>
