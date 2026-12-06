@@ -29,7 +29,7 @@ function useActive() {
  * Masaüstü ve tablet kenar çubuğu. "auto": tablette (md) yalnız ikonlar, geniş ekranda (lg+) ikon + ad.
  * Düğmeyle daraltılıp genişletilir, seçim çerezde hatırlanır. Telefonda gizli; orada alt sekme çubuğu var.
  */
-export function Sidebar({ initial, initialClosed = [] }: { initial: NavMode; initialClosed?: string[] }) {
+export function Sidebar({ initial, initialClosed = [], alt }: { initial: NavMode; initialClosed?: string[]; alt?: React.ReactNode }) {
   const active = useActive();
   const [mode, setMode] = useState<NavMode>(initial);
   // Kapatılan bölümler (geniş menüde); çerezde hatırlanır. Bulunduğun sayfanın bölümü hep açık.
@@ -119,6 +119,7 @@ export function Sidebar({ initial, initialClosed = [] }: { initial: NavMode; ini
         })}
       </nav>
 
+      {alt}
       <div className="border-t border-border px-3 py-2">
         <button
           type="button"
