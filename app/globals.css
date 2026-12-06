@@ -97,3 +97,47 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     overscroll-behavior-y: contain;
   }
 }
+
+/*
+ * Kenar çubuğu (components/Nav.tsx). Varsayılan dar (yalnız ikon). data-nav="auto" ise geniş ekranda
+ * (lg+) kendiliğinden açılır; "genis" her zaman açık, "dar" her zaman ikon.
+ */
+.side {
+  width: 4rem;
+  transition: width 0.18s ease;
+}
+.side .nav-label {
+  display: none;
+}
+.side .nav-link {
+  justify-content: center;
+  padding-inline: 0;
+}
+.side[data-nav="genis"] {
+  width: 14rem;
+}
+.side[data-nav="genis"] .nav-label {
+  display: block;
+}
+.side[data-nav="genis"] .nav-rule {
+  display: none;
+}
+.side[data-nav="genis"] .nav-link {
+  justify-content: flex-start;
+  padding-inline: 0.625rem;
+}
+@media (min-width: 1024px) {
+  .side[data-nav="auto"] {
+    width: 14rem;
+  }
+  .side[data-nav="auto"] .nav-label {
+    display: block;
+  }
+  .side[data-nav="auto"] .nav-rule {
+    display: none;
+  }
+  .side[data-nav="auto"] .nav-link {
+    justify-content: flex-start;
+    padding-inline: 0.625rem;
+  }
+}
