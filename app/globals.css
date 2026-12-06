@@ -136,6 +136,10 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 .side .nav-label {
   display: none;
 }
+/* Yalnız dar menüde görünenler (sol menü altındaki kişi seçici vb.) */
+.side[data-nav="genis"] .nav-dar {
+  display: none;
+}
 /* Dar kenar çubuğunda simgenin altında kısa ad: dokunmatik ekranda (tablet) üzerine gelince ad çıkmaz */
 .side .nav-link {
   justify-content: center;
@@ -190,6 +194,9 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   }
   .side[data-nav="auto"] .nav-label {
     display: block;
+  }
+  .side[data-nav="auto"] .nav-dar {
+    display: none;
   }
   .side[data-nav="auto"] .nav-rule {
     display: none;
