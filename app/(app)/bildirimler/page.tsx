@@ -4,7 +4,7 @@ import { KIND_LABEL, listNotifications } from "@/lib/today";
 
 export const dynamic = "force-dynamic";
 
-const TONE: Record<string, string> = { ozet: "text-seafoam", hareket: "text-amber-300", vade: "text-amber-300", kural: "text-down" };
+const TONE: Record<string, string> = { ozet: "text-seafoam", hareket: "text-amber-300", vade: "text-amber-300", kural: "text-down", midas: "text-accent" };
 /** Kayıt zamanı UTC; İstanbul saatiyle gösterilir. */
 const when = (s: string) =>
   new Date(s).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" });

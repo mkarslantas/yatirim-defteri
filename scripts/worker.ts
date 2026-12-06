@@ -1,12 +1,14 @@
 import { openDb } from "../lib/db/client";
 import { backupJob, dailyJob } from "../lib/jobs";
 import { lastDueTradingDay } from "../lib/snapshots";
+import { defaultAutoOptions, midasAutoRun } from "../lib/import/midas-auto";
 
 /**
  * Uzun yaşayan zamanlanmış işler süreci (`pnpm worker`, §5). Tek yazıcı budur.
  * - Açılışta: eksik günleri telafi (Mac uyuduysa)
  * - Her dakika: son değer kaydı gününden sonra yeni bir işlem günü 16:15 NY'yi geçtiyse eşitle + kaydet
  * - Her gece 03:00 TSİ: yedek
+ * - 5 dakikada bir: yeni Midas ekstresi (İndirilenler ya da midas/<Ad>) varsa içe aktar (MIDAS_OTOMATIK=0 kapatır)
  */
 const db = openDb();
 const log = (...a: unknown[]) => console.log(new Date().toISOString(), ...a);
@@ -14,11 +16,24 @@ const log = (...a: unknown[]) => console.log(new Date().toISOString(), ...a);
 let lastDone = "";
 let lastBackup = "";
 let running = false;
+let lastMidas = 0;
+const MIDAS_EVERY = 5 * 60_000;
+const midasOn = process.env.MIDAS_OTOMATIK !== "0";
 
 async function tick() {
   if (running) return;
   running = true;
   try {
+    // Fiyat eşitlemesi hata verse de ekstreler işlensin diye önce
+    if (midasOn && Date.now() - lastMidas >= MIDAS_EVERY) {
+      lastMidas = Date.now();
+      try {
+        const r = await midasAutoRun(db, { ...defaultAutoOptions(), log: (l) => log(`midas: ${l}`) });
+        if (r.imported.length) log(`midas: ${r.imported.map((i) => i.account).join(", ")} güncellendi`);
+      } catch (e) {
+        log("midas hata:", e instanceof Error ? e.message : e);
+      }
+    }
     const due = lastDueTradingDay();
     if (due !== lastDone) {
       const { sync, snaps } = await dailyJob(db);

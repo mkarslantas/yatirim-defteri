@@ -28,7 +28,9 @@ Mac mini'de sürekli çalıştırma ve telefondan erişim: [`docs/KURULUM-MAC.md
 | `pnpm db:generate` | Şema değişince yeni SQL göçü üretir |
 | `pnpm prices:sync` | Fiyat, kur ve kıyas serilerini eşitler, eksik değer kayıtlarını yazar |
 | `pnpm prices:check-opening` | Sonradan eklenen açılış hisselerinin değerini (giriş fiyatı / kapanış) 9.696 $ ile karşılaştırır |
-| `pnpm worker` | Zamanlanmış işler: günlük eşitleme + değer kaydı (16:15 NY), gece yedeği |
+| `pnpm worker` | Zamanlanmış işler: günlük eşitleme + değer kaydı (16:15 NY), gece yedeği, 5 dakikada bir yeni Midas ekstresi |
+| `pnpm import:midas "<klasör>"` | Midas ekstrelerini elle içe aktarır (`--kisiler es`, `--dene`) |
+| `pnpm midas:otomatik` | Yeni Midas ekstrelerini bir kez tarar: İndirilenler'deki ekstreyi sahibine göre `midas/<Ad>/` klasörüne taşır, yeni olanları aktarır (`--dene`) |
 
 ## Yapı
 
