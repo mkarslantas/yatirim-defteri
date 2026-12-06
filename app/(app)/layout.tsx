@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { GizlilikDugmesi } from "@/components/Gizlilik";
 import { MobileTabs, Sidebar } from "@/components/Nav";
 import { Refresher } from "@/components/Refresher";
 import { ScopeBar } from "@/components/ScopeBar";
@@ -6,6 +7,7 @@ import { cookies } from "next/headers";
 import { getDb } from "@/lib/db/client";
 import { NAV_COOKIE, parseNavMode } from "@/lib/nav-mode";
 import { listOwners } from "@/lib/portfolio";
+import { GIZLI_COOKIE } from "@/lib/gizlilik";
 import { getPrefs, scopeKey } from "@/lib/prefs";
 import { unreadCount } from "@/lib/today";
 
@@ -15,7 +17,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const { scope, currency } = await getPrefs();
   const unread = unreadCount(getDb());
   const owners = listOwners(getDb()).map((o) => ({ id: o.id, short: o.short, color: o.color }));
-  const navMode = parseNavMode((await cookies()).get(NAV_COOKIE)?.value);
+  const jar = await cookies();
+  const navMode = parseNavMode(jar.get(NAV_COOKIE)?.value);
+  const gizli = jar.get(GIZLI_COOKIE)?.value === "1";
   return (
     <div className="md:flex">
       <Sidebar initial={navMode} />
@@ -26,6 +30,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </Link>
           <div className="flex min-w-0 items-center gap-2">
             <ScopeBar owners={owners} scope={scopeKey(scope)} currency={currency} />
+            <GizlilikDugmesi initial={gizli} />
             <Link
               href="/bildirimler"
               aria-label={unread ? `Bildirimler, ${unread} okunmamış` : "Bildirimler"}

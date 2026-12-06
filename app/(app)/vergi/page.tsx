@@ -80,7 +80,7 @@ export default async function TaxPage({ searchParams }: { searchParams: Promise<
                     {s.asset}
                     {s.unknownCost && <span className="ml-1 rounded bg-amber-500/15 px-1 text-xs text-amber-300">maliyet?</span>}
                   </td>
-                  <td className="num px-3 py-2 text-right">{qty(s.qty)}</td>
+                  <td data-gizle className="num px-3 py-2 text-right">{qty(s.qty)}</td>
                   <td className="num px-3 py-2 text-right">{trDate(s.buyDate)}</td>
                   <td className="num px-3 py-2 text-right">{money(s.buyPrice, s.currency)}</td>
                   <td className="num px-3 py-2 text-right">{money(s.sellPrice, s.currency)}</td>

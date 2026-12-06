@@ -71,7 +71,7 @@ export default async function GoldPage() {
                 {v.rows.map((r) => (
                   <tr key={r.ticker} className="border-t border-border">
                     <td className="px-3 py-2">{r.label}</td>
-                    <td className="num px-3 py-2 text-right">{qty(r.qty)}</td>
+                    <td data-gizle className="num px-3 py-2 text-right">{qty(r.qty)}</td>
                     <td className="num px-3 py-2 text-right">{money(r.avgTry, "TRY", 0)}</td>
                     <td className="num px-3 py-2 text-right">
                       {r.price ? money(r.price, "TRY", 0) : "—"}
