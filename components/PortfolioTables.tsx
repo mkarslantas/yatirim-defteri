@@ -76,7 +76,7 @@ export function PositionsTable({ rows, cash, total }: { rows: PosRow[]; cash: nu
                 <span className="font-bold">{r.ticker}</span>
                 <span className="ml-2 text-xs text-muted">{r.pockets}</span>
               </td>
-              <Td>{qtyFmt(r.qty)}</Td>
+              <Td gizle>{qtyFmt(r.qty)}</Td>
               <Td>{usd(r.avgCost)}</Td>
               <Td>{r.price == null ? "—" : usd(r.price)}</Td>
               <Td>{usd(r.value, 0)}</Td>
@@ -112,7 +112,11 @@ export function PositionsTable({ rows, cash, total }: { rows: PosRow[]; cash: nu
   );
 }
 
-const Td = ({ children, cls = "" }: { children: React.ReactNode; cls?: string }) => <td className={`num whitespace-nowrap px-3 py-2 text-right ${cls}`}>{children}</td>;
+const Td = ({ children, cls = "", gizle }: { children: React.ReactNode; cls?: string; gizle?: boolean }) => (
+  <td data-gizle={gizle || undefined} className={`num whitespace-nowrap px-3 py-2 text-right ${cls}`}>
+    {children}
+  </td>
+);
 
 export interface AllocRow {
   label: string;

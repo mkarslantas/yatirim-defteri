@@ -64,7 +64,7 @@ export default async function FundsPage() {
               <dl className="num grid grid-cols-3 gap-2 text-xs">
                 <div>
                   <dt className="text-muted">Pay</dt>
-                  <dd>{qty(r.qty)}</dd>
+                  <dd data-gizle>{qty(r.qty)}</dd>
                 </div>
                 <div>
                   <dt className="text-muted">Maliyet</dt>

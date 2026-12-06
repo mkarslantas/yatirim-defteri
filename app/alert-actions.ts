@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { addAlert, alertPrice, deleteAlert, parseLevel, quoteTickersFor, rearmAlert, type Direction } from "@/lib/alerts";
 import { getDb } from "@/lib/db/client";
-import { PUSH_KINDS, removeSubscription, saveSubscription, sendToAll, setMacNotify, setPushKinds, type SubscriptionJson } from "@/lib/push";
+import { PUSH_KINDS, removeSubscription, saveSubscription, sendToAll, setMacNotify, setPushGizli, setPushKinds, type SubscriptionJson } from "@/lib/push";
 import { liveQuotes } from "@/lib/quotes";
 
 async function currentPrice(ticker: string) {
@@ -51,6 +51,11 @@ export async function rearmAlertAction(form: FormData) {
 export async function savePushSubscription(sub: SubscriptionJson, label: string) {
   saveSubscription(getDb(), sub, label.slice(0, 60) || null);
   revalidatePath("/bildirimler");
+}
+
+/** Bu cihazın göz düğmesi: telefona giden bildirimlerde tutarlar gizlensin mi. */
+export async function setPushPrivacy(endpoint: string, on: boolean) {
+  setPushGizli(getDb(), endpoint, on);
 }
 
 export async function removePushSubscription(endpoint: string) {

@@ -3,6 +3,7 @@ import { asc, desc, eq, gt } from "drizzle-orm";
 import webpush from "web-push";
 import type { DB } from "./db/client";
 import { appSettings, notifications, pushSubscriptions } from "./db/schema";
+import { maskText, PUSH_GIZLI_KEY } from "./gizlilik";
 import { setting } from "./snapshots";
 
 /**
@@ -57,6 +58,24 @@ export function saveSubscription(db: DB, sub: SubscriptionJson, label: string | 
     .onConflictDoUpdate({ target: pushSubscriptions.endpoint, set: { p256dh: sub.keys.p256dh, auth: sub.keys.auth, label } })
     .run();
 }
+/** Rakamları gizli cihazlar: göz düğmesi o cihazda kapalıyken telefona giden bildirimde de tutar `****` olur. */
+export function pushGizli(db: DB): Set<string> {
+  try {
+    const v = JSON.parse(setting(db, PUSH_GIZLI_KEY) ?? "[]");
+    return new Set(Array.isArray(v) ? v.filter((x) => typeof x === "string") : []);
+  } catch {
+    return new Set();
+  }
+}
+export function setPushGizli(db: DB, endpoint: string, on: boolean) {
+  const set = pushGizli(db);
+  if (on) set.add(endpoint);
+  else set.delete(endpoint);
+  // Silinmiş aboneliklerin adresleri birikmesin.
+  const live = new Set(listSubscriptions(db).map((s) => s.endpoint));
+  put(db, PUSH_GIZLI_KEY, JSON.stringify([...set].filter((e) => live.has(e))));
+}
+
 export const removeSubscription = (db: DB, endpoint: string) => db.delete(pushSubscriptions).where(eq(pushSubscriptions.endpoint, endpoint)).run();
 export const listSubscriptions = (db: DB) => db.select().from(pushSubscriptions).orderBy(asc(pushSubscriptions.createdAt)).all();
 
@@ -82,9 +101,11 @@ export async function sendToAll(db: DB, msg: PushMessage, sender: Sender = defau
   let sent = 0;
   let removed = 0;
   const errors: string[] = [];
+  const hidden = pushGizli(db);
+  const masked = { ...msg, title: maskText(msg.title), body: maskText(msg.body) };
   for (const s of listSubscriptions(db)) {
     try {
-      await sender({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(msg));
+      await sender({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(hidden.has(s.endpoint) ? masked : msg));
       sent++;
     } catch (e) {
       const code = (e as { statusCode?: number }).statusCode;

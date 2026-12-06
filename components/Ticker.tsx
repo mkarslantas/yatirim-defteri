@@ -53,6 +53,7 @@ export function Ticker({ initial, delayed: delayed0 }: { initial: TickerItem[]; 
   );
   return (
     <section
+      data-acik // piyasa fiyatları kişisel değil: rakamlar gizliyken de görünür
       aria-label={delayed ? "Fiyat bandı (gecikmeli)" : "Canlı fiyat bandı"}
       className="ticker flex items-center overflow-hidden rounded-xl border border-border bg-surface"
       // Dokunmatik ekranda dokunuştan sonra tarayıcı sahte bir "fare geldi" olayı üretir; ona bakılırsa bant

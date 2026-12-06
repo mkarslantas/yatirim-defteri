@@ -12,7 +12,7 @@ import { D, tradingDays } from "@/lib/engine";
 import { alertJob } from "@/lib/jobs";
 import { addCryptoTx } from "@/lib/crypto";
 import { createAccount } from "@/lib/family-write";
-import { deliverPending, listSubscriptions, saveSubscription, setPushKinds, type Sender } from "@/lib/push";
+import { deliverPending, listSubscriptions, saveSubscription, setPushGizli, setPushKinds, type Sender } from "@/lib/push";
 import { runSeed } from "@/lib/seed/run";
 import { rebuildSnapshots } from "@/lib/snapshots";
 
@@ -148,6 +148,23 @@ describe("telefona gönderim", () => {
     // Aynı bildirim ikinci kez gitmez
     expect(await deliverPending(db, { sender })).toBe(0);
     expect(sent).toHaveLength(1);
+  });
+
+  it("rakamları gizli cihaza tutarlar **** olarak gider, diğerine olduğu gibi", async () => {
+    const db = bare();
+    await deliverPending(db);
+    saveSubscription(db, sub(1), "iPhone");
+    saveSubscription(db, sub(2), "Mac");
+    setPushGizli(db, sub(1).endpoint, true);
+    db.insert(s.notifications).values({ kind: "ozet", title: "Günlük özet", body: "+12.345 ₺ (%1,20) · toplam 1.234.567 ₺" }).run();
+    const got = new Map<string, string>();
+    await deliverPending(db, { sender: async (x, payload) => void got.set(x.endpoint, JSON.parse(payload).body) });
+    expect(got.get(sub(1).endpoint)).toBe("**** ₺ (%1,20) · toplam **** ₺");
+    expect(got.get(sub(2).endpoint)).toBe("+12.345 ₺ (%1,20) · toplam 1.234.567 ₺");
+    setPushGizli(db, sub(1).endpoint, false);
+    db.insert(s.notifications).values({ kind: "ozet", title: "Günlük özet", body: "toplam 5 ₺" }).run();
+    await deliverPending(db, { sender: async (x, payload) => void got.set(x.endpoint, JSON.parse(payload).body) });
+    expect(got.get(sub(1).endpoint)).toBe("toplam 5 ₺");
   });
 
   it("Mac bildirimi açıksa abone olmasa da Mac'e yazar", async () => {

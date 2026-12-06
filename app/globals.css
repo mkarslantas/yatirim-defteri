@@ -38,6 +38,7 @@
   --font-mono: var(--font-geist-mono);
 }
 
+html,
 body {
   background: var(--background);
   color: var(--foreground);
@@ -55,6 +56,20 @@ h3 {
 .num {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/*
+ * Rakamları gizle: çerez açıksa sunucu <html data-gizli> yazar; tarayıcı tutarları **** yapıp data-maskeli
+ * ekleyene kadar sayfa görünmez. Betik bir sebeple çalışmazsa 3 sn sonra sayfa yine açılır.
+ */
+@keyframes gizli-yedek {
+  to {
+    visibility: visible;
+  }
+}
+html[data-gizli]:not([data-maskeli]) body {
+  visibility: hidden;
+  animation: gizli-yedek 0s 3s forwards;
 }
 
 /* Tarih seçici takvim simgesi koyu zeminde görünsün */
