@@ -113,7 +113,7 @@ export function Sidebar({ initial, initialClosed = [], alt }: { initial: NavMode
         <Link
           href="/islem-ekle"
           title="İşlem ekle"
-          className="flex h-10 items-center justify-center gap-2 rounded-lg bg-accent text-[15px] font-semibold text-accent-fg hover:bg-accent-strong"
+          className="flex h-9 items-center justify-center gap-2 rounded-full border border-accent/35 bg-accent/10 text-sm font-semibold text-accent hover:bg-accent/20"
         >
           <Icon name="plus" className="h-4 w-4" />
           <span className="nav-label">İşlem ekle</span>
