@@ -86,7 +86,7 @@ export function todayBrief(db: DB, scope: Scope, book: DbPriceBook, today: strin
 // ── Bildirimler ──────────────────────────────────────────────────────────────
 
 export type NotificationKind = "ozet" | "hareket" | "vade" | "kural";
-export const KIND_LABEL: Record<string, string> = { ozet: "Günlük özet", hareket: "Sert hareket", vade: "Vade", kural: "Kural" };
+export const KIND_LABEL: Record<string, string> = { ozet: "Günlük özet", hareket: "Sert hareket", vade: "Vade", kural: "Kural", rapor: "Aylık rapor" };
 /** Bir varlık bir günde bu oranı aşarsa "sert hareket" bildirimi yazılır. */
 export const SHARP_MOVE = 0.05;
 
