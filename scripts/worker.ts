@@ -1,5 +1,6 @@
 import { openDb } from "../lib/db/client";
-import { backupJob, dailyJob } from "../lib/jobs";
+import { alertJob, backupJob, dailyJob } from "../lib/jobs";
+import { deliverPending } from "../lib/push";
 import { lastDueTradingDay } from "../lib/snapshots";
 
 /**
@@ -7,6 +8,7 @@ import { lastDueTradingDay } from "../lib/snapshots";
  * - Açılışta: eksik günleri telafi (Mac uyuduysa)
  * - Her dakika: son değer kaydı gününden sonra yeni bir işlem günü 16:15 NY'yi geçtiyse eşitle + kaydet
  * - Her gece 03:00 TSİ: yedek
+ * - Her 2 dakikada: fiyat uyarıları; her dakika: yeni bildirimleri telefona / Mac'e gönder
  */
 const db = openDb();
 const log = (...a: unknown[]) => console.log(new Date().toISOString(), ...a);
@@ -14,6 +16,8 @@ const log = (...a: unknown[]) => console.log(new Date().toISOString(), ...a);
 let lastDone = "";
 let lastBackup = "";
 let running = false;
+let lastAlerts = 0;
+const ALERT_EVERY_MS = Number(process.env.ALERT_EVERY_SEC ?? 120) * 1000;
 
 async function tick() {
   if (running) return;
@@ -38,6 +42,20 @@ async function tick() {
     }
   } catch (e) {
     log("hata:", e instanceof Error ? e.message : e);
+  }
+  try {
+    if (Date.now() - lastAlerts >= ALERT_EVERY_MS) {
+      lastAlerts = Date.now();
+      for (const f of await alertJob(db)) log(`uyarı: ${f.title}`);
+    }
+  } catch (e) {
+    log("uyarı hatası:", e instanceof Error ? e.message : e);
+  }
+  try {
+    const n = await deliverPending(db);
+    if (n) log(`bildirim gönderildi: ${n}`);
+  } catch (e) {
+    log("gönderim hatası:", e instanceof Error ? e.message : e);
   } finally {
     running = false;
   }

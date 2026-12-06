@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 const ITEMS = [
+  { href: "/uyarilar", label: "Fiyat ve hedef uyarıları", sub: "Hisse, altın, coin ya da aile toplamı bir seviyeye gelince bildirim" },
   { href: "/risk", label: "Risk", sub: "Sağlık skoru, beta, yoğunluk, zirveden uzaklık" },
   { href: "/kurallar", label: "Kurallarım", sub: "Tek hisse, sektör, nakit, beta, zarar/kâr sınırların" },
   { href: "/simulator", label: "Karar Simülatörü", sub: "Satsam / alsam portföy riski nasıl değişir?" },

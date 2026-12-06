@@ -36,6 +36,13 @@
       "when": 1796492038561,
       "tag": "0004_hesap_adlari",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1796543842752,
+      "tag": "0005_fiyat_uyarilari",
+      "breakpoints": true
     }
   ]
 }

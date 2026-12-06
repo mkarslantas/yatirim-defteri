@@ -4,6 +4,8 @@ import { backupDb, pruneBackups, verifyBackup } from "./db/backup";
 import { getProvider, type PriceProvider } from "./data";
 import { fillProfiles, syncPrices } from "./data/sync";
 import { addDays } from "./engine";
+import { activeAlerts, checkAlerts, quoteTickersFor } from "./alerts";
+import type { Quote } from "./data";
 import { writeNotifications } from "./today";
 import { catchUpSnapshots, ledgerStart, rebuildSnapshots } from "./snapshots";
 
@@ -45,4 +47,17 @@ export function backupJob(db: DB, now = new Date()) {
   const check = verifyBackup(file);
   if (!check.ok) throw new Error(`Yedek bütünlük denetiminden geçmedi: ${file}`);
   return { file, tables: check.tables, removed: pruneBackups(dir, Number(process.env.BACKUP_KEEP_DAYS ?? 30)) };
+}
+
+/**
+ * Fiyat uyarılarını canlı fiyatlarla dener (worker birkaç dakikada bir). Aktif uyarı yoksa ağa çıkmaz.
+ * Sağlayıcı hata verirse hiçbir uyarı tetiklenmez; sonraki turda yeniden denenir.
+ */
+export async function alertJob(db: DB, provider: PriceProvider = getProvider(), now = new Date()) {
+  const active = activeAlerts(db);
+  if (!active.length) return [];
+  const tickers = quoteTickersFor(active.map((a) => a.ticker));
+  const quotes = new Map<string, Quote>();
+  if (tickers.length) for (const q of await provider.quotes(tickers)) if (Number.isFinite(q.last) && q.last > 0) quotes.set(q.ticker, q);
+  return checkAlerts(db, quotes, now);
 }

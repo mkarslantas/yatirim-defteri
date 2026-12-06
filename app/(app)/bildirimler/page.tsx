@@ -1,17 +1,25 @@
+import Link from "next/link";
+import { savePushPrefs } from "@/app/alert-actions";
 import { clearReadNotifications, readAllNotifications } from "@/app/notify-actions";
+import { PushPanel } from "@/components/PushPanel";
 import { getDb } from "@/lib/db/client";
+import { PUSH_KINDS, listSubscriptions, macNotifyOn, pushKinds, vapidKeys } from "@/lib/push";
 import { KIND_LABEL, listNotifications } from "@/lib/today";
 
 export const dynamic = "force-dynamic";
 
-const TONE: Record<string, string> = { ozet: "text-seafoam", hareket: "text-amber-300", vade: "text-amber-300", kural: "text-down" };
+const TONE: Record<string, string> = { ozet: "text-seafoam", hareket: "text-amber-300", vade: "text-amber-300", kural: "text-down", fiyat: "text-accent", hedef: "text-up" };
 /** Kayıt zamanı UTC; İstanbul saatiyle gösterilir. */
 const when = (s: string) =>
   new Date(s).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" });
 
-/** Bildirim kutusu: günlük özet, sert hareket, mevduat vadesi ve kural uyarıları. */
-export default function NotificationsPage() {
-  const rows = listNotifications(getDb());
+/** Bildirim kutusu: günlük özet, sert hareket, mevduat vadesi, kural, fiyat ve hedef uyarıları. */
+export default async function NotificationsPage({ searchParams }: { searchParams: Promise<{ kaydedildi?: string }> }) {
+  const { kaydedildi } = await searchParams;
+  const db = getDb();
+  const rows = listNotifications(db);
+  const kinds = new Set(pushKinds(db));
+  const devices = listSubscriptions(db);
   const unread = rows.filter((r) => !r.read).length;
   return (
     <div className="space-y-4">
@@ -34,7 +42,8 @@ export default function NotificationsPage() {
       </div>
       {rows.length === 0 ? (
         <p className="rounded-lg border border-border bg-surface p-4 text-sm text-muted">
-          Henüz bildirim yok. Her işlem günü kapanışından sonra günlük özet, %5&apos;i aşan hareketler, 7 gün içinde dolan mevduat vadeleri ve aşılan kurallar buraya yazılır.
+          Henüz bildirim yok. Her işlem günü kapanışından sonra günlük özet, %5&apos;i aşan hareketler, 7 gün içinde dolan mevduat vadeleri, aşılan kurallar ve
+          tetiklenen <Link href="/uyarilar" className="text-seafoam hover:underline">fiyat uyarıları</Link> buraya yazılır.
         </p>
       ) : (
         <ul className="divide-y divide-border rounded-xl border border-border bg-surface text-sm">
@@ -48,12 +57,40 @@ export default function NotificationsPage() {
                     <span className={TONE[r.kind] ?? ""}>{KIND_LABEL[r.kind] ?? r.kind}</span> · {when(r.createdAt)}
                   </span>
                 </div>
-                {r.body && <p className="num text-muted">{r.body}</p>}
+                {r.body && <p className="break-words text-muted [font-variant-numeric:tabular-nums]">{r.body}</p>}
               </div>
             </li>
           ))}
         </ul>
       )}
+
+      <section id="telefon" className="space-y-3 rounded-xl border border-border bg-surface p-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-medium">Telefona ve Mac&apos;e bildirim</h2>
+          <Link href="/uyarilar" className="text-sm text-seafoam hover:underline">
+            Fiyat ve hedef uyarıları →
+          </Link>
+        </div>
+        <PushPanel publicKey={vapidKeys(db).publicKey} devices={devices.length} />
+        {devices.length > 0 && <p className="text-xs text-muted">Cihazlar: {devices.map((d) => d.label ?? "cihaz").join(", ")}</p>}
+        {kaydedildi && <p className="text-xs text-up">Kaydedildi.</p>}
+        <form action={savePushPrefs} className="space-y-2 border-t border-border pt-3 text-sm">
+          <p className="text-muted">Dışarıya gönderilecek bildirimler:</p>
+          <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+            {PUSH_KINDS.map((k) => (
+              <label key={k} className="flex items-center gap-1.5">
+                <input type="checkbox" name={`k:${k}`} value="1" defaultChecked={kinds.has(k)} className="accent-[var(--accent)]" />
+                {KIND_LABEL[k] ?? k}
+              </label>
+            ))}
+          </div>
+          <label className="flex items-center gap-1.5">
+            <input type="checkbox" name="mac" value="1" defaultChecked={macNotifyOn(db)} className="accent-[var(--accent)]" />
+            Mac&apos;in bildirim merkezine de yaz
+          </label>
+          <button className="rounded-md border border-border px-3 py-1.5 hover:bg-background">Kaydet</button>
+        </form>
+      </section>
     </div>
   );
 }
