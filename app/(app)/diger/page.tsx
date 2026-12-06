@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 const ITEMS = [
+  { href: "/rapor", label: "Aylık rapor", sub: "Ay sonu toplam, getiri, dağılım değişimi ve kişiler" },
   { href: "/risk", label: "Risk", sub: "Sağlık skoru, beta, yoğunluk, zirveden uzaklık" },
   { href: "/kurallar", label: "Kurallarım", sub: "Tek hisse, sektör, nakit, beta, zarar/kâr sınırların" },
   { href: "/simulator", label: "Karar Simülatörü", sub: "Satsam / alsam portföy riski nasıl değişir?" },

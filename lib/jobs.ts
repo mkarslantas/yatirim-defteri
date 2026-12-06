@@ -3,6 +3,7 @@ import { backupConfig, backupDb, copyOffsite, offsiteConfig, pruneBackups, verif
 import { getProvider, type PriceProvider } from "./data";
 import { fillProfiles, syncPrices } from "./data/sync";
 import { addDays } from "./engine";
+import { writeMonthNotification } from "./report";
 import { writeBackupNotification, writeNotifications } from "./today";
 import { catchUpSnapshots, ledgerStart, rebuildSnapshots } from "./snapshots";
 
@@ -15,6 +16,7 @@ export async function dailyJob(db: DB, provider: PriceProvider = getProvider(), 
   let notes = 0;
   try {
     notes = writeNotifications(db, { now });
+    if (writeMonthNotification(db, now)) notes++;
   } catch (e) {
     console.error("bildirim yazılamadı:", e);
   }

@@ -326,7 +326,7 @@ export const aiUsage = sqliteTable(
   "ai_usage",
   {
     date: text("date").notNull(),
-    feature: text("feature", { enum: ["ask", "analysis", "vision", "news", "porttech"] }).notNull(),
+    feature: text("feature", { enum: ["ask", "analysis", "vision", "news", "porttech", "rapor"] }).notNull(),
     count: integer("count").notNull().default(0),
     inputTokens: integer("input_tokens").notNull().default(0),
     outputTokens: integer("output_tokens").notNull().default(0),
