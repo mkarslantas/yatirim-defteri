@@ -85,8 +85,8 @@ export function todayBrief(db: DB, scope: Scope, book: DbPriceBook, today: strin
 
 // ── Bildirimler ──────────────────────────────────────────────────────────────
 
-export type NotificationKind = "ozet" | "hareket" | "vade" | "kural";
-export const KIND_LABEL: Record<string, string> = { ozet: "Günlük özet", hareket: "Sert hareket", vade: "Vade", kural: "Kural" };
+export type NotificationKind = "ozet" | "hareket" | "vade" | "kural" | "yedek";
+export const KIND_LABEL: Record<string, string> = { ozet: "Günlük özet", hareket: "Sert hareket", vade: "Vade", kural: "Kural", yedek: "Yedek" };
 /** Bir varlık bir günde bu oranı aşarsa "sert hareket" bildirimi yazılır. */
 export const SHARP_MOVE = 0.05;
 
@@ -116,6 +116,9 @@ export function writeRuleNotifications(db: DB, violations: RuleNote[], now: Date
   for (const v of violations) if (push(db, "kural", `Kural aşıldı: ${v.label}`, v.detail, 7, now)) n++;
   return n;
 }
+
+/** Yedek hatası bildirimi (aynı başlık günde bir kez). */
+export const writeBackupNotification = (db: DB, title: string, body: string, now: Date = new Date()) => push(db, "yedek", title, body, 1, now);
 
 /**
  * Günün bildirimlerini yazar (aile kapsamı): son işlem gününün özeti, sert hareketler ve yaklaşan

@@ -1,10 +1,9 @@
-import path from "node:path";
 import type { DB } from "./db/client";
-import { backupDb, pruneBackups, verifyBackup } from "./db/backup";
+import { backupConfig, backupDb, copyOffsite, offsiteConfig, pruneBackups, verifyBackup, type Env } from "./db/backup";
 import { getProvider, type PriceProvider } from "./data";
 import { fillProfiles, syncPrices } from "./data/sync";
 import { addDays } from "./engine";
-import { writeNotifications } from "./today";
+import { writeBackupNotification, writeNotifications } from "./today";
 import { catchUpSnapshots, ledgerStart, rebuildSnapshots } from "./snapshots";
 
 /** Fiyatları eşitler ve eksik değer kayıtlarını yazar. Worker ve elle çalıştırma aynı yolu kullanır. */
@@ -38,11 +37,46 @@ export async function backfillFrom(db: DB, date: string, provider: PriceProvider
   }
 }
 
-export function backupJob(db: DB, now = new Date()) {
-  const dir = process.env.BACKUP_DIR ?? path.join(process.cwd(), "data", "backups");
+/**
+ * Gece yedeği: veritabanının tutarlı kopyası (VACUUM INTO) bu bilgisayardaki yedek klasörüne
+ * yazılır, doğrulanır ve döndürülür; sonra makine dışı klasöre (varsayılan iCloud Drive) kopyalanır.
+ * İkinci kopya başarısız olursa yerel yedek yine geçerlidir; hata bildirim kutusuna yazılır.
+ */
+export function backupJob(db: DB, now = new Date(), env: Env = process.env) {
+  const cfg = backupConfig(env);
   const date = now.toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" });
-  const file = backupDb(db.$client, dir, date);
-  const check = verifyBackup(file);
-  if (!check.ok) throw new Error(`Yedek bütünlük denetiminden geçmedi: ${file}`);
-  return { file, tables: check.tables, removed: pruneBackups(dir, Number(process.env.BACKUP_KEEP_DAYS ?? 30)) };
+  let file: string;
+  let tables: number;
+  let removed: string[];
+  try {
+    file = backupDb(db.$client, cfg.dir, date);
+    const check = verifyBackup(file);
+    if (!check.ok) throw new Error(`Yedek bütünlük denetiminden geçmedi: ${file}`);
+    tables = check.tables;
+    removed = pruneBackups(cfg.dir, cfg.keepDays, cfg.keepMonths);
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    safeNotify(db, "Gece yedeği alınamadı", msg, now);
+    throw e;
+  }
+  const off = offsiteConfig(env);
+  let copy: { file: string; removed: string[] } | null = null;
+  let copyError: string | null = null;
+  if (off.dir) {
+    try {
+      copy = copyOffsite(file, off.dir, off.keepDays, off.keepMonths);
+    } catch (e) {
+      copyError = e instanceof Error ? e.message : String(e);
+      safeNotify(db, "Yedeğin iCloud kopyası yazılamadı", `${copyError} · Yerel yedek alındı: ${file}`, now);
+    }
+  }
+  return { file, tables, removed, copy, copyError, copySkipped: off.dir ? null : off.reason };
+}
+
+function safeNotify(db: DB, title: string, body: string, now: Date) {
+  try {
+    writeBackupNotification(db, title, body, now);
+  } catch (e) {
+    console.error("bildirim yazılamadı:", e);
+  }
 }

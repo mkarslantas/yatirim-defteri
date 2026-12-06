@@ -1,3 +1,4 @@
+import "../lib/env-file";
 import { openDb } from "../lib/db/client";
 import { backupJob, dailyJob } from "../lib/jobs";
 import { lastDueTradingDay } from "../lib/snapshots";
@@ -13,6 +14,7 @@ const log = (...a: unknown[]) => console.log(new Date().toISOString(), ...a);
 
 let lastDone = "";
 let lastBackup = "";
+let backupRetryAt = 0;
 let running = false;
 
 async function tick() {
@@ -28,13 +30,23 @@ async function tick() {
       // Fiyat çekilemediyse bir sonraki dakikada yeniden dene.
       if (!failed.length) lastDone = due;
     }
+  } catch (e) {
+    log("hata:", e instanceof Error ? e.message : e);
+  }
+  // Yedek eşitlemeden bağımsız: fiyat çekilemese de alınır.
+  try {
     const now = new Date();
     const trDate = now.toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" });
     const trHour = Number(now.toLocaleString("en-US", { timeZone: "Europe/Istanbul", hour: "2-digit", hourCycle: "h23" }));
-    if (trHour >= 3 && lastBackup !== trDate) {
+    if (trHour >= 3 && lastBackup !== trDate && now.getTime() >= backupRetryAt) {
+      // Hata olursa bir saat sonra yeniden dener (bildirim günde bir kez yazılır).
+      backupRetryAt = now.getTime() + 3_600_000;
       const b = backupJob(db, now);
-      log(`yedek: ${b.file}`);
       lastBackup = trDate;
+      log(`yedek: ${b.file}`);
+      if (b.copy) log(`yedek kopyası: ${b.copy.file}`);
+      else if (b.copyError) log(`hata: yedek kopyası yazılamadı: ${b.copyError}`);
+      else log(`yedek kopyası yok: ${b.copySkipped}`);
     }
   } catch (e) {
     log("hata:", e instanceof Error ? e.message : e);

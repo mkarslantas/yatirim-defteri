@@ -5,12 +5,13 @@
  *   pnpm geri-yukle <no|dosya> --evet  seçilen yedeği geri yükle (önce mevcut hâlin yedeği alınır)
  * Yedek klasörü: BACKUP_DIR ya da data/backups. Uygulama açıkken de çalışır; sonra sayfayı yenile.
  */
+import "../lib/env-file";
 import path from "node:path";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import { DEFAULT_DB_PATH, openDb } from "../lib/db/client";
-import { listBackups, restoreBackup, snapshotBackup } from "../lib/db/backup";
+import { backupConfig, listBackups, restoreBackup, snapshotBackup } from "../lib/db/backup";
 
-const dir = process.env.BACKUP_DIR ?? path.join(process.cwd(), "data", "backups");
+const { dir } = backupConfig();
 const cmd = process.argv[2];
 const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1).replace(".", ",")} MB`;
 const when = (d: Date) => d.toLocaleString("tr-TR", { timeZone: "Europe/Istanbul", dateStyle: "short", timeStyle: "short" });

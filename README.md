@@ -24,7 +24,7 @@ Mac mini'de sürekli çalıştırma ve telefondan erişim: [`docs/KURULUM-MAC.md
 | `pnpm typecheck` / `pnpm lint` | Tip ve kod denetimi |
 | `pnpm build` | Üretim derlemesi |
 | `pnpm db:seed` | Seed'i içe aktarır (ikinci çalıştırma hiçbir şey değiştirmez) |
-| `pnpm db:backup` | `VACUUM INTO` ile günlük yedek, bütünlük denetimi, 30 günden eskileri siler |
+| `pnpm db:backup` | Gece yedeğini şimdi çalıştırır: `VACUUM INTO`, bütünlük denetimi, döndürme (30 gün + 12 ay) ve iCloud Drive kopyası |
 | `pnpm db:generate` | Şema değişince yeni SQL göçü üretir |
 | `pnpm prices:sync` | Fiyat, kur ve kıyas serilerini eşitler, eksik değer kayıtlarını yazar |
 | `pnpm prices:check-opening` | Sonradan eklenen açılış hisselerinin değerini (giriş fiyatı / kapanış) 9.696 $ ile karşılaştırır |

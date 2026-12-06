@@ -1,5 +1,6 @@
 import Database from "better-sqlite3";
-import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 
 export const BACKUP_RE = /^portfolio-(\d{4}-\d{2}-\d{2})\.db$/;
@@ -16,12 +17,70 @@ export function backupDb(sqlite: Database.Database, dir: string, date: string): 
   return target;
 }
 
-/** En yeni `keep` günlük yedeği tutar, gerisini siler (§11: 30 gün). */
-export function pruneBackups(dir: string, keep = 30): string[] {
+/**
+ * Yedek döndürme: en yeni `keep` günlük yedeği tutar; ayrıca son `months` ayın her birinden
+ * ayın son yedeğini saklar (uzun dönem geri dönüş için). Gerisini siler.
+ */
+export function pruneBackups(dir: string, keep = 30, months = 12): string[] {
   const files = readdirSync(dir).filter((f) => BACKUP_RE.test(f)).sort();
-  const remove = files.slice(0, Math.max(0, files.length - keep));
+  const keepSet = new Set(files.slice(Math.max(0, files.length - keep)));
+  const lastOfMonth = new Map<string, string>();
+  for (const f of files) lastOfMonth.set(BACKUP_RE.exec(f)![1].slice(0, 7), f);
+  for (const f of [...lastOfMonth.values()].slice(-months)) keepSet.add(f);
+  const remove = files.filter((f) => !keepSet.has(f));
   for (const f of remove) rmSync(path.join(dir, f));
   return remove;
+}
+
+/** Ortam değişkenleri (testte düz nesne verilebilir). */
+export type Env = Record<string, string | undefined>;
+
+const num = (v: string | undefined, d: number) => (v && Number.isFinite(Number(v)) ? Number(v) : d);
+
+/** Bu bilgisayardaki yedek klasörü ve saklama süreleri (.env.local: BACKUP_DIR, BACKUP_KEEP_DAYS, BACKUP_KEEP_MONTHS). */
+export function backupConfig(env: Env = process.env) {
+  return {
+    dir: env.BACKUP_DIR || path.join(process.cwd(), "data", "backups"),
+    keepDays: num(env.BACKUP_KEEP_DAYS, 30),
+    keepMonths: num(env.BACKUP_KEEP_MONTHS, 12),
+  };
+}
+
+/** macOS'ta iCloud Drive'ın yerel klasörü. */
+export const ICLOUD_DRIVE = path.join(os.homedir(), "Library", "Mobile Documents", "com~apple~CloudDocs");
+export const OFFSITE_FOLDER = "Yatırım Defterim Yedekleri";
+
+/**
+ * Makine dışı (ikinci) kopya ayarı. BACKUP_COPY_DIR verilmişse orası; "kapali" ise kapalı.
+ * Verilmemişse macOS'ta iCloud Drive varsa "iCloud Drive/Yatırım Defterim Yedekleri".
+ */
+export function offsiteConfig(env: Env = process.env, icloud = ICLOUD_DRIVE, platform = process.platform) {
+  const raw = env.BACKUP_COPY_DIR?.trim();
+  const keepDays = num(env.BACKUP_COPY_KEEP_DAYS, 14);
+  const keepMonths = num(env.BACKUP_COPY_KEEP_MONTHS, 12);
+  if (raw && /^(kapali|kapalı|off|0|false)$/i.test(raw)) return { dir: null, reason: "kapalı (BACKUP_COPY_DIR=kapali)", keepDays, keepMonths };
+  if (raw) return { dir: raw.replace(/^~(?=\/|$)/, os.homedir()), reason: "BACKUP_COPY_DIR", keepDays, keepMonths };
+  if (platform === "darwin" && existsSync(icloud)) return { dir: path.join(icloud, OFFSITE_FOLDER), reason: "iCloud Drive", keepDays, keepMonths };
+  return { dir: null, reason: "iCloud Drive bulunamadı; BACKUP_COPY_DIR ile bir klasör ver", keepDays, keepMonths };
+}
+
+/**
+ * Doğrulanmış bir yedeği ikinci klasöre kopyalar: önce geçici adla yazar, kopyayı doğrular,
+ * sonra asıl adına taşır (iCloud yarım dosya eşitlemesin). Ardından o klasörü döndürür.
+ */
+export function copyOffsite(file: string, dir: string, keepDays = 14, keepMonths = 12) {
+  mkdirSync(dir, { recursive: true });
+  const name = path.basename(file);
+  const tmp = path.join(dir, `.${name}.yaziliyor`);
+  const target = path.join(dir, name);
+  try {
+    copyFileSync(file, tmp);
+    if (!verifyBackup(tmp).ok) throw new Error(`Kopya bütünlük denetiminden geçmedi: ${tmp}`);
+    renameSync(tmp, target);
+  } finally {
+    rmSync(tmp, { force: true });
+  }
+  return { file: target, removed: pruneBackups(dir, keepDays, keepMonths) };
 }
 
 /** Yedeğin açılabildiğini ve bütünlük denetiminden geçtiğini doğrular. */
