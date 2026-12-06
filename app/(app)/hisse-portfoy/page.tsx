@@ -39,34 +39,31 @@ export default async function PortfolioPage() {
 
   return (
     <div className="space-y-5">
-      {/* Kısayollar */}
-      <nav className="flex gap-2 overflow-x-auto pb-1 text-sm">
-        <Link href="/islem-ekle?tur=hisse" className="shrink-0 rounded-md bg-accent px-3 py-1.5 font-medium text-accent-fg hover:bg-accent-strong">
-          + İşlem ekle
-        </Link>
-        <Link href="/islem-ekle?tur=nakit" className="shrink-0 rounded-md border border-border px-3 py-1.5 text-muted hover:text-foreground">
-          Nakit işlemi
-        </Link>
-        <Link href="/islemler" className="shrink-0 rounded-md border border-border px-3 py-1.5 text-muted hover:text-foreground">
-          İşlemlerim ({p.recent.count})
-        </Link>
-        <Link href="/kapananlar" className="shrink-0 rounded-md border border-border px-3 py-1.5 text-muted hover:text-foreground">
-          Kapananlar
-        </Link>
-        <Link href="/vergi" className="shrink-0 rounded-md border border-border px-3 py-1.5 text-muted hover:text-foreground">
-          Vergi dökümü
-        </Link>
-      </nav>
-
-      {/* Fiyat durumu */}
-      <div className="flex items-center gap-2 rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-muted">
-        <span className={`h-2 w-2 rounded-full ${p.delayed ? "bg-amber-400" : "bg-[var(--up)]"}`} />
-        {p.delayed ? (
-          <span>Son kapanış fiyatları · {p.asOf ? trDate(p.asOf.slice(0, 10)) : "bilinmiyor"} (canlı fiyat alınamadı)</span>
-        ) : (
-          <span>Canlı fiyat · {p.asOf ? trTime(new Date(p.asOf)) : ""}</span>
-        )}
-        {p.usdTry && <span className="num ml-auto">USD/TRY {p.usdTry.toFixed(4).replace(".", ",")}</span>}
+      {/* Tek satır: sade bağlantılar solda, fiyat durumu sağda ("İşlem ekle" sol menünün altında) */}
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+        <nav className="flex gap-x-4 overflow-x-auto text-muted">
+          <Link href="/islem-ekle?tur=nakit" className="shrink-0 hover:text-foreground">
+            Nakit işlemi
+          </Link>
+          <Link href="/islemler" className="shrink-0 hover:text-foreground">
+            İşlemlerim <span className="num">({p.recent.count})</span>
+          </Link>
+          <Link href="/kapananlar" className="shrink-0 hover:text-foreground">
+            Kapananlar
+          </Link>
+          <Link href="/vergi" className="shrink-0 hover:text-foreground">
+            Vergi dökümü
+          </Link>
+        </nav>
+        <div className="ml-auto flex items-center gap-2 text-xs text-muted">
+          <span className={`h-2 w-2 rounded-full ${p.delayed ? "bg-amber-400" : "bg-[var(--up)]"}`} />
+          {p.delayed ? (
+            <span>Son kapanış · {p.asOf ? trDate(p.asOf.slice(0, 10)) : "bilinmiyor"} (canlı fiyat alınamadı)</span>
+          ) : (
+            <span>Canlı · {p.asOf ? trTime(new Date(p.asOf)) : ""}</span>
+          )}
+          {p.usdTry && <span className="num">· USD/TRY {p.usdTry.toFixed(4).replace(".", ",")}</span>}
+        </div>
       </div>
 
       {/* Özet + dönemler */}
