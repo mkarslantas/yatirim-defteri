@@ -177,11 +177,12 @@ export function MobileTabs() {
 }
 
 /**
- * Sayfa başlığı (örnek platform tarzı): küçük harfli bölüm etiketi + büyük başlık. Kendi <h1>'i olan
- * sayfalarda yalnız etiket yazılır (başlığı sayfa verir); Genel Bakış kendi başlığını çizer.
+ * Sayfa başlığı (örnek platform tarzı): küçük harfli bölüm etiketi + başlık. Tablet ve masaüstünde üst çubuğun
+ * boş sol tarafında durur ("ust"), telefonda sayfanın başında ("govde"). Kendi <h1>'i olan sayfalarda yalnız
+ * etiket yazılır (başlığı sayfa verir); Genel Bakış kendi başlığını çizer.
  */
 const OWN_H1 = ["/analiz", "/islemler", "/kapananlar", "/kurallar", "/porttech", "/rapor", "/risk", "/simulator", "/uyarilar", "/yedekler"];
-export function SayfaBasligi() {
+export function SayfaBasligi({ yer }: { yer: "ust" | "govde" }) {
   const path = usePathname();
   if (path === "/") return null;
   const group = NAV_GROUPS.find((g) => g.items.some((i) => i.href === path || path.startsWith(i.href + "/")));
@@ -189,9 +190,17 @@ export function SayfaBasligi() {
   const title = path === "/islem-ekle" ? "İşlem ekle" : item?.label;
   if (!title) return null;
   const own = OWN_H1.some((h) => path === h || path.startsWith(h + "/"));
+  const etiket = path === "/islem-ekle" ? "Kayıtlar" : group?.title;
+  if (yer === "ust")
+    return (
+      <div className="mr-auto hidden min-w-0 md:block">
+        <div className="etiket">{etiket}</div>
+        {!own && <h1 className="truncate text-[1.375rem] leading-7 font-bold tracking-[-0.02em]">{title}</h1>}
+      </div>
+    );
   return (
-    <div className={own ? "mb-1" : ""}>
-      <div className="etiket">{path === "/islem-ekle" ? "Kayıtlar" : group?.title}</div>
+    <div className={`md:hidden ${own ? "mb-1" : ""}`}>
+      <div className="etiket">{etiket}</div>
       {!own && <h1 className="mt-1">{title}</h1>}
     </div>
   );
