@@ -40,7 +40,7 @@ export function Sidebar({ initial }: { initial: NavMode }) {
   }
 
   return (
-    <aside data-nav={mode} className="side sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border bg-surface-2 md:flex">
+    <aside data-nav={mode} className="side sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border bg-surface-2 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] md:flex">
       <div className="flex h-[61px] items-center gap-2 border-b border-border px-3">
         <Link href="/" title="Yatırım Defteri" className="flex min-w-0 items-center gap-2 font-semibold">
           <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent text-sm font-bold text-accent-fg">
