@@ -1,17 +1,23 @@
-import path from "node:path";
+import "../lib/env-file";
 import { openDb } from "../lib/db/client";
-import { backupDb, pruneBackups, verifyBackup } from "../lib/db/backup";
+import { backupJob } from "../lib/jobs";
 
-/** Günlük yedek (§11). launchd/systemd ile her gece çalıştırılır. */
-const dir = process.env.BACKUP_DIR ?? path.join(process.cwd(), "data", "backups");
-const date = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" });
+/**
+ * Gece yedeğini şimdi elle çalıştırır (`pnpm db:backup`): worker'ın her gece 03:00'te yaptığının
+ * aynısı. Yerel yedek + makine dışı kopya (varsayılan iCloud Drive). Ayarı denemek için kullanışlı.
+ */
 const db = openDb();
-const file = backupDb(db.$client, dir, date);
-db.$client.close();
-const check = verifyBackup(file);
-if (!check.ok) {
-  console.error(`Yedek bütünlük denetiminden geçmedi: ${file}`);
-  process.exit(1);
+try {
+  const r = backupJob(db);
+  console.log(`Yedek: ${r.file} (${r.tables} tablo)${r.removed.length ? `, silinen eski yedek: ${r.removed.length}` : ""}`);
+  if (r.copy) console.log(`Makine dışı kopya: ${r.copy.file}${r.copy.removed.length ? `, silinen eski kopya: ${r.copy.removed.length}` : ""}`);
+  else if (r.copyError) {
+    console.error(`Makine dışı kopya YAZILAMADI: ${r.copyError}`);
+    process.exitCode = 1;
+  } else console.log(`Makine dışı kopya yok: ${r.copySkipped}`);
+} catch (e) {
+  console.error(e instanceof Error ? e.message : e);
+  process.exitCode = 1;
+} finally {
+  db.$client.close();
 }
-const removed = pruneBackups(dir, Number(process.env.BACKUP_KEEP_DAYS ?? 30));
-console.log(`Yedek: ${file} (${check.tables} tablo)${removed.length ? `, silinen eski yedek: ${removed.length}` : ""}`);

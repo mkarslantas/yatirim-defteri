@@ -1,7 +1,9 @@
+import "../lib/env-file";
 import { openDb } from "../lib/db/client";
 import { alertJob, backupJob, dailyJob } from "../lib/jobs";
 import { deliverPending } from "../lib/push";
 import { lastDueTradingDay } from "../lib/snapshots";
+import { defaultAutoOptions, midasAutoRun } from "../lib/import/midas-auto";
 
 /**
  * Uzun yaşayan zamanlanmış işler süreci (`pnpm worker`, §5). Tek yazıcı budur.
@@ -9,20 +11,35 @@ import { lastDueTradingDay } from "../lib/snapshots";
  * - Her dakika: son değer kaydı gününden sonra yeni bir işlem günü 16:15 NY'yi geçtiyse eşitle + kaydet
  * - Her gece 03:00 TSİ: yedek
  * - Her 2 dakikada: fiyat uyarıları; her dakika: yeni bildirimleri telefona / Mac'e gönder
+ * - 5 dakikada bir: yeni Midas ekstresi (İndirilenler ya da midas/<Ad>) varsa içe aktar (MIDAS_OTOMATIK=0 kapatır)
  */
 const db = openDb();
 const log = (...a: unknown[]) => console.log(new Date().toISOString(), ...a);
 
 let lastDone = "";
 let lastBackup = "";
+let backupRetryAt = 0;
 let running = false;
 let lastAlerts = 0;
 const ALERT_EVERY_MS = Number(process.env.ALERT_EVERY_SEC ?? 120) * 1000;
+let lastMidas = 0;
+const MIDAS_EVERY = 5 * 60_000;
+const midasOn = process.env.MIDAS_OTOMATIK !== "0";
 
 async function tick() {
   if (running) return;
   running = true;
   try {
+    // Fiyat eşitlemesi hata verse de ekstreler işlensin diye önce
+    if (midasOn && Date.now() - lastMidas >= MIDAS_EVERY) {
+      lastMidas = Date.now();
+      try {
+        const r = await midasAutoRun(db, { ...defaultAutoOptions(), log: (l) => log(`midas: ${l}`) });
+        if (r.imported.length) log(`midas: ${r.imported.map((i) => i.account).join(", ")} güncellendi`);
+      } catch (e) {
+        log("midas hata:", e instanceof Error ? e.message : e);
+      }
+    }
     const due = lastDueTradingDay();
     if (due !== lastDone) {
       const { sync, snaps } = await dailyJob(db);
@@ -32,13 +49,23 @@ async function tick() {
       // Fiyat çekilemediyse bir sonraki dakikada yeniden dene.
       if (!failed.length) lastDone = due;
     }
+  } catch (e) {
+    log("hata:", e instanceof Error ? e.message : e);
+  }
+  // Yedek eşitlemeden bağımsız: fiyat çekilemese de alınır.
+  try {
     const now = new Date();
     const trDate = now.toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" });
     const trHour = Number(now.toLocaleString("en-US", { timeZone: "Europe/Istanbul", hour: "2-digit", hourCycle: "h23" }));
-    if (trHour >= 3 && lastBackup !== trDate) {
+    if (trHour >= 3 && lastBackup !== trDate && now.getTime() >= backupRetryAt) {
+      // Hata olursa bir saat sonra yeniden dener (bildirim günde bir kez yazılır).
+      backupRetryAt = now.getTime() + 3_600_000;
       const b = backupJob(db, now);
-      log(`yedek: ${b.file}`);
       lastBackup = trDate;
+      log(`yedek: ${b.file}`);
+      if (b.copy) log(`yedek kopyası: ${b.copy.file}`);
+      else if (b.copyError) log(`hata: yedek kopyası yazılamadı: ${b.copyError}`);
+      else log(`yedek kopyası yok: ${b.copySkipped}`);
     }
   } catch (e) {
     log("hata:", e instanceof Error ? e.message : e);

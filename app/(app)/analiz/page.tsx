@@ -17,7 +17,7 @@ const when = (iso: string) => new Date(iso.replace(" ", "T") + (iso.endsWith("Z"
 const tone = (v: number | null | undefined) => (v == null ? "" : v < 0 ? "text-down" : v > 0 ? "text-up" : "");
 
 const DOT: Record<Narrative["sections"][number]["verdict"], string> = { green: "🟢", yellow: "🟡", red: "🔴" };
-const FEATURE_TR: Record<string, string> = { analysis: "Analiz", ask: "Soru", vision: "Görüntü okuma", news: "Haber", porttech: "Porttech" };
+const FEATURE_TR: Record<string, string> = { analysis: "Analiz", ask: "Soru", vision: "Görüntü okuma", news: "Haber", porttech: "Porttech", rapor: "Aylık rapor" };
 
 /** Kişisel analiz (§9.5) + Portföyüne sor. Sayılar payload'dan, anlatı Claude'dan. */
 export default async function AnalysisPage({ searchParams }: { searchParams: Promise<{ id?: string }> }) {

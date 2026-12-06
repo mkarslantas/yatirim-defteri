@@ -7,7 +7,7 @@ import type { DB } from "../db/client";
 import { aiUsage, appSettings } from "../db/schema";
 import { istanbulToday } from "../family-write";
 
-export type Feature = "ask" | "analysis" | "vision" | "news" | "porttech";
+export type Feature = "ask" | "analysis" | "vision" | "news" | "porttech" | "rapor";
 
 /** Varsayılan model (§1). `ANTHROPIC_MODEL` ile değişir. */
 export const MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";

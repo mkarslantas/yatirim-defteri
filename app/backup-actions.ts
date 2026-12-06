@@ -1,12 +1,11 @@
 "use server";
 
-import path from "node:path";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { DEFAULT_DB_PATH, getDb } from "@/lib/db/client";
-import { restoreBackup, snapshotBackup } from "@/lib/db/backup";
+import { backupConfig, restoreBackup, snapshotBackup } from "@/lib/db/backup";
 
-const dir = () => process.env.BACKUP_DIR ?? path.join(process.cwd(), "data", "backups");
+const dir = () => backupConfig().dir;
 const back = (msg: string, ok = true): never => redirect(`/yedekler?${ok ? "ok" : "hata"}=${encodeURIComponent(msg)}`);
 
 /** Şimdi yedek al. */
