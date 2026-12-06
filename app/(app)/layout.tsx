@@ -36,7 +36,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </div>
       <Sidebar initial={navMode} initialClosed={parseClosed(jar.get(MENU_CLOSED_COOKIE)?.value)} />
       <div className="min-w-0 flex-1 pb-24 md:pb-10">
-        <header className="sticky top-0 z-10 flex min-h-[calc(61px+var(--ust))] flex-wrap items-center justify-between gap-3 border-b border-border bg-background px-4 pb-3 pt-[calc(0.75rem+var(--ust))] md:justify-end md:px-6">
+        <header className="sticky top-0 z-10 flex min-h-[calc(61px+var(--ust))] flex-wrap items-center justify-between gap-3 border-b border-border bg-[#080c12] px-4 pb-3 pt-[calc(0.75rem+var(--ust))] md:justify-end md:px-6">
           <Link href="/" className="flex items-center gap-2 font-semibold md:hidden">
             <Logo className="h-7 w-7 shrink-0" />
             Yatırım Defteri

@@ -176,7 +176,7 @@ describe("telefona gönderim", () => {
     note(db, "rapor", "Kasım raporu hazır");
     const got: { title: string; url: string }[] = [];
     expect(await deliverPending(db, { sender: async (_x, payload) => void got.push(JSON.parse(payload)) })).toBe(3);
-    expect(got.map((g) => g.url)).toEqual(["/yedekler", "/bildirimler", "/rapor"]);
+    expect(got.map((g) => g.url)).toEqual(["/yedekler", "/islemler", "/rapor"]);
   });
 
   it("Mac bildirimi açıksa abone olmasa da Mac'e yazar", async () => {

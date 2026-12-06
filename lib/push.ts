@@ -126,7 +126,9 @@ export function macNotify(title: string, body: string): Promise<void> {
   return new Promise((resolve) => execFile("osascript", ["-e", script], () => resolve()));
 }
 
-const URL_OF: Record<string, string> = { fiyat: "/uyarilar", hedef: "/uyarilar", kural: "/kurallar", vade: "/mevduat", hareket: "/", ozet: "/", rapor: "/rapor", yedek: "/yedekler", midas: "/bildirimler" };
+const URL_OF: Record<string, string> = { fiyat: "/uyarilar", hedef: "/uyarilar", kural: "/kurallar", vade: "/mevduat", hareket: "/", ozet: "/", rapor: "/rapor", yedek: "/yedekler", midas: "/islemler" };
+/** Bildirime tıklanınca gidilecek sayfa (telefon bildirimi ve Bildirimler listesi aynı yeri açar). */
+export const notificationUrl = (kind: string) => URL_OF[kind] ?? "/bildirimler";
 
 /**
  * Henüz gönderilmemiş bildirimleri telefona ve Mac'e gönderir. İlk çalıştırmada eski bildirimler
@@ -147,7 +149,7 @@ export async function deliverPending(db: DB, opts: { sender?: Sender; mac?: (t: 
   let n = 0;
   for (const r of rows) {
     if (kinds.has(r.kind)) {
-      if (hasSubs) await sendToAll(db, { title: r.title, body: r.body ?? "", url: URL_OF[r.kind] ?? "/bildirimler", tag: `n${r.id}` }, opts.sender);
+      if (hasSubs) await sendToAll(db, { title: r.title, body: r.body ?? "", url: notificationUrl(r.kind), tag: `n${r.id}` }, opts.sender);
       if (mac) await (opts.mac ?? macNotify)(r.title, r.body ?? "");
       n++;
     }

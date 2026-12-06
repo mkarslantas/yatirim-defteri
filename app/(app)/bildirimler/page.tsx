@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { savePushPrefs } from "@/app/alert-actions";
-import { clearReadNotifications, readAllNotifications } from "@/app/notify-actions";
+import { clearReadNotifications, openNotification, readAllNotifications } from "@/app/notify-actions";
 import { PushPanel } from "@/components/PushPanel";
 import { getDb } from "@/lib/db/client";
 import { PUSH_KINDS, listSubscriptions, macNotifyOn, pushKinds, vapidKeys } from "@/lib/push";
@@ -50,17 +50,27 @@ export default async function NotificationsPage({ searchParams }: { searchParams
       ) : (
         <ul className="divide-y divide-border rounded-xl border border-border bg-surface text-sm">
           {rows.map((r) => (
-            <li key={r.id} className={`flex gap-3 px-4 py-3 ${r.read ? "opacity-60" : ""}`}>
-              <span aria-hidden className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${r.read ? "bg-border" : "bg-accent"}`} />
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                  <span className="font-medium">{r.title}</span>
-                  <span className="text-xs text-muted">
-                    <span className={TONE[r.kind] ?? ""}>{KIND_LABEL[r.kind] ?? r.kind}</span> · {when(r.createdAt)}
+            <li key={r.id} className={r.read ? "opacity-60" : ""}>
+              {/* Tıklayınca okundu sayılır ve ilgili sayfa açılır (telefon bildirimiyle aynı yer) */}
+              <form action={openNotification}>
+                <input type="hidden" name="id" value={r.id} />
+                <input type="hidden" name="kind" value={r.kind} />
+                <button type="submit" className="flex w-full gap-3 px-4 py-3 text-left hover:bg-white/[0.03]">
+                  <span aria-hidden className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${r.read ? "bg-border" : "bg-accent"}`} />
+                  <span className="block min-w-0 flex-1">
+                    <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+                      <span className="font-medium">{r.title}</span>
+                      <span className="text-xs text-muted">
+                        <span className={TONE[r.kind] ?? ""}>{KIND_LABEL[r.kind] ?? r.kind}</span> · {when(r.createdAt)}
+                      </span>
+                    </span>
+                    {r.body && <span className="block break-words text-muted [font-variant-numeric:tabular-nums]">{r.body}</span>}
                   </span>
-                </div>
-                {r.body && <p className="break-words text-muted [font-variant-numeric:tabular-nums]">{r.body}</p>}
-              </div>
+                  <svg aria-hidden viewBox="0 0 24 24" className="mt-1 h-4 w-4 shrink-0 self-start text-muted" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="m9 18 6-6-6-6" />
+                  </svg>
+                </button>
+              </form>
             </li>
           ))}
         </ul>

@@ -163,5 +163,6 @@ export const notifiedToday = (db: DB, now: Date = new Date()) => setting(db, "no
 
 export const unreadCount = (db: DB) => db.select({ id: notifications.id }).from(notifications).where(eq(notifications.read, false)).all().length;
 export const listNotifications = (db: DB, limit = 200) => db.select().from(notifications).orderBy(desc(notifications.id)).limit(limit).all();
+export const markRead = (db: DB, id: number) => db.update(notifications).set({ read: true }).where(eq(notifications.id, id)).run();
 export const markAllRead = (db: DB) => db.update(notifications).set({ read: true }).where(eq(notifications.read, false)).run();
 export const clearRead = (db: DB) => db.delete(notifications).where(eq(notifications.read, true)).run();
