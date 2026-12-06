@@ -20,8 +20,10 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   // Rakamlar gizliyse sayfa, maskeleme bitene kadar görünmez çizilir (globals.css); gerçek tutar bir an bile parlamaz.
   const gizli = (await cookies()).get(GIZLI_COOKIE)?.value === "1";
   return (
-    <html lang="tr" data-gizli={gizli ? "" : undefined}>
-      <body className={`${GeistSans.variable} ${GeistMono.variable} antialiased`}>
+    // Yazı tipi değişkenleri <html> üzerinde olmalı: tema (--font-sans) :root'ta çözülür; <body>'de
+    // tanımlanırsa orada görünmez, Geist yerine tarayıcının varsayılan yazı tipi kullanılır.
+    <html lang="tr" data-gizli={gizli ? "" : undefined} className={`${GeistSans.variable} ${GeistMono.variable}`}>
+      <body className="antialiased">
         {children}
         <RegisterSW />
         <GizlilikBaslat />
