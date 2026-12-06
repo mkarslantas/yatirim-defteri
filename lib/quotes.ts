@@ -64,3 +64,17 @@ export async function liveQuotes(db: DB, tickers: string[]): Promise<LiveQuotes>
     return { quotes: m, delayed: true, asOf };
   }
 }
+
+/**
+ * Ağa çıkmadan eldeki fiyatlar: önbellek (eski olsa da) yoksa son kapanışlar. Her sayfada çizilen kayan
+ * bant için: sayfa açılışı Yahoo yanıtını beklemesin, bant açıldıktan sonra /api/bant ile tazelenir.
+ */
+export function cachedQuotes(db: DB, tickers: string[]): LiveQuotes {
+  const fresh = !!cache && Date.now() - cache.at < TTL_MS;
+  const m = new Map<string, Quote>();
+  for (const t of tickers) {
+    const q = cache?.quotes.get(t) ?? fromBars(db, t);
+    if (q) m.set(t, q);
+  }
+  return { quotes: m, delayed: !fresh, asOf: cache ? new Date(cache.at).toISOString() : null };
+}
