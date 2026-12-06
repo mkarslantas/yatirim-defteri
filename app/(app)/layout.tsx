@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "@/components/Logo";
 import { Cevrimdisi } from "@/components/Cevrimdisi";
 import { GizlilikDugmesi } from "@/components/Gizlilik";
 import { MobileTabs, SayfaBasligi, Sidebar } from "@/components/Nav";
@@ -25,8 +26,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="md:flex">
       <Sidebar initial={navMode} />
       <div className="min-w-0 flex-1 pb-24 md:pb-10">
-        <header className="sticky top-0 z-10 flex min-h-[calc(61px+var(--ust))] flex-wrap items-center justify-between gap-3 border-b border-border bg-surface-2 px-4 pb-3 pt-[calc(0.75rem+var(--ust))] md:justify-end md:px-6">
-          <Link href="/" className="font-semibold md:hidden">
+        <header className="sticky top-0 z-10 flex min-h-[calc(61px+var(--ust))] flex-wrap items-center justify-between gap-3 border-b border-border bg-background px-4 pb-3 pt-[calc(0.75rem+var(--ust))] md:justify-end md:px-6">
+          <Link href="/" className="flex items-center gap-2 font-semibold md:hidden">
+            <Logo className="h-7 w-7 shrink-0" />
             Yatırım Defteri
           </Link>
           <div className="flex min-w-0 items-center gap-2">

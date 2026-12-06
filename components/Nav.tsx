@@ -6,6 +6,7 @@ import { useState } from "react";
 import { NAV_COOKIE, type NavMode } from "@/lib/nav-mode";
 import { logout } from "@/app/actions";
 import { Icon, NAV_GROUPS, type IconName } from "./nav-items";
+import { Logo } from "./Logo";
 
 const MOBILE: { href: string; label: string; icon: IconName }[] = [
   { href: "/", label: "Genel", icon: "home" },
@@ -40,12 +41,10 @@ export function Sidebar({ initial }: { initial: NavMode }) {
   }
 
   return (
-    <aside data-nav={mode} className="side sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border bg-surface-2 pt-[var(--ust)] pb-[env(safe-area-inset-bottom)] md:flex">
+    <aside data-nav={mode} className="side sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border bg-[#0a0d12] pt-[var(--ust)] pb-[env(safe-area-inset-bottom)] md:flex">
       <div className="flex h-[61px] items-center gap-2 border-b border-border px-3">
         <Link href="/" title="Yatırım Defteri" className="flex min-w-0 items-center gap-2 font-semibold">
-          <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent text-sm font-bold text-accent-fg">
-            YD
-          </span>
+          <Logo className="h-8 w-8 shrink-0" />
           <span className="nav-label truncate">Yatırım Defteri</span>
         </Link>
       </div>
