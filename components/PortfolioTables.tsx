@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
+import { Icon, type IconName } from "@/components/nav-items";
 
 const nf = (d = 0) => new Intl.NumberFormat("tr-TR", { minimumFractionDigits: d, maximumFractionDigits: d });
 const usd = (v: number, d = 2, signed = false) => `${signed && v > 0 ? "+" : v < 0 ? "−" : ""}${nf(d).format(Math.abs(v))} $`;
@@ -71,7 +72,7 @@ export function PositionsTable({ rows, cash, total }: { rows: PosRow[]; cash: nu
         </thead>
         <tbody>
           {sorted.map((r) => (
-            <tr key={r.ticker} className="border-t border-border hover:bg-surface-2/60">
+            <tr key={r.ticker} className="group border-t border-border hover:bg-surface-2/60">
               <td className={`border-l-[3px] px-3 py-2 ${r.unrealized > 0 ? "border-l-[var(--up)]" : r.unrealized < 0 ? "border-l-[var(--down)]" : "border-l-transparent"}`}>
                 <span className="font-bold">{r.ticker}</span>
                 <span className="ml-2 text-xs text-muted">{r.pockets}</span>
@@ -85,16 +86,13 @@ export function PositionsTable({ rows, cash, total }: { rows: PosRow[]; cash: nu
               <Td cls={tone(r.unrealizedPct)}>{pct(r.unrealizedPct)}</Td>
               <Td cls={tone(r.unrealized)}>{usd(r.unrealized, 0, true)}</Td>
               <Td>{pct(r.weight, 1).replace("+", "")}</Td>
-              <td className="whitespace-nowrap px-3 py-2 text-right">
-                <Link href={`/islem-ekle?tur=hisse&sembol=${r.ticker}`} className="rounded border border-border px-2 py-0.5 text-xs text-seafoam hover:border-seafoam">
-                  Al/Sat
-                </Link>
-                <Link href={`/simulator?sembol=${r.ticker}`} className="ml-1.5 rounded border border-border px-2 py-0.5 text-xs text-muted hover:text-foreground" title="Satsam / alsam riske etkisi ne olur?">
-                  Dene
-                </Link>
-                <Link href={`/islemler?sembol=${r.ticker}`} className="ml-1.5 rounded border border-border px-2 py-0.5 text-xs text-muted hover:text-foreground">
-                  İşlemler
-                </Link>
+              <td className="whitespace-nowrap px-2 py-1 text-right">
+                {/* Fareli ekranda yalnız satırın üstüne gelince görünür; dokunmatikte hep görünür */}
+                <span className="inline-flex gap-0.5 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0">
+                  <SatirDugme href={`/islem-ekle?tur=hisse&sembol=${r.ticker}`} icon="swap" title={`${r.ticker} al / sat`} />
+                  <SatirDugme href={`/simulator?sembol=${r.ticker}`} icon="sliders" title="Dene: satsam / alsam riske etkisi ne olur?" />
+                  <SatirDugme href={`/islemler?sembol=${r.ticker}`} icon="list" title={`${r.ticker} işlemleri`} />
+                </span>
               </td>
             </tr>
           ))}
@@ -181,3 +179,9 @@ export function AllocationCard({ pockets, themes, sectors, cash }: { pockets: Al
     </div>
   );
 }
+
+const SatirDugme = ({ href, icon, title }: { href: string; icon: IconName; title: string }) => (
+  <Link href={href} title={title} aria-label={title} className="grid h-7 w-7 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-foreground">
+    <Icon name={icon} className="h-4 w-4" />
+  </Link>
+);

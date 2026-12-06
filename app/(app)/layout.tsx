@@ -47,7 +47,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </Link>
         </header>
         {/* Tablet ve masaüstünde üst çubuk yok (denetimler sol menüde): sayfa doğrudan kayan bandın altından başlar */}
-        <main className="mx-auto max-w-6xl space-y-4 px-4 py-5 md:px-6 md:pt-[calc(var(--ust)+1.5rem)]">
+        <main className="mx-auto max-w-6xl xl:max-w-[88rem] 2xl:max-w-[104rem] space-y-4 px-4 py-5 md:px-6 md:pt-[calc(var(--ust)+1.5rem)]">
           <SayfaBasligi />
           <Cevrimdisi />
           {children}
