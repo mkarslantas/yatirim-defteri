@@ -7,6 +7,7 @@ import { ASSET_CLASSES, ZERO, trTime, type Decimal } from "@/lib/engine";
 import { CLASS_LABELS, KIND_HREF, getOverview } from "@/lib/family";
 import { money, pct, tone, trDay } from "@/lib/format";
 import { getPrefs } from "@/lib/prefs";
+import { listOwners } from "@/lib/portfolio";
 import { RuleAlerts } from "@/components/RuleAlerts";
 import { Ticker } from "@/components/Ticker";
 import { liveQuotes } from "@/lib/quotes";
@@ -48,6 +49,9 @@ export default async function OverviewPage() {
   const m = (v: Decimal | null, c: "TRY" | "USD", signed = false) => (v ? money(v, c, 0, signed) : "kur yok");
   // Hareket tutarları TL hesaplanır; dolar görünümünde bugünkü kurla çevrilir
   const usd = (v: Decimal) => (main === "USD" && o.usdTry ? v.div(o.usdTry) : v);
+  const owners = listOwners(db);
+  const scopeName = scope.kind === "family" ? "Aile" : (owners.find((w) => w.id === scope.ownerId)?.short ?? "");
+  const headline = makeHeadline(o, brief.isToday);
   const allocTotal = o.allocation.reduce((t, a) => t + Math.max(0, a.value), 0) || 1;
 
   if (!o.accounts.length)
@@ -68,93 +72,101 @@ export default async function OverviewPage() {
         <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-300">Fiyatı bulunamayan: {o.missing.join(", ")}. Bu varlıklar toplama 0 olarak katıldı.</p>
       )}
 
-      <section className="rounded-xl border border-border bg-surface">
-        <div className="grid gap-5 p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)] lg:gap-8">
-          <div className="min-w-0">
-            <div className="text-xs uppercase tracking-wide text-muted">Toplam birikim</div>
-            <Flip
-              className="num text-3xl font-semibold sm:text-4xl"
-              primary={m(o.total[main], main)}
-              secondary={m(o.total[other], other)}
-              primaryLabel={SYM[main]}
-              secondaryLabel={SYM[other]}
-            />
-            <div className="num mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-sm">
-              {!brief.isToday && o.lastDay ? (
-                // Hafta sonu, tatil ya da piyasa açılmadan önce: "0 ₺" yerine son işlem gününün hareketi
-                // (Hisse sayfasındaki kutu da aynı günü gösterir).
-                <span className={tone(o.lastDay.TRY)}>
-                  Son işlem günü ({trDay(o.lastDay.date)}) {m(main === "USD" ? o.lastDay.USD : o.lastDay.TRY, main, true)}{" "}
-                  {o.lastDay.pct ? `(${pct(o.lastDay.pct, 2, true)})` : ""}
-                </span>
-              ) : (
-                <span className={tone(o.change.TRY)}>
-                  Bugün {m(o.change[main], main, true)} {o.change.pct ? `(${pct(o.change.pct, 2, true)})` : ""}
-                </span>
-              )}
-              <span className="text-xs text-muted">
-                {o.usdTry ? `USD/TRY ${o.usdTry.toDecimalPlaces(4).toString().replace(".", ",")}` : "Kur yok"} · {o.delayed ? (
-                  // Kayan bantta da "Gecikmeli" yazar; ayrı sarı kutu yerine burada hangi kapanış olduğu söylenir
-                  <span className="text-amber-300">canlı fiyat alınamadı · {o.asOf ? `${trDay(o.asOf.slice(0, 10))} kapanışı` : "son bilinen kapanış"}</span>
-                ) : (
-                  `canlı ${o.asOf ? trTime(new Date(o.asOf)) : ""}`
-                )}
-              </span>
-            </div>
-          </div>
-          <div className="min-w-0 space-y-3">
-            <Bar title="Varlık dağılımı" items={o.allocation.map((a) => ({ key: a.key, label: a.label, color: a.color, share: a.value / allocTotal }))} />
-            {scope.kind === "family" && o.byOwner.length > 1 && (
-              <Bar title="Kişiler" items={o.byOwner.map((w) => ({ key: w.id, label: w.short, color: w.color, share: w.pct.toNumber() }))} />
-            )}
-          </div>
-        </div>
-
-        {brief.movers.length > 0 && (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border px-5 py-3 text-sm">
-            <span className="text-xs uppercase tracking-wide text-muted">{brief.isToday ? "Bugün" : `Son işlem günü · ${trDay(brief.date)}`}</span>
-            {brief.movers.slice(0, 5).map((mv) => (
-              <Link key={mv.ticker} href={mv.href} className="num flex items-baseline gap-1.5 hover:underline" title={`Değer ${money(mv.valueTry, "TRY", 0)}`}>
-                <span>{mv.label}</span>
-                <span className={tone(mv.pct)}>{pct(mv.pct, 1, true)}</span>
-                <span className="text-xs text-muted">{money(usd(mv.changeTry), main, 0, true)}</span>
-              </Link>
-            ))}
-          </div>
-        )}
-
-        <div className="border-t border-border">
-          {o.periods.length === 0 ? (
-            <p className="px-5 py-3 text-sm text-muted">Dönem getirileri en az iki günlük değer kaydı oluşunca dolacak (fiyatlar her akşam eşitlenir).</p>
+      {/* Sayfa başı: bölüm etiketi, tarih ve günü tek cümleyle özetleyen başlık */}
+      <header className="space-y-1 pt-1">
+        <div className="etiket">Genel bakış · {scopeName}</div>
+        <h1>{longDate(o.today)}</h1>
+        {headline && <p className="pt-2 text-xl font-bold leading-snug tracking-tight sm:text-2xl md:text-[1.75rem]">{headline}</p>}
+        <p className="text-sm text-muted [font-variant-numeric:tabular-nums]">
+          {!brief.isToday && o.lastDay ? `Son işlem günü ${trDay(o.lastDay.date)} · ` : ""}
+          {o.usdTry ? `USD/TRY ${o.usdTry.toDecimalPlaces(2).toString().replace(".", ",")}` : "Kur yok"} ·{" "}
+          {o.delayed ? (
+            // Kayan bantta da "Gecikmeli" yazar; ayrı sarı kutu yerine burada hangi kapanış olduğu söylenir
+            <span className="text-amber-300">canlı fiyat alınamadı · {o.asOf ? `${trDay(o.asOf.slice(0, 10))} kapanışı` : "son bilinen kapanış"}</span>
           ) : (
-            <div className="grid divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-              {o.periods.map((p) => {
-                const a = p[main];
-                const b = p[other];
-                return (
-                  <div key={p.key} className="min-w-0 px-5 py-3">
-                    <div className="text-xs text-muted">{p.label}</div>
-                    <Flip
-                      hint={false}
-                      className={`num font-medium ${tone(a?.profit)}`}
-                      subClassName="num"
-                      primary={a ? `${pct(a.pct, 2, true)} · ${money(a.profit, main, 0, true)}` : "—"}
-                      secondary={b ? `${pct(b.pct, 2, true)} · ${money(b.profit, other, 0, true)}` : "—"}
-                      primaryLabel={SYM[main]}
-                      secondaryLabel={SYM[other]}
-                    />
-                    <div className="num mt-1 flex flex-wrap gap-x-2 text-[11px] text-muted" title="Aynı dönemde karşılaştırma">
-                      <span>Dolar {p.bench.usdtry ? pct(p.bench.usdtry, 1, true) : "—"}</span>
-                      <span>Altın {p.bench.gold ? pct(p.bench.gold, 1, true) : "—"}</span>
-                      <span>NDX {p.bench.ndx ? pct(p.bench.ndx, 1, true) : "—"}</span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            `canlı ${o.asOf ? trTime(new Date(o.asOf)) : ""}`
           )}
+        </p>
+      </header>
+
+      {/* Özet şeridi: toplam (büyük) + bugün + dönem getirileri */}
+      <section
+        className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border lg:[grid-template-columns:var(--kpi)]"
+        style={{ "--kpi": `minmax(0,1.7fr) repeat(${1 + o.periods.length}, minmax(0,1fr))` } as React.CSSProperties}
+      >
+        <div className="col-span-2 min-w-0 bg-surface p-4 sm:p-5 lg:col-span-1">
+          <div className="etiket">Toplam birikim</div>
+          <Flip
+            className="num mt-1.5 text-4xl font-extrabold tracking-tight sm:text-[2.75rem] sm:leading-[1.1]"
+            subClassName="num mt-1"
+            primary={m(o.total[main], main)}
+            secondary={m(o.total[other], other)}
+            primaryLabel={SYM[main]}
+            secondaryLabel={SYM[other]}
+          />
         </div>
+        <Kpi label={brief.isToday || !o.lastDay ? "Bugün" : `Son işlem günü · ${trDay(o.lastDay.date)}`}>
+          {!brief.isToday && o.lastDay ? (
+            <>
+              <div className={`kpi-val ${tone(o.lastDay.TRY)}`}>{m(main === "USD" ? o.lastDay.USD : o.lastDay.TRY, main, true)}</div>
+              <div className={`num text-xs ${tone(o.lastDay.TRY)}`}>{o.lastDay.pct ? pct(o.lastDay.pct, 2, true) : ""}</div>
+            </>
+          ) : (
+            <>
+              <div className={`kpi-val ${tone(o.change.TRY)}`}>{m(o.change[main], main, true)}</div>
+              <div className={`num text-xs ${tone(o.change.TRY)}`}>{o.change.pct ? pct(o.change.pct, 2, true) : ""}</div>
+            </>
+          )}
+        </Kpi>
+        {o.periods.map((p, i) => {
+          const a = p[main];
+          const b = p[other];
+          return (
+            <Kpi key={p.key} label={p.label} wide={i === o.periods.length - 1 && o.periods.length % 2 === 0}>
+              <div className={`kpi-val ${tone(a?.profit)}`}>{a ? pct(a.pct, 2, true) : "—"}</div>
+              <div className={`num text-xs ${tone(a?.profit)}`}>{a ? money(a.profit, main, 0, true) : ""}</div>
+              {b && <div className="num text-[11px] text-muted">{`${SYM[other]} ${pct(b.pct, 2, true)}`}</div>}
+              <div className="num mt-1 flex flex-wrap gap-x-2 text-[11px] text-muted" title="Aynı dönemde karşılaştırma">
+                <span>Dolar {p.bench.usdtry ? pct(p.bench.usdtry, 1, true) : "—"}</span>
+                <span>Altın {p.bench.gold ? pct(p.bench.gold, 1, true) : "—"}</span>
+                <span>NDX {p.bench.ndx ? pct(p.bench.ndx, 1, true) : "—"}</span>
+              </div>
+            </Kpi>
+          );
+        })}
       </section>
+      {o.periods.length === 0 && (
+        <p className="text-sm text-muted">Dönem getirileri en az iki günlük değer kaydı oluşunca dolacak (fiyatlar her akşam eşitlenir).</p>
+      )}
+
+      {/* Dağılım ve günün öne çıkanları yan yana */}
+      <div className={`grid gap-4 ${brief.movers.length > 0 ? "md:grid-cols-2" : ""}`}>
+        <section className="space-y-4 rounded-xl border border-border bg-surface p-5">
+          <Bar title="Varlık dağılımı" items={o.allocation.map((a) => ({ key: a.key, label: a.label, color: a.color, share: a.value / allocTotal }))} />
+          {scope.kind === "family" && o.byOwner.length > 1 && (
+            <Bar title="Kişiler" items={o.byOwner.map((w) => ({ key: w.id, label: w.short, color: w.color, share: w.pct.toNumber() }))} />
+          )}
+        </section>
+        {brief.movers.length > 0 && (
+          <section className="rounded-xl border border-border bg-surface p-5">
+            <div className="etiket">{brief.isToday ? "Bugün öne çıkanlar" : `Son işlem günü · ${trDay(brief.date)}`}</div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {brief.movers.slice(0, 8).map((mv) => (
+                <Link
+                  key={mv.ticker}
+                  href={mv.href}
+                  className="num flex items-baseline gap-1.5 rounded-lg border border-border bg-background/40 px-2.5 py-1.5 text-sm hover:border-muted/60"
+                  title={`Değer ${money(mv.valueTry, "TRY", 0)}`}
+                >
+                  <span>{mv.label}</span>
+                  <span className={tone(mv.pct)}>{pct(mv.pct, 1, true)}</span>
+                  <span className="text-xs text-muted">{money(usd(mv.changeTry), main, 0, true)}</span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
 
       <section className="rounded-xl border border-border bg-surface p-4">
         <PerformanceChart
@@ -211,18 +223,36 @@ export default async function OverviewPage() {
   );
 }
 
+/** Özet şeridindeki tek kutu */
+function Kpi({ label, children, wide = false }: { label: string; children: React.ReactNode; wide?: boolean }) {
+  // Telefonda iki sütun: tek kalan son kutu tüm satırı kaplar
+  return (
+    <div className={`min-w-0 bg-surface p-4 sm:p-5 ${wide ? "col-span-2 lg:col-span-1" : ""}`}>
+      <div className="etiket">{label}</div>
+      <div className="mt-1.5">{children}</div>
+    </div>
+  );
+}
+
+/** "6 Aralık 2026, Pazar" */
+function longDate(iso: string) {
+  const d = new Date(`${iso}T12:00:00Z`);
+  const day = d.toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  return `${day}, ${d.toLocaleDateString("tr-TR", { weekday: "long", timeZone: "UTC" })}`;
+}
+
 /** Tek satırlık yüzde çubuğu ve altında renkli etiketler (halka grafiğin yerine, daha az yer kaplar). */
 function Bar({ title, items }: { title: string; items: { key: string; label: string; color: string; share: number }[] }) {
   const f = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 });
   return (
     <div className="space-y-1.5">
-      <div className="text-xs uppercase tracking-wide text-muted">{title}</div>
-      <div className="flex h-2.5 gap-px overflow-hidden rounded-full bg-background">
+      <div className="etiket">{title}</div>
+      <div className="flex h-3 gap-px overflow-hidden rounded-full bg-background">
         {items.map((x) => (
           <div key={x.key} title={`${x.label} %${f.format(x.share * 100)}`} style={{ width: `${Math.max(0, x.share) * 100}%`, background: x.color }} />
         ))}
       </div>
-      <ul className="num flex flex-wrap gap-x-3 gap-y-0.5 text-xs">
+      <ul className="num flex flex-wrap gap-x-4 gap-y-1 text-sm">
         {items.map((x) => (
           <li key={x.key} className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full" style={{ background: x.color }} />
@@ -340,4 +370,33 @@ function AccountRow({ a, main, hideOwners = false }: { a: AccountItem; main: "TR
       </span>
     </Link>
   );
+}
+
+/**
+ * Günün tek cümlelik özeti: bugünkü (ya da son işlem günündeki) değişim ve yıl başından beri getiri.
+ * Rakamlar renkli; veri yoksa o yarım cümle atlanır.
+ */
+function makeHeadline(o: Awaited<ReturnType<typeof getOverview>>, isToday: boolean): React.ReactNode {
+  const dayPct = isToday || !o.lastDay ? o.change.pct : o.lastDay.pct;
+  const ytd = o.periods.find((p) => p.key === "YTD") ?? o.periods.find((p) => p.key === "ALL");
+  const yPct = ytd?.TRY?.pct ?? null;
+  const parts: React.ReactNode[] = [];
+  if (dayPct && !dayPct.isZero()) {
+    const up = dayPct.gt(0);
+    parts.push(
+      <span key="d">
+        Birikim {isToday || !o.lastDay ? "bugün" : "son işlem gününde"} <span className={tone(dayPct)}>{pct(dayPct.abs(), 2)}</span> {up ? "arttı" : "azaldı"}
+      </span>,
+    );
+  } else if (dayPct) parts.push(<span key="d">Birikim bugün yatay</span>);
+  if (yPct) {
+    const since = ytd!.key === "YTD" ? "yıl başından beri" : "kayıttan beri";
+    parts.push(
+      <span key="y">
+        {parts.length ? "; " : "Birikim "}
+        {since} <span className={tone(yPct)}>{pct(yPct.abs(), 2)}</span> {yPct.gte(0) ? "kârda" : "zararda"}
+      </span>,
+    );
+  }
+  return parts.length ? <>{parts}.</> : null;
 }

@@ -48,42 +48,63 @@ export type NavItem = {
   /** Telefondaki "Diğer" listesinde gösterilen açıklama */
   sub?: string;
   icon: IconName;
+  /** Menüdeki simge karesinin rengi (CSS değişkeni ya da renk kodu) */
+  color: string;
 };
 
+/** Menü renkleri: tema renkleri + kripto camgöbeği ve BES pembesi (dağılım çubuğuyla aynı). */
+export const NAV_COLORS = {
+  yesil: "var(--up)",
+  mavi: "var(--seafoam)",
+  mor: "var(--accent)",
+  amber: "var(--amber)",
+  kirmizi: "var(--down)",
+  camgobegi: "#4cd3e0",
+  pembe: "#e46fd8",
+  gri: "var(--muted)",
+} as const;
+const C = NAV_COLORS;
+
 /** Masaüstü/tablet kenar çubuğu grupları. "Diğer" sayfasındaki her şey burada da var. */
-export const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
+export const NAV_GROUPS: { title: string; icon: IconName; color: string; items: NavItem[] }[] = [
   {
     title: "Portföy",
+    icon: "pie",
+    color: C.yesil,
     items: [
-      { href: "/", label: "Genel Bakış", short: "Genel", icon: "home" },
-      { href: "/hisse-portfoy", label: "Hisse", icon: "trend" },
-      { href: "/altin", label: "Altın", sub: "Çeyrek, gram, bilezik… güncel değer ve K/Z", icon: "gold" },
-      { href: "/mevduat", label: "Mevduat", icon: "bank" },
-      { href: "/fonlar", label: "Fonlar", sub: "TEFAS fonları ve fiyat güncelleme", icon: "pie" },
-      { href: "/kripto", label: "Kripto", sub: "Coinler (BTC, ETH, altın tether…), değer ve K/Z", icon: "coin" },
-      { href: "/bes", label: "BES", sub: "Bireysel emeklilik: sözleşmeler, katkı, devlet katkısı", icon: "umbrella" },
+      { href: "/", label: "Genel Bakış", short: "Genel", icon: "home", color: C.yesil },
+      { href: "/hisse-portfoy", label: "Hisse", icon: "trend", color: C.mavi },
+      { href: "/altin", label: "Altın", sub: "Çeyrek, gram, bilezik… güncel değer ve K/Z", icon: "gold", color: C.amber },
+      { href: "/mevduat", label: "Mevduat", icon: "bank", color: C.mor },
+      { href: "/fonlar", label: "Fonlar", sub: "TEFAS fonları ve fiyat güncelleme", icon: "pie", color: C.mavi },
+      { href: "/kripto", label: "Kripto", sub: "Coinler (BTC, ETH, altın tether…), değer ve K/Z", icon: "coin", color: C.camgobegi },
+      { href: "/bes", label: "BES", sub: "Bireysel emeklilik: sözleşmeler, katkı, devlet katkısı", icon: "umbrella", color: C.pembe },
     ],
   },
   {
     title: "Analiz",
+    icon: "spark",
+    color: C.mor,
     items: [
-      { href: "/risk", label: "Risk", sub: "Sağlık skoru, beta, yoğunluk, zirveden uzaklık", icon: "shield" },
-      { href: "/kurallar", label: "Kurallarım", short: "Kurallar", sub: "Tek hisse, sektör, nakit, beta, zarar/kâr sınırların", icon: "rules" },
-      { href: "/simulator", label: "Simülatör", sub: "Satsam / alsam portföy riski nasıl değişir?", icon: "sliders" },
-      { href: "/porttech", label: "Teknik durum", short: "Teknik", sub: "Trend puanı, Weinstein evresi, çıkış fiyatı", icon: "candle" },
-      { href: "/analiz", label: "Kişisel analiz", short: "Analiz", sub: "Claude'un yorumu ve Portföyüne sor", icon: "spark" },
-      { href: "/rapor", label: "Aylık rapor", short: "Rapor", sub: "Ay sonu toplam, getiri, dağılım değişimi ve kişiler", icon: "report" },
-      { href: "/uyarilar", label: "Uyarılar", sub: "Hisse, altın, coin ya da aile toplamı bir seviyeye gelince bildirim", icon: "bell" },
+      { href: "/risk", label: "Risk", sub: "Sağlık skoru, beta, yoğunluk, zirveden uzaklık", icon: "shield", color: C.kirmizi },
+      { href: "/kurallar", label: "Kurallarım", short: "Kurallar", sub: "Tek hisse, sektör, nakit, beta, zarar/kâr sınırların", icon: "rules", color: C.mavi },
+      { href: "/simulator", label: "Simülatör", sub: "Satsam / alsam portföy riski nasıl değişir?", icon: "sliders", color: C.amber },
+      { href: "/porttech", label: "Teknik durum", short: "Teknik", sub: "Trend puanı, Weinstein evresi, çıkış fiyatı", icon: "candle", color: C.yesil },
+      { href: "/analiz", label: "Kişisel analiz", short: "Analiz", sub: "Claude'un yorumu ve Portföyüne sor", icon: "spark", color: C.mor },
+      { href: "/rapor", label: "Aylık rapor", short: "Rapor", sub: "Ay sonu toplam, getiri, dağılım değişimi ve kişiler", icon: "report", color: C.amber },
+      { href: "/uyarilar", label: "Uyarılar", sub: "Hisse, altın, coin ya da aile toplamı bir seviyeye gelince bildirim", icon: "bell", color: C.kirmizi },
     ],
   },
   {
     title: "Kayıtlar",
+    icon: "list",
+    color: C.amber,
     items: [
-      { href: "/islemler", label: "İşlemler", sub: "Tüm kayıtlar, düzenleme ve silme", icon: "list" },
-      { href: "/kapananlar", label: "Kapananlar", short: "Kapanan", sub: "Tamamen satılmış pozisyonlar", icon: "archive" },
-      { href: "/hesaplar", label: "Hesaplar", sub: "Hesap ekle, kişiler, aile içi transfer", icon: "users" },
-      { href: "/vergi", label: "Vergi", sub: "Kişi ve yıl bazında satışlar ve faiz, CSV", icon: "receipt" },
-      { href: "/yedekler", label: "Yedekler", sub: "Şimdi yedekle, indir, yedekten geri yükle", icon: "database" },
+      { href: "/islemler", label: "İşlemler", sub: "Tüm kayıtlar, düzenleme ve silme", icon: "list", color: C.mavi },
+      { href: "/kapananlar", label: "Kapananlar", short: "Kapanan", sub: "Tamamen satılmış pozisyonlar", icon: "archive", color: C.gri },
+      { href: "/hesaplar", label: "Hesaplar", sub: "Hesap ekle, kişiler, aile içi transfer", icon: "users", color: C.mor },
+      { href: "/vergi", label: "Vergi", sub: "Kişi ve yıl bazında satışlar ve faiz, CSV", icon: "receipt", color: C.amber },
+      { href: "/yedekler", label: "Yedekler", sub: "Şimdi yedekle, indir, yedekten geri yükle", icon: "database", color: C.camgobegi },
     ],
   },
 ];
