@@ -153,26 +153,30 @@ export function Sidebar({ initial, initialClosed = [], alt }: { initial: NavMode
  * Mobil alt sekme çubuğu (§1 PWA). Başlığın dışında render edilmeli:
  * backdrop-filter'lı bir ata `fixed` konumu kendine bağlar.
  */
-export function MobileTabs() {
+export function MobileTabs({ ust }: { ust?: React.ReactNode }) {
   const active = useActive();
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] md:hidden">
-      {MOBILE.map((l) => (
-        <Link
-          key={l.href}
-          href={l.href}
-          className={`flex flex-col items-center gap-0.5 py-2 text-xs ${active(l.href) ? "text-seafoam" : "text-muted"}`}
-        >
-          {l.href === "/islem-ekle" ? (
-            <span aria-hidden className="flex h-6 w-6 items-center justify-center rounded-full bg-accent text-accent-fg">
-              <Icon name="plus" className="h-4 w-4" />
-            </span>
-          ) : (
-            <Icon name={l.icon} className="h-6 w-6 p-0.5" />
-          )}
-          {l.label}
-        </Link>
-      ))}
+    <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] md:hidden">
+      {/* Sekmelerin üstünde kişi seçici, ₺/$, gizle ve zil (telefonda üst çubukta yalnız logo kalır) */}
+      {ust && <div className="flex items-center gap-2 overflow-x-auto border-b border-border px-3 py-2">{ust}</div>}
+      <div className="grid grid-cols-5">
+        {MOBILE.map((l) => (
+          <Link
+            key={l.href}
+            href={l.href}
+            className={`flex flex-col items-center gap-0.5 py-2 text-xs ${active(l.href) ? "text-seafoam" : "text-muted"}`}
+          >
+            {l.href === "/islem-ekle" ? (
+              <span aria-hidden className="flex h-6 w-6 items-center justify-center rounded-full bg-accent text-accent-fg">
+                <Icon name="plus" className="h-4 w-4" />
+              </span>
+            ) : (
+              <Icon name={l.icon} className="h-6 w-6 p-0.5" />
+            )}
+            {l.label}
+          </Link>
+        ))}
+      </div>
     </nav>
   );
 }

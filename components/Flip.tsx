@@ -14,6 +14,8 @@ export function Flip({
   className = "",
   subClassName = "",
   hint = true,
+  primaryShort,
+  secondaryShort,
 }: {
   primary: React.ReactNode;
   secondary: React.ReactNode;
@@ -23,6 +25,9 @@ export function Flip({
   subClassName?: string;
   /** "dokun: $" ipucu (bir kez yeterli; tekrarlayan yerlerde kapatılır) */
   hint?: boolean;
+  /** Büyük satırda kullanılacak kısa yazım (ör. `18,73 M ₺`); verilirse tam tutar küçük satırda da yazılır */
+  primaryShort?: React.ReactNode;
+  secondaryShort?: React.ReactNode;
 }) {
   const [flipped, setFlipped] = useState(false);
   return (
@@ -33,8 +38,9 @@ export function Flip({
       aria-label={`Para birimini değiştir: ${flipped ? primaryLabel : secondaryLabel}`}
       className="block w-full text-left"
     >
-      <span className={`block ${className}`}>{flipped ? secondary : primary}</span>
+      <span className={`block ${className}`}>{flipped ? (secondaryShort ?? secondary) : (primaryShort ?? primary)}</span>
       <span className={`block text-xs text-muted ${subClassName}`}>
+        {(flipped ? secondaryShort && secondaryShort !== secondary : primaryShort && primaryShort !== primary) && <>{flipped ? secondary : primary} · </>}
         {flipped ? primary : secondary}
         {hint && <span className="opacity-60"> · dokun: {flipped ? primaryLabel : secondaryLabel}</span>}
       </span>

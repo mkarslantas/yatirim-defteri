@@ -9,7 +9,7 @@ interface Props {
   currency: "USD" | "TRY";
 }
 
-/** Telefonun üst çubuğunda kapsam seçici (Ben · Eşim · Aile) ve ₺/$ anahtarı (§0). Tablet/masaüstünde: YanKontroller. */
+/** Telefonda alt sekmelerin üstünde kapsam seçici (Ben · Eşim · Aile) ve ₺/$ anahtarı (§0). Tablet/masaüstünde: YanKontroller. */
 export function ScopeBar({ owners, scope, currency }: Props) {
   const [pending, start] = useTransition();
   const opts = [...owners.map((o) => ({ key: `owner:${o.id}`, label: o.short, color: o.color })), { key: "family", label: "Aile", color: "#e8edf5" }];
