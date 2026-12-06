@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { PerformanceChart } from "@/components/PerformanceChart";
+import { Analitik } from "@/components/Analitik";
+import { getAnalytics } from "@/lib/analytics";
 import { Flip } from "@/components/Flip";
 import { OwnerChips } from "@/components/FamilyForms";
 import { getDb } from "@/lib/db/client";
@@ -39,6 +41,7 @@ export default async function OverviewPage() {
   }
   // Kayan bant: piyasa göstergeleri ve elindeki varlıklar (aynı 60 sn'lik fiyat önbelleği)
   const main = o.currency;
+  const analitik = getAnalytics(db, scope, main);
   const other = main === "TRY" ? "USD" : "TRY";
   const m = (v: Decimal | null, c: "TRY" | "USD", signed = false) => (v ? money(v, c, 0, signed) : "kur yok");
   // Hareket tutarları TL hesaplanır; dolar görünümünde bugünkü kurla çevrilir
@@ -179,6 +182,8 @@ export default async function OverviewPage() {
           showNow={false}
         />
       </section>
+
+      {analitik && <Analitik a={analitik} own={main === "USD" ? "pUSD" : "pTRY"} />}
 
       {o.upcoming.length > 0 && (
         <section className="space-y-2">
