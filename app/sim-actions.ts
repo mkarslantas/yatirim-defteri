@@ -1,5 +1,6 @@
 "use server";
 
+import { requireSession } from "@/lib/session";
 import { getDb } from "@/lib/db/client";
 import { getPrefs } from "@/lib/prefs";
 import { simulate, type Leg, type Simulation } from "@/lib/simulate";
@@ -8,6 +9,7 @@ export type SimState = { result: Simulation | null; error: string | null } | nul
 
 /** Karar Simülatörü: formdaki bacakları hesaplar, hiçbir şey kaydetmez. */
 export async function runSimulation(_prev: SimState, form: FormData): Promise<SimState> {
+  await requireSession();
   const legs: Leg[] = [];
   for (let i = 0; i < 6; i++) {
     const ticker = String(form.get(`ticker${i}`) ?? "").trim();

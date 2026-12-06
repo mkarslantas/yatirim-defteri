@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { submitCashEdit, submitTxEdit, type FormState } from "@/app/actions";
-import { Result, input, label } from "./EntryForms";
+import { Result, TradeDateInput, input, label } from "./EntryForms";
 import { TickerInput } from "./TickerInput";
 
 /** Saklanan "6.913796768" → "6,913796768": ayrıştırıcı virgülü ondalık okur, nokta binlik sanılmaz. */
@@ -63,7 +63,7 @@ export function TxEditForm({ row }: { row: TxRow }) {
         </label>
         <label className={label}>
           <span className="text-muted">Tarih</span>
-          <input name="date" type="date" defaultValue={row.date} required className={input} />
+          {stock ? <TradeDateInput defaultValue={row.date} /> : <input name="date" type="date" defaultValue={row.date} required className={input} />}
         </label>
         <label className={label}>
           <span className="text-muted">Sembol</span>

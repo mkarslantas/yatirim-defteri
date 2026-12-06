@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
  */
 export async function pdfLines(file: string): Promise<string[][]> {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
-  const doc = await pdfjs.getDocument({ data: new Uint8Array(readFileSync(file)), useSystemFonts: false, isEvalSupported: false }).promise;
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(readFileSync(file)), useSystemFonts: false, isEvalSupported: false, verbosity: 0 /* yalnız hatalar: yazı tipi uyarıları kayıt dosyasını doldurmasın */ }).promise;
   const out: string[][] = [];
   for (let p = 1; p <= doc.numPages; p++) {
     const page = await doc.getPage(p);

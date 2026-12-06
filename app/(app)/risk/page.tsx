@@ -8,6 +8,8 @@ import { RuleAlerts } from "@/components/RuleAlerts";
 import { evaluateRules, getRules } from "@/lib/rules";
 import { BETA_DAYS, VOL_DAYS, getRisk, type Level } from "@/lib/risk";
 
+export const metadata = { title: "Risk" };
+
 export const dynamic = "force-dynamic";
 
 const sectorTr = (s: string) => (s === "ETF" ? "ETF (sektöre bölünmedi)" : sectorLabel(s));

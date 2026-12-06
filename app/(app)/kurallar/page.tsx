@@ -6,6 +6,8 @@ import { getRisk } from "@/lib/risk";
 import { actuals, classShares, evaluateRules, getRules, rulesFor } from "@/lib/rules";
 import { saveRulesAction } from "@/app/rules-actions";
 
+export const metadata = { title: "Kurallarım" };
+
 export const dynamic = "force-dynamic";
 
 /** Kurallarım (§9.7): kapsam başına (Ben / Eşim / Aile) ayrı sınırlar. */

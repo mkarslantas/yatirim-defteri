@@ -5,7 +5,7 @@ import { OwnerChips } from "@/components/FamilyForms";
 import { getDb } from "@/lib/db/client";
 import { ASSET_CLASSES, ZERO, trTime, type Decimal } from "@/lib/engine";
 import { CLASS_LABELS, KIND_HREF, getOverview } from "@/lib/family";
-import { money, pct, tone } from "@/lib/format";
+import { money, pct, tone, trDay } from "@/lib/format";
 import { getPrefs } from "@/lib/prefs";
 import { RuleAlerts } from "@/components/RuleAlerts";
 import { Ticker } from "@/components/Ticker";
@@ -15,6 +15,8 @@ import { getRisk } from "@/lib/risk";
 import { classShares, evaluateRules, getRules } from "@/lib/rules";
 import { liveBook } from "@/lib/family";
 import { notifiedToday, todayBrief, writeNotifications, writeRuleNotifications } from "@/lib/today";
+
+export const metadata = { title: "Genel Bakış" };
 
 export const dynamic = "force-dynamic";
 
@@ -62,11 +64,6 @@ export default async function OverviewPage() {
     <div className="space-y-4">
       <Ticker initial={band} delayed={bandLive.delayed} />
       <RuleAlerts violations={violations} compact />
-      {o.delayed && (
-        <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-300">
-          Canlı fiyat alınamadı: hisse ve altın fiyatları {o.asOf ? o.asOf.slice(0, 10) : "son bilinen"} kapanışı itibarıyla (gecikmeli).
-        </p>
-      )}
       {o.missing.length > 0 && (
         <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-300">Fiyatı bulunamayan: {o.missing.join(", ")}. Bu varlıklar toplama 0 olarak katıldı.</p>
       )}
@@ -83,11 +80,25 @@ export default async function OverviewPage() {
               secondaryLabel={SYM[other]}
             />
             <div className="num mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-sm">
-              <span className={tone(o.change.TRY)}>
-                Son kapanıştan beri {m(o.change[main], main, true)} {o.change.pct ? `(${pct(o.change.pct, 2, true)})` : ""}
-              </span>
+              {!brief.isToday && o.lastDay ? (
+                // Hafta sonu, tatil ya da piyasa açılmadan önce: "0 ₺" yerine son işlem gününün hareketi
+                // (Hisse sayfasındaki kutu da aynı günü gösterir).
+                <span className={tone(o.lastDay.TRY)}>
+                  Son işlem günü ({trDay(o.lastDay.date)}) {m(main === "USD" ? o.lastDay.USD : o.lastDay.TRY, main, true)}{" "}
+                  {o.lastDay.pct ? `(${pct(o.lastDay.pct, 2, true)})` : ""}
+                </span>
+              ) : (
+                <span className={tone(o.change.TRY)}>
+                  Bugün {m(o.change[main], main, true)} {o.change.pct ? `(${pct(o.change.pct, 2, true)})` : ""}
+                </span>
+              )}
               <span className="text-xs text-muted">
-                {o.usdTry ? `USD/TRY ${o.usdTry.toDecimalPlaces(4).toString().replace(".", ",")}` : "Kur yok"} · {o.delayed ? "gecikmeli" : `canlı ${o.asOf ? trTime(new Date(o.asOf)) : ""}`}
+                {o.usdTry ? `USD/TRY ${o.usdTry.toDecimalPlaces(4).toString().replace(".", ",")}` : "Kur yok"} · {o.delayed ? (
+                  // Kayan bantta da "Gecikmeli" yazar; ayrı sarı kutu yerine burada hangi kapanış olduğu söylenir
+                  <span className="text-amber-300">canlı fiyat alınamadı · {o.asOf ? `${trDay(o.asOf.slice(0, 10))} kapanışı` : "son bilinen kapanış"}</span>
+                ) : (
+                  `canlı ${o.asOf ? trTime(new Date(o.asOf)) : ""}`
+                )}
               </span>
             </div>
           </div>
@@ -101,7 +112,7 @@ export default async function OverviewPage() {
 
         {brief.movers.length > 0 && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border px-5 py-3 text-sm">
-            <span className="text-xs uppercase tracking-wide text-muted">{brief.isToday ? "Bugün" : `Son işlem günü · ${brief.date.slice(8)}.${brief.date.slice(5, 7)}`}</span>
+            <span className="text-xs uppercase tracking-wide text-muted">{brief.isToday ? "Bugün" : `Son işlem günü · ${trDay(brief.date)}`}</span>
             {brief.movers.slice(0, 5).map((mv) => (
               <Link key={mv.ticker} href={mv.href} className="num flex items-baseline gap-1.5 hover:underline" title={`Değer ${money(mv.valueTry, "TRY", 0)}`}>
                 <span>{mv.label}</span>

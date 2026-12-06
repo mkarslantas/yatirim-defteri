@@ -7,6 +7,8 @@ import { getPrefs } from "@/lib/prefs";
 import { ledgerStart } from "@/lib/snapshots";
 import { taxReport } from "@/lib/tax";
 
+export const metadata = { title: "Vergi" };
+
 export const dynamic = "force-dynamic";
 
 const trDate = (d: string) => `${d.slice(8)}.${d.slice(5, 7)}.${d.slice(0, 4)}`;

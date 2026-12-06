@@ -9,6 +9,8 @@ import { liveQuotes } from "@/lib/quotes";
 import { tickerSymbols } from "@/lib/ticker";
 import { tickerLabel } from "@/lib/today";
 
+export const metadata = { title: "Uyarılar" };
+
 export const dynamic = "force-dynamic";
 
 const when = (s: string) =>

@@ -5,7 +5,7 @@ import { DbPriceBook } from "./db/pricebook";
 import { accounts, appSettings, notifications } from "./db/schema";
 import { D, Decimal, GOLD_UNITS, ZERO, addDays, classOf, replayLedger, weightOf, type Currency, type Scope } from "./engine";
 import { depositsView } from "./family";
-import { money, pct } from "./format";
+import { money, pct, trDay } from "./format";
 import { goldSpread, scopeSeries, setting } from "./snapshots";
 
 /** Bir varlığın bir gündeki fiyat hareketi, kapsamdaki paya göre. */
@@ -90,7 +90,6 @@ export const KIND_LABEL: Record<string, string> = { ozet: "Günlük özet", hare
 /** Bir varlık bir günde bu oranı aşarsa "sert hareket" bildirimi yazılır. */
 export const SHARP_MOVE = 0.05;
 
-const trDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("tr-TR", { day: "numeric", month: "short", timeZone: "UTC" });
 
 /** Aynı tür ve başlıkta, son `days` gün içinde bildirim yoksa ekler. */
 function push(db: DB, kind: NotificationKind, title: string, body: string, days: number, now: Date): boolean {

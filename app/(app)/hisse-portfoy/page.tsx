@@ -3,9 +3,12 @@ import { PerformanceChart } from "@/components/PerformanceChart";
 import { AllocationCard, PositionsTable } from "@/components/PortfolioTables";
 import { getDb } from "@/lib/db/client";
 import { trTime, type Decimal } from "@/lib/engine";
-import { money, pct, qty, tone, trDate } from "@/lib/format";
+import { money, pct, qty, tone, trDate, trDay } from "@/lib/format";
+import { istanbulToday } from "@/lib/family-write";
 import { getPortfolio } from "@/lib/portfolio";
 import { getPrefs } from "@/lib/prefs";
+
+export const metadata = { title: "Hisse" };
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +33,8 @@ export default async function PortfolioPage() {
   const conv = (v: Decimal) => (currency === "USD" || !p.usdTry ? v : v.times(p.usdTry));
   const ccy = currency === "TRY" && p.usdTry ? "TRY" : "USD";
   const other = (v: Decimal) => (ccy === "TRY" ? money(v, "USD", 0) : p.usdTry ? money(v.times(p.usdTry), "TRY", 0) : "");
+  // Fiyatların ait olduğu seans günü: hafta sonu ve piyasa açılmadan önce "Bugün" yerine o gün yazılır
+  const session = p.session;
   const n = (v: Decimal | null) => (v == null ? null : v.toNumber());
 
   return (
@@ -71,7 +76,7 @@ export default async function PortfolioPage() {
           <div className="num text-4xl font-bold leading-none">{money(conv(p.totalUsd), ccy, 0)}</div>
           <div className="num text-sm text-muted">{other(p.totalUsd)}</div>
           <div className={`inline-block rounded-md border px-3 py-2 ${p.todayUsd.gte(0) ? "border-[var(--up)]/40 bg-[var(--up)]/10" : "border-[var(--down)]/40 bg-[var(--down)]/10"}`}>
-            <div className="text-[11px] uppercase tracking-wide text-muted">Bugün</div>
+            <div className="text-[11px] uppercase tracking-wide text-muted">{session && session !== istanbulToday() ? `Son işlem günü · ${trDay(session)}` : "Bugün"}</div>
             <div className={`num font-bold ${tone(p.todayUsd)}`}>
               {money(conv(p.todayUsd), ccy, 0, true)} · {p.todayPct ? pct(p.todayPct, 2, true) : "—"}
             </div>
@@ -109,7 +114,7 @@ export default async function PortfolioPage() {
               <div className="num text-[11px] text-muted">
                 SPX {c.bench.spx ? pct(c.bench.spx, 1, true) : "—"} · NDX {c.bench.ndx ? pct(c.bench.ndx, 1, true) : "—"}
               </div>
-              {c.openingAdded.gt(0) && c.key !== "ALL" && <div className="text-[11px] text-muted">{money(c.openingAdded, currency, 0)} &quot;zaten vardı&quot; kâra sayılmadı</div>}
+              {c.openingAdded.gt(0) && c.key !== "ALL" && <div className="text-[11px] text-muted">dışarıdan eklenen {money(c.openingAdded, currency, 0)} kâra sayılmadı</div>}
             </div>
           ))}
         </div>

@@ -11,6 +11,8 @@ import { SYMBOLS } from "@/lib/data/provider";
 import { getPrefs } from "@/lib/prefs";
 import { goldSpread } from "@/lib/snapshots";
 
+export const metadata = { title: "Altın" };
+
 export const dynamic = "force-dynamic";
 
 /** Altın (§9.16): fiziki ve banka altını, birim bazında; maliyet TL ve alış günü kuruyla USD. */

@@ -5,6 +5,8 @@ import { accounts } from "@/lib/db/schema";
 import { money, pct, tone, trDate } from "@/lib/format";
 import { getPrefs } from "@/lib/prefs";
 
+export const metadata = { title: "Kapananlar" };
+
 export const dynamic = "force-dynamic";
 
 /** Kapananlar (§9.4): tamamen satılmış pozisyonlar ve gerçekleşen K/Z (kişi bazında, pay oranıyla). */

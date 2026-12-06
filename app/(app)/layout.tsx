@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { Cevrimdisi } from "@/components/Cevrimdisi";
 import { GizlilikDugmesi } from "@/components/Gizlilik";
-import { MobileTabs, Sidebar } from "@/components/Nav";
+import { MobileTabs, SayfaBasligi, Sidebar } from "@/components/Nav";
 import { Refresher } from "@/components/Refresher";
 import { ScopeBar } from "@/components/ScopeBar";
 import { cookies } from "next/headers";
@@ -47,7 +48,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             </Link>
           </div>
         </header>
-        <main className="mx-auto max-w-6xl px-4 py-5 md:px-6">{children}</main>
+        <main className="mx-auto max-w-6xl space-y-4 px-4 py-5 md:px-6">
+          <SayfaBasligi />
+          <Cevrimdisi />
+          {children}
+        </main>
         <MobileTabs />
         <Refresher />
       </div>

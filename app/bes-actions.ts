@@ -1,5 +1,6 @@
 "use server";
 
+import { requireSession } from "@/lib/session";
 import { revalidatePath } from "next/cache";
 import { ZodError } from "zod";
 import { addBesContribution, addBesState, createBesContract, setBesValue, updateBesContract } from "@/lib/bes";
@@ -29,6 +30,7 @@ async function run(f: () => string | void, message: string, date?: string): Prom
 }
 
 export async function submitBesContract(_: FormState, fd: FormData): Promise<FormState> {
+  await requireSession();
   return run(
     () => {
       createBesContract(getDb(), {
@@ -52,6 +54,7 @@ export async function submitBesContract(_: FormState, fd: FormData): Promise<For
 }
 
 export async function submitBesContribution(_: FormState, fd: FormData): Promise<FormState> {
+  await requireSession();
   return run(() => {
     const r = addBesContribution(getDb(), {
       accountId: String(fd.get("accountId") ?? ""),
@@ -65,6 +68,7 @@ export async function submitBesContribution(_: FormState, fd: FormData): Promise
 }
 
 export async function submitBesState(_: FormState, fd: FormData): Promise<FormState> {
+  await requireSession();
   return run(
     () => addBesState(getDb(), { accountId: String(fd.get("accountId") ?? ""), date: String(fd.get("date") ?? ""), amount: String(fd.get("amount") ?? "") }),
     "Devlet katkısı kaydedildi.",
@@ -72,6 +76,7 @@ export async function submitBesState(_: FormState, fd: FormData): Promise<FormSt
 }
 
 export async function submitBesValue(_: FormState, fd: FormData): Promise<FormState> {
+  await requireSession();
   return run(
     () =>
       setBesValue(getDb(), {
@@ -85,6 +90,7 @@ export async function submitBesValue(_: FormState, fd: FormData): Promise<FormSt
 }
 
 export async function submitBesSettings(_: FormState, fd: FormData): Promise<FormState> {
+  await requireSession();
   return run(
     () =>
       updateBesContract(getDb(), {
