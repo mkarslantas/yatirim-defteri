@@ -345,6 +345,34 @@ export const notifications = sqliteTable("notifications", {
   read: integer("read", { mode: "boolean" }).notNull().default(false),
 });
 
+/**
+ * Fiyat ve hedef uyarıları. `ticker`: Yahoo sembolü (THYAO.IS, NVDA, BTC-USD, USDTRY=X, GC=F),
+ * fiziki altın birimi (XAU_GRAM, XAU_CEYREK…; TL) ya da `AILE_TOPLAM` (aile portföyü, TL).
+ * `direction`: up = seviyeye çıkınca, down = seviyeye inince. Tetiklenince `triggeredAt` dolar ve
+ * uyarı pasifleşir; "yeniden kur" ile temizlenir.
+ */
+export const priceAlerts = sqliteTable("price_alerts", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  createdAt: text("created_at").notNull().default(now),
+  ticker: text("ticker").notNull(),
+  direction: text("direction", { enum: ["up", "down"] }).notNull(),
+  level: dec("level").notNull(),
+  /** Kurulduğu andaki fiyat (mesafe göstermek için) */
+  basePrice: dec("base_price"),
+  note: text("note"),
+  triggeredAt: text("triggered_at"),
+  triggeredPrice: dec("triggered_price"),
+});
+
+/** Telefona / tarayıcıya Web Push aboneliği (bildirim kutusundaki "Bu cihaza gönder"). */
+export const pushSubscriptions = sqliteTable("push_subscriptions", {
+  endpoint: text("endpoint").primaryKey(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  label: text("label"),
+  createdAt: text("created_at").notNull().default(now),
+});
+
 export const watchlist = sqliteTable("watchlist", {
   ticker: text("ticker").primaryKey(),
   addedAt: text("added_at").notNull().default(now),

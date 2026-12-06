@@ -1,6 +1,7 @@
 import "../lib/env-file";
 import { openDb } from "../lib/db/client";
-import { backupJob, dailyJob } from "../lib/jobs";
+import { alertJob, backupJob, dailyJob } from "../lib/jobs";
+import { deliverPending } from "../lib/push";
 import { lastDueTradingDay } from "../lib/snapshots";
 import { defaultAutoOptions, midasAutoRun } from "../lib/import/midas-auto";
 
@@ -9,6 +10,7 @@ import { defaultAutoOptions, midasAutoRun } from "../lib/import/midas-auto";
  * - Açılışta: eksik günleri telafi (Mac uyuduysa)
  * - Her dakika: son değer kaydı gününden sonra yeni bir işlem günü 16:15 NY'yi geçtiyse eşitle + kaydet
  * - Her gece 03:00 TSİ: yedek
+ * - Her 2 dakikada: fiyat uyarıları; her dakika: yeni bildirimleri telefona / Mac'e gönder
  * - 5 dakikada bir: yeni Midas ekstresi (İndirilenler ya da midas/<Ad>) varsa içe aktar (MIDAS_OTOMATIK=0 kapatır)
  */
 const db = openDb();
@@ -18,6 +20,8 @@ let lastDone = "";
 let lastBackup = "";
 let backupRetryAt = 0;
 let running = false;
+let lastAlerts = 0;
+const ALERT_EVERY_MS = Number(process.env.ALERT_EVERY_SEC ?? 120) * 1000;
 let lastMidas = 0;
 const MIDAS_EVERY = 5 * 60_000;
 const midasOn = process.env.MIDAS_OTOMATIK !== "0";
@@ -65,6 +69,20 @@ async function tick() {
     }
   } catch (e) {
     log("hata:", e instanceof Error ? e.message : e);
+  }
+  try {
+    if (Date.now() - lastAlerts >= ALERT_EVERY_MS) {
+      lastAlerts = Date.now();
+      for (const f of await alertJob(db)) log(`uyarı: ${f.title}`);
+    }
+  } catch (e) {
+    log("uyarı hatası:", e instanceof Error ? e.message : e);
+  }
+  try {
+    const n = await deliverPending(db);
+    if (n) log(`bildirim gönderildi: ${n}`);
+  } catch (e) {
+    log("gönderim hatası:", e instanceof Error ? e.message : e);
   } finally {
     running = false;
   }

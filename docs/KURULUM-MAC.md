@@ -60,6 +60,17 @@ tailscale serve --bg 3000
 Telefonda (ikinizin de telefonu Tailscale ağına ekli olmalı) `https://<mac-adı>.<tailnet>.ts.net`
 adresini aç, Safari'de **Paylaş → Ana Ekrana Ekle**.
 
+### Telefona bildirim
+
+Fiyat uyarıları, kural ve vade bildirimleri telefona Web Push ile gelir:
+
+1. Telefonda uygulamayı **https://…ts.net** adresiyle aç ve Ana Ekrana Ekle (iPhone'da bildirim yalnız
+   ana ekrandaki uygulamada çalışır, iOS 16.4+).
+2. Ana ekrandaki simgeden aç → zil → **Telefona ve Mac'e bildirim** → **Bu cihazda aç** → izin ver.
+3. **Deneme bildirimi gönder** ile dene. Hangi türlerin gideceği aynı yerden seçilir.
+
+Bildirimleri worker gönderir (her dakika); uyarılar 2 dakikada bir denetlenir (`ALERT_EVERY_SEC`).
+
 ## 4. Yedek
 
 Worker her gece 03:00'te (Mac kapalı ya da uykudaysa açılınca) `data/backups/portfolio-YYYY-MM-DD.db`

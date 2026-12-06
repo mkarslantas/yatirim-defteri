@@ -3,6 +3,8 @@ import { backupConfig, backupDb, copyOffsite, offsiteConfig, pruneBackups, verif
 import { getProvider, type PriceProvider } from "./data";
 import { fillProfiles, syncPrices } from "./data/sync";
 import { addDays } from "./engine";
+import { activeAlerts, checkAlerts, quoteTickersFor } from "./alerts";
+import type { Quote } from "./data";
 import { writeMonthNotification } from "./report";
 import { writeBackupNotification, writeNotifications } from "./today";
 import { catchUpSnapshots, ledgerStart, rebuildSnapshots } from "./snapshots";
@@ -81,4 +83,17 @@ function safeNotify(db: DB, title: string, body: string, now: Date) {
   } catch (e) {
     console.error("bildirim yazılamadı:", e);
   }
+}
+
+/**
+ * Fiyat uyarılarını canlı fiyatlarla dener (worker birkaç dakikada bir). Aktif uyarı yoksa ağa çıkmaz.
+ * Sağlayıcı hata verirse hiçbir uyarı tetiklenmez; sonraki turda yeniden denenir.
+ */
+export async function alertJob(db: DB, provider: PriceProvider = getProvider(), now = new Date()) {
+  const active = activeAlerts(db);
+  if (!active.length) return [];
+  const tickers = quoteTickersFor(active.map((a) => a.ticker));
+  const quotes = new Map<string, Quote>();
+  if (tickers.length) for (const q of await provider.quotes(tickers)) if (Number.isFinite(q.last) && q.last > 0) quotes.set(q.ticker, q);
+  return checkAlerts(db, quotes, now);
 }
