@@ -6,6 +6,8 @@ import { getPorttech, type TechRow } from "@/lib/porttech";
 import { getPrefs } from "@/lib/prefs";
 import { sectorLabel } from "@/lib/sectors";
 
+export const metadata = { title: "Teknik durum" };
+
 export const dynamic = "force-dynamic";
 
 const nf = (d = 2) => new Intl.NumberFormat("tr-TR", { minimumFractionDigits: d, maximumFractionDigits: d });

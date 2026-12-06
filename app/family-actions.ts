@@ -1,5 +1,6 @@
 "use server";
 
+import { requireSession } from "@/lib/session";
 import { revalidatePath } from "next/cache";
 import { ZodError } from "zod";
 import { getDb } from "@/lib/db/client";
@@ -37,6 +38,7 @@ const on = (fd: FormData, k: string) => fd.get(k) === "on";
 
 /** Kaydeder; geçmiş tarihliyse o günden önceki fiyat/kur geçmişini de çeker. */
 export async function submitCrypto(_: FormState, fd: FormData): Promise<FormState> {
+  await requireSession();
   try {
     const { addCryptoTx } = await import("@/lib/crypto");
     await addCryptoTx(getDb(), {
@@ -68,6 +70,7 @@ async function run(f: () => unknown, message = "Kaydedildi.", date?: unknown): P
 }
 
 export async function submitAccount(_: FormState, fd: FormData): Promise<FormState> {
+  await requireSession();
   return run(
     () =>
       createAccount(getDb(), {
@@ -85,11 +88,13 @@ export async function submitAccount(_: FormState, fd: FormData): Promise<FormSta
 }
 
 export async function toggleArchive(fd: FormData) {
+  await requireSession();
   setArchived(getDb(), String(fd.get("id")), fd.get("archived") === "1");
   revalidatePath("/", "layout");
 }
 
 export async function submitTransfer(_: FormState, fd: FormData): Promise<FormState> {
+  await requireSession();
   return run(() =>
     addTransfer(getDb(), {
       fromId: String(fd.get("fromId") ?? ""),
@@ -105,6 +110,7 @@ export async function submitTransfer(_: FormState, fd: FormData): Promise<FormSt
 }
 
 export async function submitDeposit(_: FormState, fd: FormData): Promise<FormState> {
+  await requireSession();
   return run(
     () =>
       addDeposit(getDb(), {
@@ -125,6 +131,7 @@ export async function submitDeposit(_: FormState, fd: FormData): Promise<FormSta
 }
 
 export async function submitRenew(_: FormState, fd: FormData): Promise<FormState> {
+  await requireSession();
   const mode = String(fd.get("mode")) === "close" ? "close" : "renew";
   return run(
     () =>
@@ -141,6 +148,7 @@ export async function submitRenew(_: FormState, fd: FormData): Promise<FormState
 }
 
 export async function submitBreak(_: FormState, fd: FormData): Promise<FormState> {
+  await requireSession();
   return run(
     () => breakDeposit(getDb(), { id: Number(fd.get("id")), date: String(fd.get("date")), amount: String(fd.get("amount") ?? "") }),
     "Bozdurma kaydedildi.",
@@ -149,6 +157,7 @@ export async function submitBreak(_: FormState, fd: FormData): Promise<FormState
 }
 
 export async function submitGold(_: FormState, fd: FormData): Promise<FormState> {
+  await requireSession();
   return run(() =>
     addGoldTx(getDb(), {
       accountId: String(fd.get("accountId") ?? ""),
@@ -166,14 +175,17 @@ export async function submitGold(_: FormState, fd: FormData): Promise<FormState>
 }
 
 export async function submitGoldPrice(_: FormState, fd: FormData): Promise<FormState> {
+  await requireSession();
   return run(() => setGoldPrice(getDb(), { unit: String(fd.get("unit")), date: String(fd.get("date")), price: String(fd.get("price") ?? "") }), "Fiyat kaydedildi.");
 }
 
 export async function submitGoldSpread(_: FormState, fd: FormData): Promise<FormState> {
+  await requireSession();
   return run(() => setGoldSpread(getDb(), String(fd.get("spread") ?? "0")), "Makas kaydedildi, geçmiş yeniden hesaplandı.");
 }
 
 export async function submitFund(_: FormState, fd: FormData): Promise<FormState> {
+  await requireSession();
   return run(() =>
     addFundTx(getDb(), {
       accountId: String(fd.get("accountId") ?? ""),
@@ -192,10 +204,12 @@ export async function submitFund(_: FormState, fd: FormData): Promise<FormState>
 }
 
 export async function submitFundPrice(_: FormState, fd: FormData): Promise<FormState> {
+  await requireSession();
   return run(() => setFundPrice(getDb(), { code: String(fd.get("code") ?? ""), date: String(fd.get("date")), price: String(fd.get("price") ?? "") }), "Fiyat güncellendi.");
 }
 
 export async function submitOwner(_: FormState, fd: FormData): Promise<FormState> {
+  await requireSession();
   const id = str(fd, "id");
   const form = { name: String(fd.get("name") ?? ""), short: str(fd, "short"), color: str(fd, "color") };
   return run(() => (id ? updateOwner(getDb(), id, form) : addOwner(getDb(), form)), id ? "Kaydedildi." : "Kişi eklendi.");

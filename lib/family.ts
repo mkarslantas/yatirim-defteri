@@ -189,6 +189,8 @@ export interface Overview {
   asOf: string | null;
   total: { TRY: Decimal | null; USD: Decimal | null };
   change: { TRY: Decimal | null; USD: Decimal | null; pct: Decimal | null };
+  /** Son kaydedilmiş işlem gününün hareketi (hafta sonu / tatil ve piyasa açılmadan önce gösterilir) */
+  lastDay: { date: string; TRY: Decimal; USD: Decimal | null; pct: Decimal | null } | null;
   allocation: { key: AssetClass; label: string; color: string; value: number; display: Decimal }[];
   byOwner: { id: string; short: string; color: string; value: Decimal; pct: Decimal }[];
   periods: PeriodPair[];
@@ -273,6 +275,17 @@ export async function getOverview(db: DB, scope: Scope, currency: Currency): Pro
     ];
   });
 
+  const dayMove = (sr: typeof sTRY) => {
+    const [prev, last] = sr.slice(-2);
+    if (!prev || !last) return null;
+    const ch = last.value.minus(prev.value).minus(last.flow).minus(last.opening);
+    const b = prev.value.plus(Decimal.max(last.flow, 0)).plus(last.opening);
+    return { date: last.date, ch, pct: b.gt(0) ? ch.div(b) : null };
+  };
+  const dT = dayMove(sTRY);
+  const dU = dayMove(sUSD);
+  const lastDay = dT ? { date: dT.date, TRY: dT.ch, USD: dU && dU.date === dT.date ? dU.ch : null, pct: dT.pct } : null;
+
   const disp = shown === "USD" ? sUSD : sTRY;
   const series = disp.map((p) => {
     const row: Record<string, number | string> = { date: p.date, value: p.value.toDecimalPlaces(2).toNumber(), f: p.flow.toNumber(), o: p.opening.toNumber() };
@@ -324,6 +337,7 @@ export async function getOverview(db: DB, scope: Scope, currency: Currency): Pro
     asOf: live.asOf,
     total,
     change: { TRY: chTRY, USD: chUSD, pct: base && !base.isZero() && chTRY ? chTRY.div(base) : null },
+    lastDay,
     allocation: allocShown,
     byOwner,
     periods,

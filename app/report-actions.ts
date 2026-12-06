@@ -1,5 +1,6 @@
 "use server";
 
+import { requireSession } from "@/lib/session";
 import { revalidatePath } from "next/cache";
 import { AiError } from "@/lib/ai/client";
 import { writeMonthComment } from "@/lib/ai/report";
@@ -9,6 +10,7 @@ import { isMonth } from "@/lib/report";
 
 /** Aylık rapora Claude yorumu yazdırır (kapsam ve birim çerezden). */
 export async function monthCommentAction(month: string): Promise<{ ok: true } | { ok: false; message: string }> {
+  await requireSession();
   if (!isMonth(month)) return { ok: false, message: "Geçersiz ay." };
   try {
     const { scope, currency } = await getPrefs();

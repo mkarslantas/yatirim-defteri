@@ -192,7 +192,7 @@ export function PerformanceChart({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-medium">{title}</h2>
-        <div className="flex max-w-full overflow-x-auto rounded-md border border-border text-xs" role="tablist" aria-label="Dönem">
+        <div className="flex w-full max-w-full overflow-x-auto rounded-md border border-border text-xs sm:w-auto" role="tablist" aria-label="Dönem">
           {RANGES.map((r) => (
             <button
               key={r.key}
@@ -200,7 +200,7 @@ export function PerformanceChart({
               aria-selected={range === r.key}
               title={r.title}
               onClick={() => pick(r.key)}
-              className={`num shrink-0 px-2.5 py-1.5 ${range === r.key ? "bg-accent text-accent-fg" : "text-muted hover:text-foreground"}`}
+              className={`num min-h-10 flex-1 shrink-0 px-2.5 py-1.5 sm:min-h-0 sm:flex-none ${range === r.key ? "bg-accent text-accent-fg" : "text-muted hover:text-foreground"}`}
             >
               {r.label}
             </button>
@@ -231,8 +231,14 @@ export function PerformanceChart({
               sub={
                 <>
                   <span className={up ? "text-up" : "text-down"}>{pct(view.pct)}</span>
-                  {Math.abs(view.flow) >= 1 && <span> · {money(view.flow, currency, true)} para girişi hariç</span>}
-                  {view.opening >= 1 && <span> · {money(view.opening, currency)} &quot;zaten vardı&quot; hariç</span>}
+                  {/* Para yatırma ve önceden var olup sonradan kaydedilenler tek kalemde: ikisi de kâr değildir */}
+                  {Math.abs(view.flow + view.opening) >= 1 && (
+                    <span>
+                      {" "}
+                      · {view.flow + view.opening > 0 ? "dışarıdan eklenen" : "çekilen"} {money(Math.abs(view.flow + view.opening), currency)}{" "}
+                      {view.flow + view.opening > 0 ? "kâra" : "zarara"} sayılmadı
+                    </span>
+                  )}
                 </>
               }
             />
@@ -307,7 +313,7 @@ export function PerformanceChart({
                     type="button"
                     onClick={() => toggle(c.key)}
                     aria-pressed={!off}
-                    className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 ${off ? "border-border text-muted opacity-60" : "border-border text-foreground"}`}
+                    className={`flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1 sm:min-h-0 ${off ? "border-border text-muted opacity-60" : "border-border text-foreground"}`}
                   >
                     <span className={`inline-block w-3 rounded ${c.key !== "value" && view.stacked ? "h-2.5" : "h-0.5"}`} style={{ background: c.color, opacity: off ? 0.4 : 1 }} />
                     {c.label}
@@ -316,7 +322,7 @@ export function PerformanceChart({
               })}
             </div>
           )}
-          <p className="text-[11px] text-muted">{view.stacked ? "Alanlar üst üste toplamı verir. " : ""}Kâr/zarar, dönemdeki para girişleri çıkarılarak hesaplanır.</p>
+          <p className="text-[11px] text-muted">{view.stacked ? "Alanlar üst üste toplamı verir. " : ""}Kâr/zarar, dönemde dışarıdan eklenen para (yatırılan para ve sonradan kaydedilen eski birikimler) çıkarılarak hesaplanır.</p>
         </>
       )}
     </div>

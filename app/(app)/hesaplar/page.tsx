@@ -8,6 +8,8 @@ import { ACCOUNT_KINDS, OWNER_COLORS, istanbulToday } from "@/lib/family-write";
 import { money } from "@/lib/format";
 import { getPrefs } from "@/lib/prefs";
 
+export const metadata = { title: "Hesaplar" };
+
 export const dynamic = "force-dynamic";
 
 /** Hesaplar ve sahipler (§9.15). */

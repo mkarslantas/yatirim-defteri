@@ -10,6 +10,8 @@ import { money, pct, tone, trDate } from "@/lib/format";
 import { getPrefs } from "@/lib/prefs";
 import { defaultMonth, getComment, isMonth, monthLabel, monthlyReport, reportMonths, type MonthResult } from "@/lib/report";
 
+export const metadata = { title: "Aylık rapor" };
+
 export const dynamic = "force-dynamic";
 
 const SYM = { TRY: "₺", USD: "$" } as const;
@@ -92,7 +94,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
               hint={false}
             />
             <div className="num mt-2 text-sm text-muted">
-              {flow(r.main).isZero() ? "Bu ay para girişi ya da çıkışı yok" : `${flow(r.main).gt(0) ? "Yeni para girişi" : "Para çıkışı"} ${m(flow(r.main).abs())} (getiriye sayılmadı)`}
+              {flow(r.main).isZero() ? "Bu ay eklenen ya da çekilen para yok" : `${flow(r.main).gt(0) ? "Dışarıdan eklenen" : "Çekilen"} ${m(flow(r.main).abs())} (getiriye sayılmadı)`}
             </div>
           </div>
         </div>
@@ -254,10 +256,10 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
           <Stat label="Alım" value={r.activity.buys.n ? `${r.activity.buys.n} işlem · ${m(r.activity.buys.amount)}` : "Yok"} />
           <Stat label="Satış" value={r.activity.sells.n ? `${r.activity.sells.n} işlem · ${m(r.activity.sells.amount)}` : "Yok"} />
           <Stat label="Temettü ve faiz (net)" value={r.activity.income.isZero() ? "Yok" : m(r.activity.income)} />
-          <Stat label="Net para girişi" value={flow(r.main).isZero() ? "Yok" : m(flow(r.main), main, true)} />
+          <Stat label="Eklenen / çekilen para" value={flow(r.main).isZero() ? "Yok" : m(flow(r.main), main, true)} />
         </div>
         <p className="text-xs text-muted">
-          Getiri, para girişleri ve yeni açılan hesaplar düşülerek hesaplanır. Alım ve satışların ayrıntısı{" "}
+          Getiri, dışarıdan eklenen para (yatırılan para ve sonradan kaydedilen eski birikimler) düşülerek hesaplanır. Alım ve satışların ayrıntısı{" "}
           <Link href="/islemler" className="text-seafoam">
             İşlemler
           </Link>{" "}

@@ -46,13 +46,16 @@ export interface Position extends PositionKey {
   avgCost: Decimal;
 }
 
+/** Hata mesajı için Türkçe adet: 424,8704 */
+const trQty = (v: Decimal) => v.toNumber().toLocaleString("tr-TR", { maximumFractionDigits: 4 });
+
 export class OversellError extends Error {
   constructor(
     public readonly ticker: string,
     public readonly held: Decimal,
     public readonly requested: Decimal,
   ) {
-    super(`${ticker}: elinde ${held.toString()} adet var, ${requested.toString()} adet satılamaz`);
+    super(`${ticker}: elinde ${trQty(held)} adet var, ${trQty(requested)} adet satılamaz`);
     this.name = "OversellError";
   }
 }

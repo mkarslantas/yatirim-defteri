@@ -6,6 +6,8 @@ import { getDb } from "@/lib/db/client";
 import { PUSH_KINDS, listSubscriptions, macNotifyOn, pushKinds, vapidKeys } from "@/lib/push";
 import { KIND_LABEL, listNotifications } from "@/lib/today";
 
+export const metadata = { title: "Bildirimler" };
+
 export const dynamic = "force-dynamic";
 
 const TONE: Record<string, string> = { ozet: "text-seafoam", hareket: "text-amber-300", vade: "text-amber-300", kural: "text-down", midas: "text-accent", yedek: "text-down", rapor: "text-seafoam", fiyat: "text-accent", hedef: "text-up" };

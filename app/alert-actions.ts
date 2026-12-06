@@ -1,5 +1,6 @@
 "use server";
 
+import { requireSession } from "@/lib/session";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { addAlert, alertPrice, deleteAlert, parseLevel, quoteTickersFor, rearmAlert, type Direction } from "@/lib/alerts";
@@ -16,6 +17,7 @@ async function currentPrice(ticker: string) {
 const back = (q: Record<string, string>) => redirect(`/uyarilar?${new URLSearchParams(q)}`);
 
 export async function addAlertAction(form: FormData) {
+  await requireSession();
   const ticker = String(form.get("ticker") ?? "").trim().toUpperCase();
   const dirRaw = String(form.get("direction") ?? "auto");
   let message: string | null = null;
@@ -35,11 +37,13 @@ export async function addAlertAction(form: FormData) {
 }
 
 export async function deleteAlertAction(form: FormData) {
+  await requireSession();
   deleteAlert(getDb(), Number(form.get("id")));
   revalidatePath("/uyarilar");
 }
 
 export async function rearmAlertAction(form: FormData) {
+  await requireSession();
   const db = getDb();
   const ticker = String(form.get("ticker") ?? "");
   rearmAlert(db, Number(form.get("id")), ticker ? await currentPrice(ticker) : null);
@@ -49,21 +53,25 @@ export async function rearmAlertAction(form: FormData) {
 // ── Telefona bildirim (Web Push) ──────────────────────────────────────────────
 
 export async function savePushSubscription(sub: SubscriptionJson, label: string) {
+  await requireSession();
   saveSubscription(getDb(), sub, label.slice(0, 60) || null);
   revalidatePath("/bildirimler");
 }
 
 /** Bu cihazın göz düğmesi: telefona giden bildirimlerde tutarlar gizlensin mi. */
 export async function setPushPrivacy(endpoint: string, on: boolean) {
+  await requireSession();
   setPushGizli(getDb(), endpoint, on);
 }
 
 export async function removePushSubscription(endpoint: string) {
+  await requireSession();
   removeSubscription(getDb(), endpoint);
   revalidatePath("/bildirimler");
 }
 
 export async function sendTestPush(): Promise<string> {
+  await requireSession();
   try {
     const r = await sendToAll(getDb(), { title: "Deneme bildirimi", body: "Yatırım Defteri bildirimleri bu cihaza ulaşıyor.", url: "/bildirimler", tag: "deneme" });
     if (r.errors.length) return `Gönderilemedi: ${r.errors.join("; ")}`;
@@ -74,6 +82,7 @@ export async function sendTestPush(): Promise<string> {
 }
 
 export async function savePushPrefs(form: FormData) {
+  await requireSession();
   const db = getDb();
   setPushKinds(
     db,

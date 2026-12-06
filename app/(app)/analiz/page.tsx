@@ -8,6 +8,8 @@ import { getDb } from "@/lib/db/client";
 import { STAGE_LABEL } from "@/lib/engine";
 import { getPrefs } from "@/lib/prefs";
 
+export const metadata = { title: "Kişisel analiz" };
+
 export const dynamic = "force-dynamic";
 
 const nf = (d = 2) => new Intl.NumberFormat("tr-TR", { minimumFractionDigits: d, maximumFractionDigits: d });

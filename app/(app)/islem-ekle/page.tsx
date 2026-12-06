@@ -11,6 +11,8 @@ import { accountChoices, stockPeople } from "@/lib/family";
 import { istanbulToday } from "@/lib/family-write";
 import { getPrefs } from "@/lib/prefs";
 
+export const metadata = { title: "İşlem ekle" };
+
 export const dynamic = "force-dynamic";
 
 const TABS = [

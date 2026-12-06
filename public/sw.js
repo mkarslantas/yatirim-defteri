@@ -1,6 +1,15 @@
 // Basit service worker (§1): statik varlıklar önbellekten, sayfalar ağdan (ağ yoksa son kopya).
+// Ağ yokken verilen eski kopyaya <html data-cevrimdisi="<kaydedildiği an>"> eklenir; sayfa üstte uyarı gösterir.
 const STATIC = "yd-static-v1";
 const PAGES = "yd-pages-v1";
+// Her güncellemede yeni dosya adları gelir; eskiler birikmesin diye en yeni bu kadarı tutulur.
+const STATIC_MAX = 400;
+const PAGES_MAX = 60;
+
+async function trim(cache, max) {
+  const keys = await cache.keys(); // eklenme sırasıyla
+  for (const k of keys.slice(0, Math.max(0, keys.length - max))) await cache.delete(k);
+}
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => {
@@ -24,7 +33,7 @@ self.addEventListener("fetch", (e) => {
         const hit = await c.match(req);
         if (hit) return hit;
         const res = await fetch(req);
-        if (res.ok) c.put(req, res.clone());
+        if (res.ok) c.put(req, res.clone()).then(() => trim(c, STATIC_MAX));
         return res;
       }),
     );
@@ -37,13 +46,32 @@ self.addEventListener("fetch", (e) => {
         .then((res) => {
           if (res.ok && !res.redirected) {
             const copy = res.clone();
-            caches.open(PAGES).then((c) => c.put(req, copy));
+            e.waitUntil(
+              copy.text().then(async (body) => {
+                const headers = new Headers(copy.headers);
+                headers.set("x-yd-kayit", new Date().toISOString());
+                const c = await caches.open(PAGES);
+                await c.put(req, new Response(body, { status: 200, headers }));
+                await trim(c, PAGES_MAX);
+              }),
+            );
           }
           return res;
         })
-        .catch(() => caches.match(req).then((r) => r || new Response("Çevrimdışı", { status: 503 }))),
+        .catch(async () => {
+          const r = await caches.match(req);
+          if (!r) return new Response("Çevrimdışı: bu sayfa daha önce açılmamış.", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+          const at = r.headers.get("x-yd-kayit") || "";
+          const body = (await r.text()).replace("<html", `<html data-cevrimdisi="${at}"`);
+          return new Response(body, { status: 200, headers: r.headers });
+        }),
     );
   }
+});
+
+// Oturum kapatılınca (giriş sayfası açılınca) saklanan sayfa kopyaları silinir.
+self.addEventListener("message", (e) => {
+  if (e.data === "oturum-kapandi") e.waitUntil(caches.delete(PAGES));
 });
 
 // Web Push (bildirim kutusu → telefon). Yük: { title, body, url, tag }.

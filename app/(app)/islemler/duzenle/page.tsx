@@ -4,6 +4,8 @@ import { CashEditForm, TxEditForm, type CashRow } from "@/components/EditForms";
 import { getDb } from "@/lib/db/client";
 import { accounts, cashMovements, transactions } from "@/lib/db/schema";
 
+export const metadata = { title: "İşlemi düzenle" };
+
 export const dynamic = "force-dynamic";
 
 /** İşlem / nakit hareketi düzenleme. ?t=<işlem id> ya da ?c=<hareket id> */

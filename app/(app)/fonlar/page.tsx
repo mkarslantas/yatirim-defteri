@@ -6,6 +6,8 @@ import { istanbulToday } from "@/lib/family-write";
 import { money, pct, qty, tone } from "@/lib/format";
 import { getPrefs } from "@/lib/prefs";
 
+export const metadata = { title: "Fonlar" };
+
 export const dynamic = "force-dynamic";
 
 const trDate = (d: string) => `${d.slice(8)}.${d.slice(5, 7)}.${d.slice(0, 4)}`;

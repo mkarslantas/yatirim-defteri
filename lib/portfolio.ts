@@ -57,6 +57,8 @@ export interface Portfolio {
   equityUsd: Decimal;
   cashUsd: Decimal;
   totalUsd: Decimal;
+  /** Günlük değişimin ait olduğu seans günü (New York tarihi); hafta sonu cuma olur */
+  session: string | null;
   todayUsd: Decimal;
   todayPct: Decimal | null;
   unrealizedUsd: Decimal;
@@ -263,6 +265,13 @@ export async function getPortfolio(db: DB, scope: Scope, currency: Currency): Pr
     equityUsd,
     cashUsd,
     totalUsd,
+    session:
+      tickers
+        .map((t) => live.quotes.get(t)?.time)
+        .filter((x): x is string => !!x)
+        .map((x) => new Date(x).toLocaleDateString("sv-SE", { timeZone: "America/New_York" }))
+        .sort()
+        .pop() ?? null,
     todayUsd,
     todayPct: yesterday.isZero() ? null : todayUsd.div(yesterday),
     unrealizedUsd: sum(positions.map((p) => p.unrealized)),

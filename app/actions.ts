@@ -1,5 +1,6 @@
 "use server";
 
+import { requireSession } from "@/lib/session";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -9,19 +10,29 @@ import { ensureBrokerAccount } from "@/lib/family-write";
 import { backfillFrom } from "@/lib/jobs";
 import { LedgerError, addCash, addTransaction, deleteCash, deleteTransaction, updateCash, updateTransaction } from "@/lib/ledger-write";
 import { CURRENCY_COOKIE, SCOPE_COOKIE } from "@/lib/prefs";
+import { SESSION_COOKIE } from "@/lib/auth";
 
 const YEAR = 365 * 86_400;
 
 export async function setScope(value: string) {
+  await requireSession();
   const jar = await cookies();
   jar.set(SCOPE_COOKIE, value === "family" || value.startsWith("owner:") ? value : "family", { path: "/", maxAge: YEAR, sameSite: "lax" });
   revalidatePath("/", "layout");
 }
 
 export async function setCurrency(value: "USD" | "TRY") {
+  await requireSession();
   const jar = await cookies();
   jar.set(CURRENCY_COOKIE, value === "USD" ? "USD" : "TRY", { path: "/", maxAge: YEAR, sameSite: "lax" });
   revalidatePath("/", "layout");
+}
+
+/** Bu cihazda oturumu kapatır (ortak kullanılan tablet / telefon için). */
+export async function logout() {
+  await requireSession();
+  (await cookies()).delete(SESSION_COOKIE);
+  redirect("/giris");
 }
 
 export type FormState = { ok: boolean; message: string } | null;
@@ -34,6 +45,7 @@ function errorMessage(e: unknown): string {
 }
 
 export async function submitTransaction(_: FormState, fd: FormData): Promise<FormState> {
+  await requireSession();
   try {
     const db = getDb();
     const accountId = fd.get("accountId") ? String(fd.get("accountId")) : ensureBrokerAccount(db, String(fd.get("ownerId") ?? ""), String(fd.get("date")));
@@ -58,6 +70,7 @@ export async function submitTransaction(_: FormState, fd: FormData): Promise<For
 }
 
 export async function submitCash(_: FormState, fd: FormData): Promise<FormState> {
+  await requireSession();
   try {
     addCash(getDb(), {
       accountId: String(fd.get("accountId")),
@@ -77,6 +90,7 @@ export async function submitCash(_: FormState, fd: FormData): Promise<FormState>
 }
 
 export async function removeTransaction(fd: FormData) {
+  await requireSession();
   try {
     deleteTransaction(getDb(), Number(fd.get("id")));
   } catch (e) {
@@ -86,6 +100,7 @@ export async function removeTransaction(fd: FormData) {
 }
 
 export async function removeCash(fd: FormData) {
+  await requireSession();
   try {
     deleteCash(getDb(), Number(fd.get("id")));
   } catch (e) {
@@ -95,6 +110,7 @@ export async function removeCash(fd: FormData) {
 }
 
 export async function submitTxEdit(_: FormState, fd: FormData): Promise<FormState> {
+  await requireSession();
   const date = String(fd.get("date"));
   try {
     updateTransaction(getDb(), Number(fd.get("id")), {
@@ -115,6 +131,7 @@ export async function submitTxEdit(_: FormState, fd: FormData): Promise<FormStat
 }
 
 export async function submitCashEdit(_: FormState, fd: FormData): Promise<FormState> {
+  await requireSession();
   const date = String(fd.get("date"));
   try {
     updateCash(getDb(), Number(fd.get("id")), {

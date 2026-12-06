@@ -3,6 +3,8 @@ import { getDb } from "@/lib/db/client";
 import { getPortfolio } from "@/lib/portfolio";
 import { getPrefs } from "@/lib/prefs";
 
+export const metadata = { title: "Simülatör" };
+
 export const dynamic = "force-dynamic";
 
 /** Karar Simülatörü (§9.6): "şunu satsam / alsam ne olur?" Hiçbir şey kaydedilmez. */

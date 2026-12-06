@@ -10,6 +10,8 @@ import { money, qty, trDate } from "@/lib/format";
 const monthLabel = (ym: string) => new Date(`${ym}-15T12:00:00Z`).toLocaleDateString("tr-TR", { month: "long", year: "numeric" });
 import { getPrefs } from "@/lib/prefs";
 
+export const metadata = { title: "İşlemler" };
+
 export const dynamic = "force-dynamic";
 
 const TX_LABEL = { BUY: "Alış", SELL: "Satış", OPEN: "Zaten vardı" } as const;

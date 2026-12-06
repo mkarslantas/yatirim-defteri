@@ -8,6 +8,8 @@ import { money, pct, tone, trDate } from "@/lib/format";
 import { getPrefs } from "@/lib/prefs";
 import { asc } from "drizzle-orm";
 
+export const metadata = { title: "BES" };
+
 export const dynamic = "force-dynamic";
 
 const tl = (v: Parameters<typeof money>[0], signed = false) => money(v, "TRY", 0, signed);

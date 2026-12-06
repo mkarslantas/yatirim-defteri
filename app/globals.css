@@ -118,15 +118,30 @@ input[type="date"]::-webkit-calendar-picker-indicator {
  * (lg+) kendiliğinden açılır; "genis" her zaman açık, "dar" her zaman ikon.
  */
 .side {
-  width: 4rem;
+  width: 4.75rem;
   transition: width 0.18s ease;
 }
 .side .nav-label {
   display: none;
 }
+/* Dar kenar çubuğunda simgenin altında kısa ad: dokunmatik ekranda (tablet) üzerine gelince ad çıkmaz */
 .side .nav-link {
   justify-content: center;
   padding-inline: 0;
+  flex-direction: column;
+  gap: 0.125rem;
+  height: auto;
+  min-height: 2.75rem;
+  padding-block: 0.25rem;
+}
+.side .nav-cap {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  line-height: 1.1;
 }
 .side[data-nav="genis"] {
   width: 14rem;
@@ -140,6 +155,14 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 .side[data-nav="genis"] .nav-link {
   justify-content: flex-start;
   padding-inline: 0.625rem;
+  flex-direction: row;
+  gap: 0.75rem;
+  height: 2rem;
+  min-height: 0;
+  padding-block: 0;
+}
+.side[data-nav="genis"] .nav-cap {
+  display: none;
 }
 @media (min-width: 1024px) {
   .side[data-nav="auto"] {
@@ -154,5 +177,13 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   .side[data-nav="auto"] .nav-link {
     justify-content: flex-start;
     padding-inline: 0.625rem;
+    flex-direction: row;
+    gap: 0.75rem;
+    height: 2rem;
+    min-height: 0;
+    padding-block: 0;
+  }
+  .side[data-nav="auto"] .nav-cap {
+    display: none;
   }
 }

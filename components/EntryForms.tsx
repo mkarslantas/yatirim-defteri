@@ -123,7 +123,7 @@ export function TransactionForm({ people, fixedOwner, pockets, today, ticker }: 
         <PersonPicker people={people} fixedOwner={fixedOwner} />
         <label className={label}>
           <span className="text-muted">Tarih</span>
-          <input name="date" type="date" defaultValue={today} required className={input} />
+          <TradeDateInput defaultValue={today} />
         </label>
         <label className={label}>
           <span className="text-muted">Sembol</span>
@@ -243,5 +243,20 @@ export function CashForm({ accounts, today }: { accounts: Account[]; today: stri
         <Result state={state} />
       </div>
     </form>
+  );
+}
+
+/** Borsa işlemi tarihi: hafta sonu ya da ileri tarih seçilince yanlış girişe karşı uyarır (kaydı engellemez). */
+export function TradeDateInput({ defaultValue }: { defaultValue: string }) {
+  const [v, setV] = useState(defaultValue);
+  const d = v ? new Date(`${v}T12:00:00Z`) : null;
+  const day = d && !Number.isNaN(d.getTime()) ? d.getUTCDay() : null;
+  const todayIso = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" });
+  const note = day === 0 || day === 6 ? "Hafta sonu: ABD borsası kapalı, tarihi kontrol et." : v > todayIso ? "İleri bir tarih seçildi." : null;
+  return (
+    <>
+      <input name="date" type="date" value={v} onChange={(e) => setV(e.target.value)} required className={input} />
+      {note && <span className="block text-xs text-amber-300">{note}</span>}
+    </>
   );
 }

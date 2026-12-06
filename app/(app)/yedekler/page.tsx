@@ -1,6 +1,8 @@
 import { backupConfig, listBackups, offsiteConfig } from "@/lib/db/backup";
 import { restoreFromBackup, takeBackup } from "@/app/backup-actions";
 
+export const metadata = { title: "Yedekler" };
+
 export const dynamic = "force-dynamic";
 
 const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1).replace(".", ",")} MB`;

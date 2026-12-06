@@ -27,6 +27,9 @@ export function qty(v: N): string {
 }
 
 /** "2026-10-29" → "29.10.2026" (kısa: "29.10.26") */
+/** "4 Ara" biçiminde gün */
+export const trDay = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("tr-TR", { day: "numeric", month: "short", timeZone: "UTC" });
+
 export function trDate(iso: string, short = false): string {
   const [y, m, d] = iso.split("-");
   return y && m && d ? `${d}.${m}.${short ? y.slice(2) : y}` : iso;

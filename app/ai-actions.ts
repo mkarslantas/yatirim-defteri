@@ -1,5 +1,6 @@
 "use server";
 
+import { requireSession } from "@/lib/session";
 import { revalidatePath } from "next/cache";
 import { and, eq } from "drizzle-orm";
 import { ZodError, z } from "zod";
@@ -30,6 +31,7 @@ export type ReadState =
 
 /** Görüntüyü Claude'a okutur; hiçbir şey kaydetmez (§10). */
 export async function readImage(fd: FormData): Promise<ReadState> {
+  await requireSession();
   const file = fd.get("image");
   if (!(file instanceof File) || file.size === 0) return { ok: false, message: "Bir ekran görüntüsü seçin." };
   if (file.size > MAX_BYTES) return { ok: false, message: "Görüntü 8 MB'tan büyük." };
@@ -76,6 +78,7 @@ export type CommitInput = z.input<typeof commitSchema>;
 
 /** Kullanıcının onayladığı satırları tarih sırasıyla deftere yazar. İlk hatada durur. */
 export async function commitImageRows(input: CommitInput): Promise<{ ok: boolean; message: string; saved: number }> {
+  await requireSession();
   let saved = 0;
   try {
     const f = commitSchema.parse(input);
@@ -101,6 +104,7 @@ export async function commitImageRows(input: CommitInput): Promise<{ ok: boolean
 
 
 export async function runAnalysisAction(): Promise<{ ok: false; message: string } | void> {
+  await requireSession();
   let id: number;
   try {
     const { scope, currency } = await getPrefs();
@@ -113,6 +117,7 @@ export async function runAnalysisAction(): Promise<{ ok: false; message: string 
 }
 
 export async function askAction(question: string, history: ChatTurn[]): Promise<{ ok: true; answer: string; unverified: string[] } | { ok: false; message: string }> {
+  await requireSession();
   try {
     const { scope, currency } = await getPrefs();
     const r = await askPortfolio(getDb(), scope, currency, question, history);
@@ -124,6 +129,7 @@ export async function askAction(question: string, history: ChatTurn[]): Promise<
 }
 
 export async function saveLimitsAction(fd: FormData) {
+  await requireSession();
   const db = getDb();
   for (const f of ["analysis", "ask", "vision"] as Feature[]) {
     const raw = String(fd.get(f) ?? "").trim();
