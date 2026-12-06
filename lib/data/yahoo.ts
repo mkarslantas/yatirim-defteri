@@ -1,5 +1,5 @@
 import YahooFinance from "yahoo-finance2";
-import type { Bar, PriceProvider, Profile, Quote } from "./provider";
+import type { Bar, NewsRaw, PriceProvider, Profile, Quote } from "./provider";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -62,6 +62,19 @@ export class YahooProvider implements PriceProvider {
     return (res.events?.splits ?? [])
       .filter((s) => s.numerator > 0 && s.denominator > 0)
       .map((s) => ({ date: barDate(s.date, tz), ratio: String(s.numerator / s.denominator) }));
+  }
+
+  async news(query: string, count = 6): Promise<NewsRaw[]> {
+    await sleep(this.delayMs);
+    const res = await this.yf.search(query, { quotesCount: 0, newsCount: count });
+    return res.news.map((n) => ({
+      id: n.uuid,
+      title: n.title,
+      publisher: n.publisher,
+      link: n.link,
+      time: new Date(n.providerPublishTime).toISOString(),
+      tickers: n.relatedTickers ?? [],
+    }));
   }
 
   async search(query: string): Promise<{ symbol: string; name: string; exchange: string | null }[]> {

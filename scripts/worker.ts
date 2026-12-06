@@ -3,6 +3,7 @@ import { openDb } from "../lib/db/client";
 import { alertJob, backupJob, dailyJob } from "../lib/jobs";
 import { deliverPending } from "../lib/push";
 import { lastDueTradingDay } from "../lib/snapshots";
+import { newsJob } from "../lib/news";
 import { defaultAutoOptions, midasAutoRun } from "../lib/import/midas-auto";
 
 /**
@@ -25,6 +26,8 @@ const ALERT_EVERY_MS = Number(process.env.ALERT_EVERY_SEC ?? 120) * 1000;
 let lastMidas = 0;
 const MIDAS_EVERY = 5 * 60_000;
 const midasOn = process.env.MIDAS_OTOMATIK !== "0";
+let lastNews = 0;
+const NEWS_EVERY = Number(process.env.HABER_DAKIKA ?? 30) * 60_000;
 
 async function tick() {
   if (running) return;
@@ -77,6 +80,15 @@ async function tick() {
     }
   } catch (e) {
     log("uyarı hatası:", e instanceof Error ? e.message : e);
+  }
+  try {
+    if (NEWS_EVERY > 0 && Date.now() - lastNews >= NEWS_EVERY) {
+      lastNews = Date.now();
+      const r = await newsJob(db);
+      log(`haberler: ${r.fetched} başlık, ${r.enriched} çevrildi`, r.failed.length ? `hata: ${r.failed.join(",")}` : "");
+    }
+  } catch (e) {
+    log("haber hatası:", e instanceof Error ? e.message : e);
   }
   try {
     const n = await deliverPending(db);

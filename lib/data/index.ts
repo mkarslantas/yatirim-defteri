@@ -40,6 +40,11 @@ export class FallbackProvider implements PriceProvider {
     return null;
   }
 
+  async news(query: string, count?: number) {
+    for (const p of [this.primary, this.fallback]) if (p?.news) return p.news(query, count);
+    return [];
+  }
+
   async search(query: string) {
     for (const p of [this.primary, this.fallback]) if (p?.search) return p.search(query);
     return [];

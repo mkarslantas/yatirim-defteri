@@ -1,4 +1,4 @@
-import type { Bar, PriceProvider, Quote } from "./provider";
+import type { Bar, NewsRaw, PriceProvider, Quote } from "./provider";
 
 /** Testler ve çevrimdışı çalışma için kayıtlı veriyle sağlayıcı. Ağa hiç çıkmaz. */
 export class FixtureProvider implements PriceProvider {
@@ -6,7 +6,12 @@ export class FixtureProvider implements PriceProvider {
   constructor(
     private readonly bars: Record<string, Bar[]>,
     private readonly live: Record<string, Partial<Quote> & { last: number }> = {},
+    private readonly newsBy: Record<string, NewsRaw[]> = {},
   ) {}
+
+  async news(query: string, count = 6): Promise<NewsRaw[]> {
+    return (this.newsBy[query] ?? []).slice(0, count);
+  }
 
   async quotes(tickers: string[]): Promise<Quote[]> {
     return tickers
