@@ -64,7 +64,11 @@ export async function syncPrices(
       const bars = await provider.history(t, from, opts.to);
       db.transaction((tx) => upsertBars(tx as unknown as DB, t, bars));
       report.updated[t] = bars.length;
-      if (needsBackfill && span?.first && bars.length) report.backfilled.push(t);
+      // Yalnız gerçekten daha eski bir gün eklendiyse: sonradan borsaya girmiş bir sembolün geçmişi
+      // hep kayıt başlangıcından sonra başlar; onu her seferinde "geriye dolduruldu" saymak tüm değer
+      // kayıtlarını her eşitlemede baştan hesaplatıyordu.
+      const earliest = bars.reduce<string | null>((m, b) => (m === null || b.date < m ? b.date : m), null);
+      if (needsBackfill && span?.first && earliest && earliest < span.first) report.backfilled.push(t);
     } catch (e) {
       report.failed[t] = e instanceof Error ? e.message : String(e);
     }

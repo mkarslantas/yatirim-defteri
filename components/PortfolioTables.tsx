@@ -160,7 +160,7 @@ export function AllocationCard({ pockets, themes, sectors, cash }: { pockets: Al
           </ResponsiveContainer>
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
             <span className="text-[10px] uppercase text-muted">Toplam</span>
-            <span className="num text-sm font-bold">{total >= 1000 ? `${nf(0).format(total / 1000)}B $` : usd(total, 0)}</span>
+            <span className="num text-sm font-bold">{total >= 1000 ? `${nf(0).format(total / 1000)} bin $` : usd(total, 0)}</span>
           </div>
         </div>
         <table className="w-full text-sm">
