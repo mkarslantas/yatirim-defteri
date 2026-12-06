@@ -30,8 +30,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const band = tickerItems(getDb(), bandLive);
   return (
     <div className="md:flex">
-      {/* Kayan fiyat bandı: saat satırının hemen altında, her sayfada sabit. Altındaki boşluk --ust ile ayrılır. */}
-      <div className="fixed inset-x-0 top-0 z-30 bg-background pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
+      {/* Kayan fiyat bandı: saat satırının (iPad uygulamasında gölgeli şeridin) altında, her sayfada sabit. Altındaki boşluk --ust ile ayrılır. */}
+      <div className="fixed inset-x-0 top-0 z-30 bg-background pt-[calc(env(safe-area-inset-top)+var(--golge))] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
         <Ticker initial={band} delayed={bandLive.delayed} />
       </div>
       <Sidebar initial={navMode} initialClosed={parseClosed(jar.get(MENU_CLOSED_COOKIE)?.value)} />
