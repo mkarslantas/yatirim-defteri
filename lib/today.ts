@@ -85,8 +85,8 @@ export function todayBrief(db: DB, scope: Scope, book: DbPriceBook, today: strin
 
 // ── Bildirimler ──────────────────────────────────────────────────────────────
 
-export type NotificationKind = "ozet" | "hareket" | "vade" | "kural" | "yedek";
-export const KIND_LABEL: Record<string, string> = { ozet: "Günlük özet", hareket: "Sert hareket", vade: "Vade", kural: "Kural", yedek: "Yedek" };
+export type NotificationKind = "ozet" | "hareket" | "vade" | "kural" | "midas" | "yedek";
+export const KIND_LABEL: Record<string, string> = { ozet: "Günlük özet", hareket: "Sert hareket", vade: "Vade", kural: "Kural", midas: "Midas ekstresi", yedek: "Yedek" };
 /** Bir varlık bir günde bu oranı aşarsa "sert hareket" bildirimi yazılır. */
 export const SHARP_MOVE = 0.05;
 
@@ -104,6 +104,10 @@ function push(db: DB, kind: NotificationKind, title: string, body: string, days:
   db.insert(notifications).values({ kind, title, body }).run();
   return true;
 }
+
+/** Bildirim ekler; aynı tür ve başlıkta son `days` gün içinde bildirim varsa eklemez (0: her zaman ekler). */
+export const addNotification = (db: DB, kind: NotificationKind, title: string, body: string, days = 0, now: Date = new Date()) =>
+  days > 0 ? push(db, kind, title, body, days, now) : (db.insert(notifications).values({ kind, title, body }).run(), true);
 
 export interface RuleNote {
   label: string;
