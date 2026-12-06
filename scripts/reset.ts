@@ -1,6 +1,7 @@
-import path from "node:path";
+import "../lib/env-file";
 import { openDb } from "../lib/db/client";
 import { resetLedger } from "../lib/db/reset";
+import { backupConfig } from "../lib/db/backup";
 
 /**
  * Kayıtları sıfırlar (kişiler ve fiyatlar kalır). Önce yedek alır.
@@ -13,7 +14,7 @@ if (!process.argv.includes("--evet")) {
 }
 const db = openDb();
 const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
-const { backup, counts } = resetLedger(db, process.env.BACKUP_DIR ?? path.join(process.cwd(), "data", "backups"), stamp);
+const { backup, counts } = resetLedger(db, backupConfig().dir, stamp);
 db.$client.close();
 console.log(`Yedek: ${backup}`);
 console.log(`Silinen: ${counts.hesap} hesap, ${counts.islem} işlem, ${counts.nakit} nakit hareketi, ${counts.mevduat} mevduat, ${counts.degerKaydi} değer kaydı`);
