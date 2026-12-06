@@ -90,3 +90,10 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     animation: none;
   }
 }
+
+/* Ana ekrana eklenmiş uygulamada tarayıcının kendi "çek, yenile" hareketi kapatılır; Refresher üstlenir */
+@media (display-mode: standalone) {
+  html {
+    overscroll-behavior-y: contain;
+  }
+}

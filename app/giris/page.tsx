@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { SESSION_COOKIE, SESSION_DAYS, checkPasscode, createSessionToken, sessionSecret } from "@/lib/auth";
 
@@ -7,10 +7,14 @@ async function login(formData: FormData) {
   const code = String(formData.get("passcode") ?? "");
   if (!(await checkPasscode(code, process.env.APP_PASSCODE))) redirect("/giris?hata=1");
   const jar = await cookies();
+  // "Secure" çerez yalnız https bağlantıda işaretlenir (Tailscale adresi). Ev ağından düz http ile
+  // (http://<mac-adresi>:3000) girildiğinde işaretlenirse tarayıcı çerezi saklamaz ve her sayfa
+  // geçişinde yeniden şifre sorulur.
+  const https = (await headers()).get("x-forwarded-proto")?.split(",")[0].trim() === "https";
   jar.set(SESSION_COOKIE, await createSessionToken(sessionSecret()), {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: https,
     path: "/",
     maxAge: SESSION_DAYS * 86_400,
   });
