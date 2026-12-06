@@ -54,6 +54,30 @@ export function Sidebar({ initial, initialClosed = [], alt }: { initial: NavMode
           <Logo className="h-8 w-8 shrink-0" />
           <span className="nav-label truncate">Yatırım Defteri</span>
         </Link>
+        {/* Geniş menüde daralt ve çıkış burada, yalnız ikon; dar menüde altta yazılı */}
+        <div className="nav-label ml-auto shrink-0">
+          <div className="flex items-center">
+            <button
+              type="button"
+              onClick={toggle}
+              title="Menüyü daralt"
+              aria-label="Menüyü daralt"
+              className="flex h-8 w-8 items-center justify-center rounded-md text-muted hover:bg-surface hover:text-foreground"
+            >
+              <Icon name="panel" className="h-4 w-4" />
+            </button>
+            <form action={logout}>
+              <button
+                type="submit"
+                title="Çıkış yap"
+                aria-label="Çıkış yap"
+                className="flex h-8 w-8 items-center justify-center rounded-md text-muted hover:bg-surface hover:text-foreground"
+              >
+                <Icon name="logout" className="h-4 w-4" />
+              </button>
+            </form>
+          </div>
+        </div>
       </div>
 
       <nav aria-label="Ana menü" className="flex-1 overflow-y-auto overscroll-contain px-3 py-3">
@@ -120,7 +144,7 @@ export function Sidebar({ initial, initialClosed = [], alt }: { initial: NavMode
         </Link>
       </div>
       {alt}
-      <div className="border-t border-border px-3 py-2">
+      <div className="nav-dar border-t border-border px-3 py-2">
         <button
           type="button"
           onClick={toggle}
