@@ -39,23 +39,23 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <Sidebar
         initial={navMode}
         initialClosed={parseClosed(jar.get(MENU_CLOSED_COOKIE)?.value)}
-        alt={<YanKontroller owners={owners} scope={scopeKey(scope)} />}
+        alt={<YanKontroller owners={owners} scope={scopeKey(scope)} currency={currency} gizli={gizli} zil={<Zil unread={unread} />} />}
       />
       <div className="min-w-0 flex-1 pb-24 md:pb-10">
-        <header className="sticky top-0 z-10 flex min-h-[calc(61px+var(--ust))] flex-wrap items-center justify-between gap-3 border-b border-border bg-[#080c12] px-4 pb-3 pt-[calc(0.75rem+var(--ust))] md:justify-end md:border-b-0 md:bg-background md:px-6">
-          <Link href="/" className="flex items-center gap-2 font-semibold md:hidden">
+        <header className="sticky top-0 z-10 flex min-h-[calc(61px+var(--ust))] flex-wrap items-center justify-between gap-3 border-b border-border bg-[#080c12] px-4 pb-3 pt-[calc(0.75rem+var(--ust))] md:hidden">
+          <Link href="/" className="flex items-center gap-2 font-semibold">
             <Logo className="h-7 w-7 shrink-0" />
             Yatırım Defteri
           </Link>
-          <SayfaBasligi yer="ust" />
           <div className="flex min-w-0 items-center gap-2">
             <ScopeBar owners={owners} scope={scopeKey(scope)} currency={currency} />
             <GizlilikDugmesi initial={gizli} />
             <Zil unread={unread} />
           </div>
         </header>
-        <main className="mx-auto max-w-6xl space-y-4 px-4 py-5 md:px-6">
-          <SayfaBasligi yer="govde" />
+        {/* Tablet ve masaüstünde üst çubuk yok (denetimler sol menüde): sayfa doğrudan kayan bandın altından başlar */}
+        <main className="mx-auto max-w-6xl space-y-4 px-4 py-5 md:px-6 md:pt-[calc(var(--ust)+1.5rem)]">
+          <SayfaBasligi />
           <Cevrimdisi />
           {children}
         </main>
