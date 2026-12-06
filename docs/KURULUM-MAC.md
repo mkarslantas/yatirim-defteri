@@ -62,5 +62,19 @@ adresini aç, Safari'de **Paylaş → Ana Ekrana Ekle**.
 
 ## 4. Yedek
 
-Worker her gece `data/backups/portfolio-YYYY-MM-DD.db` yazar, 30 günü saklar.
-Makine dışı kopya için bu klasörü şifreli bir yere (ör. iCloud Drive'da şifreli disk görüntüsü) eşitle.
+Worker her gece 03:00'te (Mac kapalı ya da uykudaysa açılınca) `data/backups/portfolio-YYYY-MM-DD.db`
+yazar: `VACUUM INTO` ile tutarlı kopya, ardından bütünlük denetimi. Son 30 gün ve son 12 ayın her
+birinden bir yedek saklanır.
+
+Sonra aynı dosya makine dışına kopyalanır: varsayılan olarak **iCloud Drive › Yatırım Defterim
+Yedekleri** (son 14 gün + son 12 ayın birer yedeği). Kopya önce geçici adla yazılır, doğrulanır,
+sonra asıl adına taşınır; iCloud yarım dosya eşitlemez. Kopya yazılamazsa yerel yedek yine geçerlidir
+ve Bildirimler kutusuna "Yedek" bildirimi düşer. Durum `/yedekler` sayfasının üstünde görünür.
+
+Ayarlar `.env.local`'da (worker da okur): `BACKUP_COPY_DIR` başka bir klasör (ör. ikinci bir harici
+disk) ya da `kapali`; `BACKUP_COPY_KEEP_DAYS`, `BACKUP_COPY_KEEP_MONTHS`, `BACKUP_KEEP_DAYS`,
+`BACKUP_KEEP_MONTHS`. Hemen denemek için: `pnpm db:backup`.
+
+iCloud Drive içeriği Apple tarafında şifreli saklanır; anahtarı yalnız senin cihazlarında tutmak için
+iCloud'da **Gelişmiş Veri Koruması**'nı aç. Kopyadan geri yüklemek için dosyayı `data/backups`'a
+koy, `/yedekler`'de görünür.
