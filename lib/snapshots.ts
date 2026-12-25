@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, isNull, lt, min } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNull, lt, max, min } from "drizzle-orm";
 import type { DB } from "./db/client";
 import { loadLedger } from "./db/ledger";
 import { memo } from "./db/memo";
@@ -25,8 +25,11 @@ import {
   type ScopePoint,
 } from "./engine";
 
-/** Değer kayıtlarındaki varlık sınıfı dağılımının sürümü. 2: altına bağlı coinler (XAUT, PAXG) kripto sayılır. */
-export const PARTS_VERSION = "2";
+/**
+ * Değer kayıtlarının sürümü; artınca kayıtlar bir kez baştan yazılır.
+ * 2: altına bağlı coinler (XAUT, PAXG) kripto sayılır. 3: 2023-2025 borsa tatillerinde kayıt yok.
+ */
+export const PARTS_VERSION = "3";
 
 export const LEDGER_START_DEFAULT = "2026-08-29";
 
@@ -89,10 +92,17 @@ export interface RebuildReport {
 /**
  * Değer kayıtlarını `from` gününden itibaren yeniden hesaplar (§4.5): geri tarihli işlem girildiğinde,
  * fiyatlar güncellendiğinde ya da eksik günleri telafi etmek için. Tek SQLite işlemi.
+ * `fromBy`: bu hesaplar için daha erken bir başlangıç (fiyatı eksik kaldığı için kaydı geride kalanlar).
  */
-export function rebuildSnapshots(db: DB, opts: { from?: string; to?: string } = {}): RebuildReport | null {
+export function rebuildSnapshots(db: DB, opts: { from?: string; to?: string; fromBy?: Map<string, string> } = {}): RebuildReport | null {
   const first = nextTradingDay(ledgerStart(db));
-  const from = opts.from && opts.from > first ? nextTradingDay(opts.from) : first;
+  const start = (d: string | undefined) => (d && d > first ? nextTradingDay(d) : first);
+  const base = start(opts.from);
+  const startOf = (id: string) => {
+    const own = opts.fromBy?.get(id);
+    return own && start(own) < base ? start(own) : base;
+  };
+  const from = [...(opts.fromBy?.keys() ?? [])].map(startOf).reduce((a, b) => (b < a ? b : a), base);
   const to = opts.to ?? lastDueTradingDay();
   if (from > to) return null;
 
@@ -105,18 +115,20 @@ export function rebuildSnapshots(db: DB, opts: { from?: string; to?: string } = 
   const report: RebuildReport = { from, to, rows: 0, stale: 0, missing: [] };
 
   db.transaction((tx) => {
-    tx.delete(accountSnapshots).where(gte(accountSnapshots.date, from)).run();
+    tx.delete(accountSnapshots).where(gte(accountSnapshots.date, base)).run();
     for (const a of accs) {
+      const since = startOf(a.id);
+      if (since < base) tx.delete(accountSnapshots).where(and(eq(accountSnapshots.accountId, a.id), gte(accountSnapshots.date, since))).run();
       if (a.openedAt > to) continue;
       const prev = tx
         .select({ d: accountSnapshots.date })
         .from(accountSnapshots)
-        .where(and(eq(accountSnapshots.accountId, a.id), lt(accountSnapshots.date, from)))
+        .where(and(eq(accountSnapshots.accountId, a.id), lt(accountSnapshots.date, since)))
         .orderBy(desc(accountSnapshots.date))
         .get()?.d;
       const rows = computeAccountSnapshots(
         { id: a.id, currency: a.currency },
-        dates.filter((d) => d >= a.openedAt),
+        dates.filter((d) => d >= a.openedAt && d >= since),
         { txs: ledger.txs, cash: ledger.cash, deposits: deps, prices: book, openingMode: mode },
         prev,
       );
@@ -150,7 +162,7 @@ export function rebuildSnapshots(db: DB, opts: { from?: string; to?: string } = 
   });
   report.missing = [...new Set(report.missing)].sort();
   // Baştan yazıldıysa dağılım güncel sürümde
-  if (from === first) db.insert(appSettings).values({ key: "parts_version", value: PARTS_VERSION }).onConflictDoUpdate({ target: appSettings.key, set: { value: PARTS_VERSION } }).run();
+  if (base === first) db.insert(appSettings).values({ key: "parts_version", value: PARTS_VERSION }).onConflictDoUpdate({ target: appSettings.key, set: { value: PARTS_VERSION } }).run();
   return report;
 }
 
@@ -161,15 +173,26 @@ export function catchUpSnapshots(db: DB, now: Date = new Date()): RebuildReport 
   // Varlık sınıfı kuralları değiştiyse (PARTS_VERSION) dağılım baştan yazılır (tek seferlik).
   const stale = setting(db, "parts_version") !== PARTS_VERSION;
   if (old || stale) return rebuildSnapshots(db, { to: lastDueTradingDay(now) });
-  const last = db.select({ d: accountSnapshots.date }).from(accountSnapshots).orderBy(desc(accountSnapshots.date)).get()?.d;
   const to = lastDueTradingDay(now);
+  const lastBy = new Map(db.select({ id: accountSnapshots.accountId, d: max(accountSnapshots.date) }).from(accountSnapshots).groupBy(accountSnapshots.accountId).all().map((r) => [r.id, r.d!]));
+  const last = [...lastBy.values()].reduce<string | undefined>((m, d) => (!m || d > m ? d : m), undefined);
+  // Fiyatı eksik kaldığı için kaydı diğerlerinden geride olan (ya da hiç yazılmamış) hesap kendi son gününden
+  // tamamlanır; yalnız en son güne bakılsaydı aradaki günler hep boş kalırdı.
+  const fromBy = new Map<string, string>();
+  if (last)
+    for (const a of db.select().from(accounts).all()) {
+      const own = lastBy.get(a.id) ?? a.openedAt;
+      if (own < last) fromBy.set(a.id, own);
+    }
   // Son kayıt günü de yeniden yazılır: o gün geç gelen fiyat düzeltmeleri yakalanır.
-  return rebuildSnapshots(db, { from: last, to });
+  return rebuildSnapshots(db, { from: last, to, fromBy });
 }
 
 /**
  * Kapsam serisi (§4.16): her gün Σ pay × gösterim birimine çevrilmiş hesap değeri.
  * Her gün kendi kuruyla çevrilir; kur yoksa o gün atlanır.
+ * Bir hesabın kaydı diğerlerinden önce bittiyse (bir sembolün fiyatı gelmedi) son bilinen değeri taşınır:
+ * yoksa toplam o hesabın değeri kadar düşmüş görünür.
  */
 export function scopeSeries(db: DB, scope: Scope, display: Currency, onlyAccounts?: Set<string>): ScopePoint[] {
   const key = `series:${JSON.stringify(scope)}:${display}:${onlyAccounts ? [...onlyAccounts].sort().join(",") : "*"}`;
@@ -183,23 +206,32 @@ function buildScopeSeries(db: DB, scope: Scope, display: Currency, onlyAccounts?
   const fx = book.fx.map((r) => ({ date: r.date, rate: r.v }));
   const rows = db.select().from(accountSnapshots).orderBy(asc(accountSnapshots.date)).all();
   const byDate = new Map<string, ScopePoint>();
-  for (const r of rows) {
-    if (onlyAccounts && !onlyAccounts.has(r.accountId)) continue;
-    const w = weightOf(scope, r.accountId, r.date, shares);
-    if (w.isZero()) continue;
-    if (r.currency !== display && !fx.some((f) => f.date <= r.date)) continue; // kur yok
-    const conv = (v: string) => w.times(toDisplay(v, r.currency, display, r.date, fx));
-    const p = byDate.get(r.date) ?? { date: r.date, value: ZERO, flow: ZERO, opening: ZERO };
+  const add = (r: (typeof rows)[number], date: string, carried: boolean) => {
+    const w = weightOf(scope, r.accountId, date, shares);
+    if (w.isZero()) return;
+    if (r.currency !== display && !fx.some((f) => f.date <= date)) return; // kur yok
+    const conv = (v: string) => w.times(toDisplay(v, r.currency, display, date, fx));
+    const p = byDate.get(date) ?? { date, value: ZERO, flow: ZERO, opening: ZERO };
     p.value = p.value.plus(conv(r.valueNative));
-    p.flow = p.flow.plus(conv(r.netExternalFlowNative));
-    p.opening = p.opening.plus(conv(r.openingAddedNative));
+    if (!carried) {
+      p.flow = p.flow.plus(conv(r.netExternalFlowNative));
+      p.opening = p.opening.plus(conv(r.openingAddedNative));
+    }
     if (r.partsJson) {
       const parts = JSON.parse(r.partsJson) as Record<AssetClass, string>;
       const acc = p.parts ?? emptyParts();
       for (const k of ASSET_CLASSES) acc[k] = acc[k].plus(conv(parts[k] ?? "0"));
       p.parts = acc;
     }
-    byDate.set(r.date, p);
+    byDate.set(date, p);
+  };
+  const lastBy = new Map<string, (typeof rows)[number]>();
+  for (const r of rows) {
+    if (onlyAccounts && !onlyAccounts.has(r.accountId)) continue;
+    add(r, r.date, false);
+    lastBy.set(r.accountId, r);
   }
+  const days = [...byDate.keys()];
+  for (const r of lastBy.values()) for (const d of days) if (d > r.date) add(r, d, true);
   return [...byDate.values()].sort((a, b) => (a.date < b.date ? -1 : 1));
 }

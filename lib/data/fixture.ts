@@ -7,7 +7,12 @@ export class FixtureProvider implements PriceProvider {
     private readonly bars: Record<string, Bar[]>,
     private readonly live: Record<string, Partial<Quote> & { last: number }> = {},
     private readonly newsBy: Record<string, NewsRaw[]> = {},
+    private readonly splitsBy: Record<string, { date: string; ratio: string }[]> = {},
   ) {}
+
+  async splits(ticker: string, from: string) {
+    return (this.splitsBy[ticker] ?? []).filter((s) => s.date >= from);
+  }
 
   async news(query: string, count = 6): Promise<NewsRaw[]> {
     return (this.newsBy[query] ?? []).slice(0, count);

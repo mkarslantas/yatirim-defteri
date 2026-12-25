@@ -2,6 +2,7 @@ import { eq, max, min, sql } from "drizzle-orm";
 import { addDays } from "../engine/calendar";
 import type { DB } from "../db/client";
 import { instruments, priceBars, transactions } from "../db/schema";
+import { barsRescaled, canSplit, checkSplits, needsSplitCheck, type AppliedSplit } from "../splits";
 import { SYMBOLS, type Bar, type PriceProvider } from "./provider";
 
 /** Değerleme için borsa fiyatı gereken semboller: altın birimleri ve TEFAS fonları hariç. */
@@ -14,11 +15,13 @@ export const BENCHMARK_TICKERS = [SYMBOLS.spx, SYMBOLS.ndx, SYMBOLS.ixic, SYMBOL
 export interface SyncReport {
   updated: Record<string, number>;
   failed: Record<string, string>;
-  /** Geçmişe doğru doldurulan semboller (değer kayıtları baştan hesaplanmalı). */
+  /** Geçmiş fiyatları ya da adetleri değişen semboller (değer kayıtları baştan hesaplanmalı). */
   backfilled: string[];
+  /** Deftere işlenen bölünmeler */
+  splits: AppliedSplit[];
 }
 
-function upsertBars(db: DB, ticker: string, bars: Bar[]) {
+export function upsertBars(db: DB, ticker: string, bars: Bar[]) {
   for (const b of bars) {
     const row = {
       ticker,
@@ -38,6 +41,10 @@ function upsertBars(db: DB, ticker: string, bars: Bar[]) {
  * Geçmiş fiyatları doldurur / günceller. Her sembol için son kayıtlı günden itibaren
  * (son 5 gün yeniden çekilir: Yahoo geç düzeltmelerini yakalar) ister.
  * Bir sembolün hatası diğerlerini durdurmaz.
+ *
+ * Hisse bölününce sağlayıcı geçmiş kapanışları da düzeltir. Yeniden çekilen günler kayıtlıdan belirgin
+ * farklıysa bütün geçmiş yeniden çekilir ve bölünmeden önceki işlemler düzeltilir (lib/splits.ts); yoksa
+ * eski fiyatlar bölünmemiş, yenileri bölünmüş kalır ve değer bir günde düşmüş görünür.
  */
 export async function syncPrices(
   db: DB,
@@ -50,8 +57,9 @@ export async function syncPrices(
     .all()
     .map((r) => r.t)
     .filter(isExchangeTicker);
+  const held = new Set(fromTx.filter(canSplit));
   const tickers = [...new Set([...fromTx, ...BENCHMARK_TICKERS, ...(opts.extra ?? [])])].sort();
-  const report: SyncReport = { updated: {}, failed: {}, backfilled: [] };
+  const report: SyncReport = { updated: {}, failed: {}, backfilled: [], splits: [] };
 
   for (const t of tickers) {
     const span = db.select({ first: min(priceBars.date), last: max(priceBars.date) }).from(priceBars).where(eq(priceBars.ticker, t)).get();
@@ -62,13 +70,28 @@ export async function syncPrices(
     const from = !needsBackfill && span?.last && span.last > opts.from ? addDays(span.last, -5) : opts.from;
     try {
       const bars = await provider.history(t, from, opts.to);
-      db.transaction((tx) => upsertBars(tx as unknown as DB, t, bars));
+      const rescaled = held.has(t) && barsRescaled(db, t, bars);
+      let applied: AppliedSplit[] = [];
+      if (rescaled) {
+        const save = (tx: DB, all: Bar[]) => {
+          upsertBars(tx, t, bars);
+          upsertBars(tx, t, all);
+        };
+        applied = await checkSplits(db, provider, t, { save, rescaled });
+      } else {
+        db.transaction((tx) => upsertBars(tx as unknown as DB, t, bars));
+        if (held.has(t) && provider.splits && needsSplitCheck(db, t)) {
+          // Yeni eklenen işlem eski bir bölünmeden önceye ait olabilir; sorulamazsa sonraki eşitlemede denenir
+          applied = await checkSplits(db, provider, t, { save: (tx, all) => upsertBars(tx, t, all) }).catch(() => []);
+        }
+      }
+      report.splits.push(...applied);
       report.updated[t] = bars.length;
       // Yalnız gerçekten daha eski bir gün eklendiyse: sonradan borsaya girmiş bir sembolün geçmişi
       // hep kayıt başlangıcından sonra başlar; onu her seferinde "geriye dolduruldu" saymak tüm değer
       // kayıtlarını her eşitlemede baştan hesaplatıyordu.
       const earliest = bars.reduce<string | null>((m, b) => (m === null || b.date < m ? b.date : m), null);
-      if (needsBackfill && span?.first && earliest && earliest < span.first) report.backfilled.push(t);
+      if (rescaled || applied.length || (needsBackfill && span?.first && earliest && earliest < span.first)) report.backfilled.push(t);
     } catch (e) {
       report.failed[t] = e instanceof Error ? e.message : String(e);
     }

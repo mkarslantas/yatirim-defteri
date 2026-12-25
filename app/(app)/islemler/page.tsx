@@ -1,6 +1,7 @@
 import { desc } from "drizzle-orm";
 import Link from "next/link";
 import { removeCash, removeTransaction } from "@/app/actions";
+import { DeleteButton } from "@/components/DeleteButton";
 import { getDb } from "@/lib/db/client";
 import { accounts, cashMovements, transactions } from "@/lib/db/schema";
 import { D, GOLD_UNITS, weightOf } from "@/lib/engine";
@@ -86,9 +87,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
               Düzenle
             </Link>
             <input type="hidden" name="id" value={t.id} />
-            <button className="text-xs text-muted hover:text-down" title="Sil">
-              Sil
-            </button>
+            <DeleteButton />
           </form>
         ),
       })),
@@ -116,9 +115,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                   </Link>
                 )}
                 <input type="hidden" name="id" value={c.id} />
-                <button className="text-xs text-muted hover:text-down" title="Sil">
-                  Sil
-                </button>
+                <DeleteButton confirm={c.type === "TRANSFER_IN" || c.type === "TRANSFER_OUT" ? "İki hesaptan da silinsin mi?" : undefined} />
               </form>
             ),
           }))),

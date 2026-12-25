@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { commitImageRows, readImage, type ReadState } from "@/app/ai-actions";
+import { toTrInput } from "@/lib/number-input";
 import { PersonPicker, input, label, type Person } from "./EntryForms";
 
 interface Row {
@@ -15,7 +16,8 @@ interface Row {
   dup: boolean;
 }
 
-const tr = (n: number) => String(n).replace(".", ",");
+// 1e-7 gibi küçük sayılar da ondalık yazılsın
+const tr = (n: number) => toTrInput(Math.abs(n) < 1e-6 && n !== 0 ? n.toFixed(12) : n);
 const cell = "w-full min-w-0 rounded border border-border bg-background px-2 py-1 text-sm outline-none focus:border-seafoam";
 
 /** Görüntüden işlem ekleme (§10): oku → düzenle → onayla. Onaysız hiçbir şey kaydedilmez. */
