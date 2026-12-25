@@ -1,5 +1,6 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
+import { resetSplits } from "../splits";
 import type { DB } from "./client";
 import { accountOwners, accountSnapshots, accounts, auditLog, cashMovements, deposits, optionTrades, transactions } from "./schema";
 
@@ -22,6 +23,7 @@ export function resetLedger(db: DB, backupDir: string, stamp: string) {
       pay: tx.delete(accountOwners).run().changes,
       hesap: tx.delete(accounts).run().changes,
     };
+    resetSplits(tx as unknown as DB);
     tx.insert(auditLog).values({ tableName: "*", rowId: "*", action: "DELETE", beforeJson: JSON.stringify({ backup, ...n }), source: "reset" }).run();
     return n;
   });

@@ -6,7 +6,7 @@ import type { DB } from "../db/client";
 import { owners } from "../db/schema";
 import { addNotification } from "../today";
 import { parseMidas } from "./midas";
-import { formatReport, runMidasImport, type MidasRunOptions, type MidasRunResult } from "./midas-run";
+import { formatReport, ledgerDiffs, runMidasImport, type MidasRunOptions, type MidasRunResult } from "./midas-run";
 import { pdfLines } from "./pdf-lines";
 
 /**
@@ -296,6 +296,9 @@ export async function midasAutoRun(db: DB, opts: AutoOptions): Promise<AutoResul
         `${names.join(", ")} işlendi.`,
         `${rp.trades} alım/satım, ${rp.cash} para hareketi, ${rp.dividends} temettü eklendi.`,
         rp.adjustments.length ? `Nakit farkı düzeltmesi: ${rp.adjustments.map((a) => `${a.date} ${a.amount} $`).join(", ")}.` : "",
+        rp.adopted + rp.adoptedCash ? `Elle girilmiş ${rp.adopted + rp.adoptedCash} kayıt ekstreyle eşleştirildi.` : "",
+        rp.coversRemoved ? `${rp.coversRemoved} "eksik nakit" yatırması silindi.` : "",
+        ledgerDiffs(rp).length ? `Defter son ekstreyle tutmuyor: ${ledgerDiffs(rp).join("; ")}. İşlemlerim'de ekstrede olmayan bir kayıt olabilir.` : "",
         rp.mismatches.length ? `Ekstreyle uyuşmayan adet: ${rp.mismatches.map((x) => `${x.month} ${x.ticker}`).join(", ")}.` : "",
         r.gaps.length ? `Eksik görünen ay: ${r.gaps.join(", ")}.` : "",
       ]

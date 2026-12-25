@@ -5,6 +5,7 @@ import type { DB } from "./db/client";
 import { notifications, priceAlerts } from "./db/schema";
 import { D, Decimal, GOLD_UNITS, goldUnitTry, gramGoldTry } from "./engine";
 import { pct } from "./format";
+import { parseTrNumber } from "./number-input";
 import { goldSpread, scopeSeries } from "./snapshots";
 import { tickerLabel } from "./today";
 
@@ -102,10 +103,10 @@ export function parseLevel(raw: string, current: Decimal | null): Decimal | null
   const s = raw.trim().replace(/\s/g, "").replace("−", "-");
   if (!s) return null;
   const isPct = s.includes("%");
-  let n = s.replace("%", "");
-  if (n.includes(",") || /^[+-]?\d{1,3}(\.\d{3})+$/.test(n)) n = n.replace(/\./g, "").replace(",", ".");
-  if (!/^[+-]?\d+(\.\d+)?$/.test(n)) return null;
-  const v = D(n);
+  const [, sign, digits] = s.replace("%", "").match(/^([+-]?)(.*)$/)!;
+  const n = parseTrNumber(digits);
+  if (n === null) return null;
+  const v = sign === "-" ? D(n).neg() : D(n);
   if (isPct) {
     if (!current || v.lte(-100)) return null;
     return current.times(D(1).plus(v.div(100)));

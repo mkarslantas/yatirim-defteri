@@ -1,7 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { DB } from "../db/client";
 import type { Currency, Scope } from "../engine";
-import { buildPayload, getAnalysis } from "../analysis";
+import { buildPayload } from "../analysis";
 import { getRules, RULES } from "../rules";
 import { simulate, type Leg } from "../simulate";
 import { AiError, FALLBACK, MODEL, checkQuota, getClient, recordUsage } from "./client";
@@ -96,16 +96,17 @@ async function runTool(db: DB, scope: Scope, currency: Currency, name: string, i
   return { error: "bilinmeyen araç" };
 }
 
-/** Portföyüne sor (§9.5): son analizin payload'ı + soru + son 6 mesaj; gerekirse araç çağırır. */
+/** Portföyüne sor (§9.5): güncel portföy verisi + soru + son 6 mesaj; gerekirse araç çağırır. */
 export async function askPortfolio(db: DB, scope: Scope, currency: Currency, question: string, history: ChatTurn[]) {
   checkQuota(db, "ask");
   const q = question.trim().slice(0, 600);
   if (!q) throw new AiError("Bir soru yazın.");
-  const payload = getAnalysis(db, scope)?.payload ?? (await buildPayload(db, scope, currency));
+  // Kayıtlı son analiz günler öncesine ait olabilir; cevap bugünkü portföye göre verilmeli
+  const payload = await buildPayload(db, scope, currency);
   const known: unknown[] = [payload, q, history.map((h) => h.text)];
 
   const messages: Anthropic.Beta.BetaMessageParam[] = [
-    { role: "user", content: `Portföy verisi (son analiz):\n${JSON.stringify(payload)}` },
+    { role: "user", content: `Portföy verisi (${payload.date}):\n${JSON.stringify(payload)}` },
     { role: "assistant", content: "Veriyi aldım. Sorunu bekliyorum." },
     ...history.slice(-6).map((h) => ({ role: h.role, content: h.text.slice(0, 2000) })),
     { role: "user", content: q },

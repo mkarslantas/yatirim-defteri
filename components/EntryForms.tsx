@@ -216,7 +216,7 @@ export function CashForm({ accounts, today }: { accounts: Account[]; today: stri
           <input name="date" type="date" defaultValue={today} required className={input} />
         </label>
         <label className={label}>
-          <span className="text-muted">{type === "ADJUST" ? "Doğru bakiye" : "Tutar"}</span>
+          <span className="text-muted">{type === "ADJUST" ? "Doğru bakiye (mevduat hariç)" : "Tutar"}</span>
           <input name="amount" inputMode="decimal" required className={`${input} num`} />
         </label>
         {(type === "DIVIDEND" || type === "WITHHOLDING_TAX") && (
@@ -233,7 +233,7 @@ export function CashForm({ accounts, today }: { accounts: Account[]; today: stri
       {type === "ADJUST" && (
         <>
           <input type="hidden" name="targetBalance" value="on" />
-          <p className="text-xs text-muted">Aracı kurumda gördüğün bakiyeyi yaz; fark düzeltme olarak kaydedilir ve kâra sayılmaz.</p>
+          <p className="text-xs text-muted">Aracı kurumda ya da bankada gördüğün serbest bakiyeyi yaz (vadeli mevduattaki para hariç); fark düzeltme olarak kaydedilir ve kâra sayılmaz.</p>
         </>
       )}
       <div className="flex items-center gap-3">

@@ -3,7 +3,7 @@
 import { requireSession } from "@/lib/session";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { DEFAULT_DB_PATH, getDb } from "@/lib/db/client";
+import { DEFAULT_DB_PATH, applyMigrations, getDb } from "@/lib/db/client";
 import { backupConfig, restoreBackup, snapshotBackup } from "@/lib/db/backup";
 
 const dir = () => backupConfig().dir;
@@ -29,6 +29,7 @@ export async function restoreFromBackup(form: FormData) {
   let msg: string;
   try {
     const r = await restoreBackup(getDb().$client, DEFAULT_DB_PATH, dir(), name);
+    applyMigrations(getDb());
     msg = `${r.restored} geri yüklendi. Önceki hâl ${r.safety} olarak saklandı.`;
   } catch (e) {
     return back(e instanceof Error ? e.message : String(e), false);

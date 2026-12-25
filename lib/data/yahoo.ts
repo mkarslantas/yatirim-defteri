@@ -3,6 +3,16 @@ import type { Bar, NewsRaw, PriceProvider, Profile, Quote } from "./provider";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+const TIMEOUT_MS = 30_000;
+/** Yanıt gelmeyen istek işi sonsuza dek bekletmesin (worker'da sonraki bütün işler durur). */
+function limited<T>(p: Promise<T>, ms = TIMEOUT_MS): Promise<T> {
+  let timer: NodeJS.Timeout;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`Yahoo ${ms / 1000} saniyede yanıt vermedi`)), ms);
+  });
+  return Promise.race([p, late]).finally(() => clearTimeout(timer));
+}
+
 /** Yahoo'nun günlük bar zaman damgasını borsa saat dilimindeki güne çevirir. */
 export function barDate(d: Date, timeZone: string): string {
   return d.toLocaleDateString("sv-SE", { timeZone });
@@ -21,7 +31,7 @@ export class YahooProvider implements PriceProvider {
 
   async quotes(tickers: string[]): Promise<Quote[]> {
     if (!tickers.length) return [];
-    const res = await this.yf.quote(tickers, { return: "array" });
+    const res = await limited(this.yf.quote(tickers, { return: "array" }));
     return res.map((q) => ({
       ticker: q.symbol,
       last: q.regularMarketPrice ?? NaN,
@@ -37,7 +47,7 @@ export class YahooProvider implements PriceProvider {
   async history(ticker: string, from: string, to?: string): Promise<Bar[]> {
     // Sıralı çağrı + bekleme (§2 rate limit)
     await sleep(this.delayMs);
-    const res = await this.yf.chart(ticker, to ? { period1: from, period2: to, interval: "1d" } : { period1: from, interval: "1d" });
+    const res = await limited(this.yf.chart(ticker, to ? { period1: from, period2: to, interval: "1d" } : { period1: from, interval: "1d" }));
     const tz = res.meta.exchangeTimezoneName ?? "America/New_York";
     const bars: Bar[] = [];
     for (const q of res.quotes) {
@@ -57,7 +67,7 @@ export class YahooProvider implements PriceProvider {
 
   async splits(ticker: string, from: string): Promise<{ date: string; ratio: string }[]> {
     await sleep(this.delayMs);
-    const res = await this.yf.chart(ticker, { period1: from, interval: "1d", events: "split" });
+    const res = await limited(this.yf.chart(ticker, { period1: from, interval: "1d", events: "split" }));
     const tz = res.meta.exchangeTimezoneName ?? "America/New_York";
     return (res.events?.splits ?? [])
       .filter((s) => s.numerator > 0 && s.denominator > 0)
@@ -66,7 +76,7 @@ export class YahooProvider implements PriceProvider {
 
   async news(query: string, count = 6): Promise<NewsRaw[]> {
     await sleep(this.delayMs);
-    const res = await this.yf.search(query, { quotesCount: 0, newsCount: count });
+    const res = await limited(this.yf.search(query, { quotesCount: 0, newsCount: count }));
     return res.news.map((n) => ({
       id: n.uuid,
       title: n.title,
@@ -78,7 +88,7 @@ export class YahooProvider implements PriceProvider {
   }
 
   async search(query: string): Promise<{ symbol: string; name: string; exchange: string | null }[]> {
-    const res = await this.yf.search(query, { quotesCount: 10, newsCount: 0 });
+    const res = await limited(this.yf.search(query, { quotesCount: 10, newsCount: 0 }));
     const out: { symbol: string; name: string; exchange: string | null }[] = [];
     for (const q of res.quotes) {
       if (!("isYahooFinance" in q) || !q.isYahooFinance) continue;
@@ -93,7 +103,7 @@ export class YahooProvider implements PriceProvider {
 
   async profile(ticker: string): Promise<Profile | null> {
     await sleep(this.delayMs);
-    const res = await this.yf.search(ticker, { quotesCount: 5, newsCount: 0 });
+    const res = await limited(this.yf.search(ticker, { quotesCount: 5, newsCount: 0 }));
     for (const q of res.quotes) {
       if (!("isYahooFinance" in q) || !q.isYahooFinance || q.symbol !== ticker) continue;
       if (q.quoteType !== "EQUITY" && q.quoteType !== "ETF") return null;
