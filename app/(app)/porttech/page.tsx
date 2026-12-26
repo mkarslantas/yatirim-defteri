@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { UzunVadeRozeti } from "@/components/TeknikOzet";
 import { getDb } from "@/lib/db/client";
 import { STAGE_LABEL } from "@/lib/engine";
 import { trDate } from "@/lib/format";
@@ -38,17 +39,23 @@ export default async function PorttechPage() {
       <p className="rounded-lg border border-border bg-surface px-4 py-3 text-sm">{t.summary}</p>
 
       <div className="overflow-x-auto rounded-xl border border-border bg-surface">
-        <table className="w-full min-w-[900px] text-sm">
+        <table className="w-full min-w-[1120px] text-sm">
           <thead className="bg-surface-2 text-xs uppercase tracking-wide text-muted">
             <tr>
               <th className="px-3 py-2 text-left font-normal">Hisse</th>
               <th className="px-3 py-2 text-right font-normal">Pay</th>
               <th className="px-3 py-2 text-right font-normal">Fiyat</th>
               <th className="px-3 py-2 text-right font-normal">Gün</th>
+              <th className="px-3 py-2 text-left font-normal" title="200 günlük ortalama, 12 aylık momentum, S&P 500'e göre güç">
+                Uzun vade
+              </th>
               <th className="px-3 py-2 text-left font-normal">Trend puanı</th>
               <th className="px-3 py-2 text-left font-normal">Weinstein</th>
               <th className="px-3 py-2 text-right font-normal" title="Son 60 seanstaki, fiyatın altındaki en yakın swing dibi">
                 Çıkış fiyatı
+              </th>
+              <th className="px-3 py-2 text-right font-normal" title="Son 22 günün en yükseği − 3 × ortalama günlük aralık (ATR)">
+                İz süren stop
               </th>
               <th className="px-3 py-2 text-right font-normal" title="Fiyatın üstündeki en yakın swing tepesi ya da 52 hafta zirvesi">
                 Direnç
@@ -76,6 +83,14 @@ export default async function PorttechPage() {
         <summary className="cursor-pointer text-sm text-foreground">Bu sayılar nasıl hesaplanıyor?</summary>
         <ul className="mt-2 list-disc space-y-1 pl-4">
           <li>
+            <b className="text-foreground">Uzun vade (0–3):</b> fiyat 200 günlük ortalamanın üstünde mi, 12 aylık momentum (son ay hariç) artıda mı, aynı dönemde S&amp;P 500&apos;ü geçmiş mi. Ayrıntı ve
+            grafik için hissenin adına dokun.
+          </li>
+          <li>
+            <b className="text-foreground">İz süren stop:</b> son 22 günün en yükseğinden, 22 günlük ortalama günlük aralığın (ATR) 3 katı aşağısı. Hisse yükseldikçe yukarı gelir; oynak hissede daha uzakta
+            durur.
+          </li>
+          <li>
             <b className="text-foreground">Trend puanı (0–100):</b> fiyatın 20/50/200 günlük ortalamaların üstünde olması, 50 günlüğün 200 günlüğün üstünde olması, ortalamaların eğimi, RSI, 52 hafta
             zirvesine yakınlık ve son 20 günde yükselen/düşen günlerin hacmi. ≥85 Güçlü, 65–84 Sağlıklı, 40–64 Kırılgan, &lt;40 Bitti. 200 günlük geçmişi olmayan hissede puan kalan bileşenlerden ölçeklenir.
           </li>
@@ -99,13 +114,16 @@ function Row({ r }: { r: TechRow }) {
   return (
     <tr className="border-t border-border">
       <td className={`border-l-[3px] px-3 py-2 ${tone?.bar ?? "border-l-transparent"}`}>
-        <Link href={`/simulator?sembol=${r.ticker}`} className="font-bold hover:text-seafoam">
+        <Link href={`/porttech/${encodeURIComponent(r.ticker)}`} title="Grafik ve göstergeler" className="font-bold hover:text-seafoam">
           {r.ticker}
         </Link>
       </td>
       <td className="num px-3 py-2 text-right">{pc(r.weight)}</td>
       <td className="num px-3 py-2 text-right">{r.price == null ? "—" : usd(r.price)}</td>
       <td className={`num px-3 py-2 text-right ${r.todayPct == null ? "" : r.todayPct >= 0 ? "text-up" : "text-down"}`}>{pc(r.todayPct, 2, true)}</td>
+      <td className="whitespace-nowrap px-3 py-2">
+        <UzunVadeRozeti l={r.long} />
+      </td>
       <td className="whitespace-nowrap px-3 py-2">
         {r.trend ? (
           <span className={tone!.text}>
@@ -126,6 +144,15 @@ function Row({ r }: { r: TechRow }) {
         {r.exit ? (
           <>
             {usd(r.exit.price)} <span className="text-down">({pc(r.exit.dist)})</span>
+          </>
+        ) : (
+          "—"
+        )}
+      </td>
+      <td className="num whitespace-nowrap px-3 py-2 text-right">
+        {r.stop ? (
+          <>
+            {usd(r.stop.price)} {r.stop.broken ? <span className="text-down">(altında)</span> : <span className="text-muted">({pc(r.stop.dist)})</span>}
           </>
         ) : (
           "—"
@@ -160,7 +187,10 @@ function Card({ r }: { r: TechRow }) {
       <div className="flex items-baseline justify-between gap-2">
         <span className="font-bold">
           <span aria-hidden className={`mr-1.5 inline-block h-2.5 w-2.5 rounded-full align-middle ${tone.icon}`} />
-          {r.ticker} <span className="text-xs font-normal text-muted">{pc(r.weight)}</span>
+          <Link href={`/porttech/${encodeURIComponent(r.ticker)}`} className="hover:text-seafoam">
+            {r.ticker}
+          </Link>{" "}
+          <span className="text-xs font-normal text-muted">{pc(r.weight)}</span>
         </span>
         <span className={`text-sm ${tone.text}`}>
           <b className="num">{t.score}</b> · {t.label}

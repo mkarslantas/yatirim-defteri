@@ -98,7 +98,7 @@ export const NAV_GROUPS: { title: string; icon: IconName; color: string; items: 
       { href: "/risk", label: "Risk", sub: "Sağlık skoru, beta, yoğunluk, zirveden uzaklık", icon: "shield", color: C.kirmizi },
       { href: "/kurallar", label: "Kurallarım", short: "Kurallar", sub: "Tek hisse, sektör, nakit, beta, zarar/kâr sınırların", icon: "rules", color: C.mavi },
       { href: "/simulator", label: "Simülatör", sub: "Satsam / alsam portföy riski nasıl değişir?", icon: "sliders", color: C.amber },
-      { href: "/porttech", label: "Teknik durum", short: "Teknik", sub: "Trend puanı, Weinstein evresi, çıkış fiyatı", icon: "candle", color: C.yesil },
+      { href: "/porttech", label: "Teknik durum", short: "Teknik", sub: "Uzun vade sinyali, trend puanı, iz süren stop, hisse grafikleri", icon: "candle", color: C.yesil },
       { href: "/haberler", label: "Haberler", sub: "Elindeki hisselerin son haberleri, Türkçe başlık ve etiket", icon: "news", color: C.camgobegi },
       { href: "/analiz", label: "Kişisel analiz", short: "Analiz", sub: "Claude'un yorumu ve Portföyüne sor", icon: "spark", color: C.mor },
       { href: "/rapor", label: "Aylık rapor", short: "Rapor", sub: "Ay sonu toplam, getiri, dağılım değişimi ve kişiler", icon: "report", color: C.amber },

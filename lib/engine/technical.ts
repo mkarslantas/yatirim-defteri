@@ -1,3 +1,4 @@
+import { CHANDELIER, LONG_TERM, MACD, RSI_DAYS } from "../../config/technical";
 import { TREND_LABELS, TREND_WEIGHTS, WEINSTEIN } from "../../config/trend";
 
 /** Teknik göstergeler (§4.9–4.11). Girdi: eskiden yeniye günlük barlar. */
@@ -159,4 +160,123 @@ export function swingLevels(bars: DayBar[], price: number, window = 60, side = 2
 export function pivots(h: number, l: number, c: number) {
   const p = (h + l + c) / 3;
   return { p, r1: 2 * p - l, s1: 2 * p - h, r2: p + (h - l), s2: p - (h - l) };
+}
+
+type Series = (number | null)[];
+
+/** Her gün için son `n` değerin ortalaması. */
+export function smaSeries(x: number[], n: number): Series {
+  let s = 0;
+  return x.map((v, i) => {
+    s += v;
+    if (i >= n) s -= x[i - n];
+    return i >= n - 1 ? s / n : null;
+  });
+}
+
+/** Üstel ortalama; ilk değer ilk `n` günün düz ortalaması. Baştaki boşluklar atlanır. */
+export function emaSeries(x: Series, n: number): Series {
+  const start = x.findIndex((v) => v != null);
+  const out: Series = x.map(() => null);
+  if (start < 0 || x.length - start < n) return out;
+  let e = 0;
+  for (let i = start; i < start + n; i++) e += x[i]!;
+  e /= n;
+  out[start + n - 1] = e;
+  const k = 2 / (n + 1);
+  for (let i = start + n; i < x.length; i++) {
+    e += (x[i]! - e) * k;
+    out[i] = e;
+  }
+  return out;
+}
+
+/** Her gün için RSI (Wilder). Son değer `rsi` ile aynıdır. */
+export function rsiSeries(closes: number[], n: number = RSI_DAYS): Series {
+  let gain = 0;
+  let loss = 0;
+  return closes.map((c, i) => {
+    if (i === 0) return null;
+    const d = c - closes[i - 1];
+    const g = Math.max(d, 0);
+    const l = Math.max(-d, 0);
+    if (i <= n) {
+      gain += g / n;
+      loss += l / n;
+      if (i < n) return null;
+    } else {
+      gain = (gain * (n - 1) + g) / n;
+      loss = (loss * (n - 1) + l) / n;
+    }
+    if (loss === 0) return gain === 0 ? 50 : 100;
+    return 100 - 100 / (1 + gain / loss);
+  });
+}
+
+export function macdSeries(closes: number[], p = MACD): { macd: Series; signal: Series } {
+  const f = emaSeries(closes, p.fast);
+  const s = emaSeries(closes, p.slow);
+  const macd = closes.map((_, i) => (f[i] == null || s[i] == null ? null : f[i]! - s[i]!));
+  return { macd, signal: emaSeries(macd, p.signal) };
+}
+
+/** ATR(n), Wilder: günlük gerçek aralığın (dünkü kapanış dahil) yumuşatılmış ortalaması. */
+export function atrSeries(bars: DayBar[], n: number): Series {
+  let a = 0;
+  return bars.map((b, i) => {
+    if (i === 0) return null;
+    const prev = bars[i - 1].close;
+    const tr = Math.max(b.high, prev) - Math.min(b.low, prev);
+    if (i <= n) {
+      a += tr / n;
+      return i === n ? a : null;
+    }
+    a = (a * (n - 1) + tr) / n;
+    return a;
+  });
+}
+
+/** İz süren stop (Chandelier Exit): son n günün en yükseği − k × ATR(n). */
+export function chandelierSeries(bars: DayBar[], n: number = CHANDELIER.days, k: number = CHANDELIER.multiplier): Series {
+  return atrSeries(bars, n).map((a, i) => {
+    if (a == null) return null;
+    let hi = -Infinity;
+    for (let j = i - n + 1; j <= i; j++) hi = Math.max(hi, bars[j].high);
+    return hi - k * a;
+  });
+}
+
+/** Uzun vade sinyali: üç kontrol. Geçmiş yetmezse ilgili kontrol null kalır. */
+export interface LongTerm {
+  /** Fiyatın 200 günlük ortalamaya uzaklığı (0,05 = %5 üstünde) */
+  vsSma: number | null;
+  /** 12-1 momentum: 12 ay öncesinden 1 ay öncesine getiri */
+  momentum: number | null;
+  /** Aynı iki gün arasında S&P 500 getirisi */
+  indexMomentum: number | null;
+  checks: { sma: boolean | null; momentum: boolean | null; relative: boolean | null };
+  passed: number;
+  /** Hesaplanabilen kontrol sayısı (en çok 3) */
+  known: number;
+}
+
+/** `index`: tarih → endeks kapanışı. Hissenin olduğu günde endeks yoksa göreli güç hesaplanmaz. */
+export function longTerm(bars: DayBar[], index: Map<string, number>): LongTerm {
+  const c = bars.map((b) => b.close);
+  const L = LONG_TERM;
+  const avg = sma(c, L.smaDays);
+  const vsSma = avg ? c[c.length - 1] / avg - 1 : null;
+  const from = bars[bars.length - 1 - L.momentumFrom];
+  const to = bars[bars.length - 1 - L.momentumSkip];
+  const momentum = from && to && from.close > 0 ? to.close / from.close - 1 : null;
+  const i0 = from && index.get(from.date);
+  const i1 = to && index.get(to.date);
+  const indexMomentum = momentum != null && i0 && i1 ? i1 / i0 - 1 : null;
+  const checks = {
+    sma: vsSma == null ? null : vsSma > 0,
+    momentum: momentum == null ? null : momentum > 0,
+    relative: momentum == null || indexMomentum == null ? null : momentum > indexMomentum,
+  };
+  const v = Object.values(checks);
+  return { vsSma, momentum, indexMomentum, checks, passed: v.filter((x) => x === true).length, known: v.filter((x) => x != null).length };
 }
