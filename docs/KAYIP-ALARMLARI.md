@@ -23,7 +23,7 @@
 
 ## Kendi denememiz
 
-Nasdaq Bileşik, Ekim 1999 – Aralık 2018 günlük kapanış. Alarm açıkken ertesi gün nakde geçilir, nakit faizi yok, işlem başına %0,05 masraf, temettü ve vergi yok.
+Nasdaq Bileşik, Ekim 1999 – Aralık 2018 günlük kapanış. Alarmın açıldığı günün kapanışında nakde geçildiği varsayılır, nakit faizi yok, işlem başına %0,05 masraf, temettü ve vergi yok.
 
 | Kural | Yıllık getiri 1999–2018 | En büyük düşüş | Yıllık getiri 2009–2018 | En büyük düşüş |
 |---|---|---|---|---|
@@ -39,7 +39,30 @@ Nasdaq Bileşik, Ekim 1999 – Aralık 2018 günlük kapanış. Alarm açıkken 
 | Dikkat | 814 | %26 | −%4,6 |
 | Yüksek risk | 1.173 | %40 | −%11,2 |
 
-Sınırlar: oynaklık eşiği (%25/%20) aynı veride denenen birkaç değer arasından seçildi, bu yüzden sonucu olduğundan iyi görünebilir. Dönem 2000 çöküşünün hemen öncesinde başlıyor. 2020, 2022 ve 2025 düşüşleri bu veride yok.
+Sınırlar: oynaklık eşiği (%25/%20) aynı veride denenen birkaç değer arasından seçildi, bu yüzden sonucu olduğundan iyi görünebilir. Dönem 2000 çöküşünün hemen öncesinde başlıyor.
+
+### Görülmemiş dönem: 2019 – Aralık 2026
+
+Eşikler değiştirilmeden, sonradan indirilen Yahoo `^IXIC` verisiyle (24 Aralık 2026'ya kadar) denendi. 2019 sonrası kapanışlar FRED `NASDAQCOM` ile en çok %0,15 farklı. Son sütunlar 1972 – Ekim 1999.
+
+| Kural | Yıllık getiri 2019–2026 | En büyük düşüş | Yıllık getiri 1972–1999 | En büyük düşüş |
+|---|---|---|---|---|
+| Al ve tut | %18,2 | −%36,4 | %12,1 | −%59,9 |
+| Yalnız ana yön | %13,9 | −%20,3 | %11,8 | −%22,2 |
+| Yalnız oynaklık | %9,2 | −%16,2 | %9,9 | −%62,0 |
+| İkisi birden (Yüksek risk) | %15,4 | −%20,3 | %11,1 | −%62,0 |
+| Herhangi biri (Dikkat) | %7,8 | −%16,2 | %10,7 | −%22,2 |
+
+| Düşüş | Zirveden dibe | İlk alarm (zirveden) | Yüksek risk (zirveden) | İkisi de kapandı |
+|---|---|---|---|---|
+| 2020 | −%30,1 | 27 Şubat (−%12,7) | 9 Mart (−%19,0) | 1 Haziran 2020 |
+| 2022 | −%36,4 | 16 Aralık 2021 (−%5,5) | 20 Ocak 2022 (−%11,9) | 8 Mart 2023 |
+| 2025 | −%23,9 | 10 Mart (−%13,4) | 10 Mart (−%13,4) | 22 Mayıs 2025 |
+| 2026 | −%18,1 (20 Kasım) | 5 Kasım (−%11,9) | 5 Kasım (−%11,9) | Hâlâ açık |
+
+- Alarmda satmak düşüşü yarıya yakın azalttı ama her kuralda getiri al ve tutun altında kaldı.
+- Yalnız oynaklık kuralının 1999–2018 üstünlüğü başka dönemlerde tekrarlanmadı: 1973–74 gibi yavaş çöküşte hiç korumadı. Ana yön ile birlikte kullanılması bu yüzden gerekli.
+- "Yüksek risk" sonraki 3 ayda daha derin düşüşle birlikte görüldü (ortanca −%7,3, sakinde −%4,4). Tek başına "Dikkat" ise bu dönemde ayırt edici değildi (−%2,2).
 
 ## Kaynaklar ne diyor
 

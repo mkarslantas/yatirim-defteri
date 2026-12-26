@@ -124,13 +124,13 @@ export default async function KorumaPage({ searchParams }: { searchParams: Promi
         <ul className="mt-2 list-disc space-y-1 pl-4">
           <li>
             <b className="text-foreground">Riski gösterir, yönü bilmez.</b> Nasdaq&apos;ın 1999–2018 verisinde ana yön ve oynaklık alarmı birlikte açıkken yıllık oynaklık %40, ikisi de kapalıyken %15 oldu.
-            Sonraki 3 ayda görülen en kötü düşüşün ortancası %11&apos;e karşı %3.
+            Sonraki 3 ayda görülen en kötü düşüşün ortancası %11&apos;e karşı %3. 2019–2026&apos;da fark küçüldü (%7&apos;ye karşı %4) ve tek başına &quot;Dikkat&quot; bir şey ayırt etmedi.
           </li>
           <li>
-            <b className="text-foreground">Kazancı artırması beklenmez.</b> Her alarmda satan biri büyük çöküşlerde daha az kaybetti, ama 2009–2018 gibi uzun yükselişlerde al ve tut daha çok kazandırdı.
+            <b className="text-foreground">Kazancı artırması beklenmez.</b> 2019–2026&apos;da &quot;Yüksek risk&quot;te satıp alarm bitince dönen biri en çok %20 düşüş gördü, al ve tutta bu %36 oldu. Karşılığında yıllık getiri %18 yerine %15&apos;te kaldı.
           </li>
           <li>
-            <b className="text-foreground">Hızlı çöküşte geç kalır.</b> Kapanışla hesaplanır; bir gecede gelen düşüşü önceden haber veremez. Asıl koruma tek hissenin payını sınırlı tutmaktır.
+            <b className="text-foreground">Hızlı çöküşte geç kalır.</b> &quot;Yüksek risk&quot; 2020&apos;de zirveden %19, 2022&apos;de %12, 2025&apos;te %13 düşüşte açıldı. Kapanışla hesaplanır; bir gecede gelen düşüşü önceden haber veremez. Asıl koruma tek hissenin payını sınırlı tutmaktır.
           </li>
           <li>
             <b className="text-foreground">%20 neden?</b> ABD hisselerinde 1926–2016 çalışmasında zirveden %20 düşüşte satmak en kötü ayları hafifletti, ortalama getiriyi (büyük şirket ağırlıklı) düşürmedi.
