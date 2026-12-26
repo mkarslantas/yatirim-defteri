@@ -225,7 +225,7 @@ function buildReport(db: DB, scope: Scope, currency: Currency, month: string, to
 
   const accs = accountMonths(db, scope, currency, startDate, endDate);
   const assets = assetMoves(db, scope, currency, startDate, endDate);
-  const activity = monthActivity(db, scope, currency, month);
+  const activity = activityBetween(db, scope, currency, `${month}-01`, `${month}-31`);
 
   // Önceki ay ve yıl başından
   const pm = prevMonth(month);
@@ -333,16 +333,14 @@ function assetMoves(db: DB, scope: Scope, display: Currency, startDate: string, 
   return out.sort((x, y) => y.pct.comparedTo(x.pct));
 }
 
-/** Ay içindeki alım-satım ve gelir hareketleri. */
-function monthActivity(db: DB, scope: Scope, display: Currency, month: string): Activity {
+/** İki gün arasındaki (ikisi de dahil) alım-satım ve gelir hareketleri. */
+export function activityBetween(db: DB, scope: Scope, display: Currency, from: string, to: string): Activity {
   const { shares } = loadLedger(db);
   const fx = new DbPriceBook(db).fx.map((r) => ({ date: r.date, rate: r.v }));
   const accs = db.select().from(accounts).all();
   const ccy = new Map(accs.map((a) => [a.id, a.currency as Currency]));
   // BES'te devlet katkısı INTEREST satırı olarak yatar: gelir değil, birikime eklenen para
   const bes = new Set(accs.filter((a) => a.kind === "BES").map((a) => a.id));
-  const from = `${month}-01`;
-  const to = `${month}-31`;
   const conv = (v: Decimal, c: Currency, date: string) => (c === display ? v : fx.length ? toDisplay(v, c, display, date, fx) : ZERO);
   const act: Activity = { buys: { n: 0, amount: ZERO }, sells: { n: 0, amount: ZERO }, income: ZERO };
   for (const t of db.select().from(transactions).where(and(gte(transactions.date, from), lte(transactions.date, to))).all()) {

@@ -317,3 +317,19 @@ main h1:not(.sr-only) {
 input.uppercase::placeholder {
   text-transform: none;
 }
+
+/* Yıl özeti: yeni sayfa hafifçe yükselerek gelir */
+@keyframes hikaye-gir {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.hikaye-gir {
+  animation: hikaye-gir 0.28s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hikaye-gir {
+    animation: none;
+  }
+}
