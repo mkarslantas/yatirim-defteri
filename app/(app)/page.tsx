@@ -4,6 +4,8 @@ import { Analitik } from "@/components/Analitik";
 import { GunHaberleri } from "@/components/Haberler";
 import { readNews } from "@/lib/news";
 import { getAnalytics } from "@/lib/analytics";
+import { goalViews, inScope } from "@/lib/goals";
+import { defaultYear, reviewSeason, reviewYears } from "@/lib/year";
 import { Flip } from "@/components/Flip";
 import { OwnerChips } from "@/components/FamilyForms";
 import { getDb } from "@/lib/db/client";
@@ -45,6 +47,8 @@ export default async function OverviewPage() {
   const main = o.currency;
   const analitik = getAnalytics(db, scope, main);
   const haberler = readNews(db);
+  const hedefler = goalViews(db, o.today).filter((v) => inScope(v, scope));
+  const ozetYili = reviewSeason(o.today) ? defaultYear(reviewYears(db, scope), o.today) : null;
   const other = main === "TRY" ? "USD" : "TRY";
   const m = (v: Decimal | null, c: "TRY" | "USD", signed = false) => (v ? money(v, c, 0, signed) : "kur yok");
   // Hareket tutarları TL hesaplanır; dolar görünümünde bugünkü kurla çevrilir
@@ -138,6 +142,48 @@ export default async function OverviewPage() {
       </section>
       {o.periods.length === 0 && (
         <p className="text-sm text-muted">Dönem getirileri en az iki günlük değer kaydı oluşunca dolacak (fiyatlar her akşam eşitlenir).</p>
+      )}
+
+      {ozetYili && (
+        <Link
+          href={`/yil?y=${ozetYili}`}
+          className="flex items-center justify-between gap-3 rounded-xl border border-accent/30 bg-[linear-gradient(100deg,color-mix(in_srgb,var(--accent)_22%,var(--surface)),var(--surface)_70%)] px-5 py-4 hover:border-accent/60"
+        >
+          <span>
+            <span className="block font-bold">{ozetYili} özetin hazır</span>
+            <span className="block text-sm text-muted">En iyi gün, yılın yıldızı ve yatırımcı karakterin</span>
+          </span>
+          <span aria-hidden className="text-xl text-accent">
+            ›
+          </span>
+        </Link>
+      )}
+
+      {hedefler.length > 0 && (
+        <section className="rounded-xl border border-border bg-surface p-5">
+          <div className="flex items-baseline justify-between">
+            <div className="etiket">Hedefler</div>
+            <Link href="/hedefler" className="text-sm text-seafoam">
+              Aç
+            </Link>
+          </div>
+          <ul className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2 xl:grid-cols-4">
+            {hedefler.slice(0, 4).map((h) => {
+              const oran = Math.min(1, (h.current ?? 0) / h.target);
+              return (
+                <li key={h.goal.id} className="min-w-0 space-y-1.5 text-sm">
+                  <div className="flex justify-between gap-3">
+                    <span className="truncate font-medium">{h.goal.name}</span>
+                    <span className="num text-muted">{pct(oran, 0)}</span>
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-background">
+                    <div className="h-full rounded-full" style={{ width: `${oran * 100}%`, background: h.owner?.color ?? "var(--accent)" }} />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
 
       <GunHaberleri items={haberler} />

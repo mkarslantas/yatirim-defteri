@@ -424,3 +424,22 @@ export const besContracts = sqliteTable("bes_contracts", {
   importedThrough: text("imported_through"),
   note: text("note"),
 });
+
+/** Birikim hedefleri (/hedefler). Tutarlar bugünün parasıyla; ilerleme seçilen birikimin değerinden okunur. */
+export const goals = sqliteTable("goals", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  createdAt: text("created_at").notNull().default(now),
+  name: text("name").notNull(),
+  icon: text("icon").notNull().default("target"),
+  target: dec("target").notNull(),
+  currency: text("currency", { enum: ["USD", "TRY"] }).notNull(),
+  targetDate: text("target_date").notNull(),
+  /** "family" ya da "owner:<id>" */
+  scope: text("scope").notNull(),
+  /** "all" ya da varlık sınıfı (stock, gold, bes…): hedefe sayılan birikim */
+  basis: text("basis").notNull().default("all"),
+  /** O birikimin yüzde kaçı bu hedefe ayrılmış (1–100) */
+  sharePct: integer("share_pct").notNull().default(100),
+  /** Planlanan aylık birikim (hedefin para biriminde) */
+  monthly: dec("monthly").notNull().default("0"),
+});

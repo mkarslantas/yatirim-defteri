@@ -51,7 +51,8 @@ describe("eski yedek", () => {
     const db = emptyLedger();
     const backup = snapshotBackup(db.$client, dir);
     const old = new Database(backup.file);
-    old.exec("ALTER TABLE cash_movements DROP COLUMN linked_tx_id; DELETE FROM __drizzle_migrations WHERE created_at = (SELECT max(created_at) FROM __drizzle_migrations)");
+    // 0006'dan önce alınmış yedek: o göç ve sonrakiler (hedefler tablosu) yok
+    old.exec("DROP TABLE goals; ALTER TABLE cash_movements DROP COLUMN linked_tx_id; DELETE FROM __drizzle_migrations WHERE created_at >= 1798228081714");
     old.close();
     await restoreBackup(db.$client, db.$client.name, dir, backup.name);
     expect(() => db.select().from(s.cashMovements).all()).toThrow();

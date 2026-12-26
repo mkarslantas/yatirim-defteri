@@ -29,6 +29,13 @@ export const ICONS = {
   news: "M4 5h13v14a1 1 0 0 0 1 1H6a2 2 0 0 1-2-2zM17 9h3v9a2 2 0 0 1-2 2M8 9h5M8 13h5M8 17h3",
   panel: "M3 4h18v16H3zM9 4v16",
   more: "M5 12h.01M12 12h.01M19 12h.01",
+  target: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 12h.01",
+  school: "M2 9l10-5 10 5-10 5zM6 11.2V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.8M22 9v6",
+  car: "M3 16v-4l2-5.5A2 2 0 0 1 7 5h10a2 2 0 0 1 2 1.5l2 5.5v4zM3 12h18M5 16v3M19 16v3M7 14h.01M17 14h.01",
+  plane: "M21 3 3 10.5l6.5 3L12.5 20zM9.5 13.5 21 3",
+  branch: "M6 21V9M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9c0 5-6 4-12 8",
+  gift: "M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7C10 7 7 6.5 7 4.5S10.5 2.5 12 7c1.5-4.5 5-4.5 5-2.5S14 7 12 7z",
+  compass: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM15.5 8.5l-2 5-5 2 2-5z",
   logout: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9",
 } as const;
 
@@ -96,6 +103,16 @@ export const NAV_GROUPS: { title: string; icon: IconName; color: string; items: 
       { href: "/analiz", label: "Kişisel analiz", short: "Analiz", sub: "Claude'un yorumu ve Portföyüne sor", icon: "spark", color: C.mor },
       { href: "/rapor", label: "Aylık rapor", short: "Rapor", sub: "Ay sonu toplam, getiri, dağılım değişimi ve kişiler", icon: "report", color: C.amber },
       { href: "/uyarilar", label: "Uyarılar", sub: "Hisse, altın, coin ya da aile toplamı bir seviyeye gelince bildirim", icon: "bell", color: C.kirmizi },
+    ],
+  },
+  {
+    title: "Keşfet",
+    icon: "compass",
+    color: C.pembe,
+    items: [
+      { href: "/hedefler", label: "Hedefler", sub: "Ev, okul, emeklilik: olasılık ve gereken aylık birikim", icon: "target", color: C.yesil },
+      { href: "/ya-oyle", label: "Ya öyle olsaydı?", short: "Ya öyle", sub: "Aynı para altında ya da dolarda olsaydı; sattıkların sonra ne yaptı", icon: "branch", color: C.amber },
+      { href: "/yil", label: "Yıl özeti", short: "Yıl", sub: "Yılın hikâyesi: en iyi gün, yıldız varlık, kişiler", icon: "gift", color: C.pembe },
     ],
   },
   {
