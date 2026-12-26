@@ -13,6 +13,12 @@ function limited<T>(p: Promise<T>, ms = TIMEOUT_MS): Promise<T> {
   return Promise.race([p, late]).finally(() => clearTimeout(timer));
 }
 
+/** Geçmemiş en yakın bilanço zamanı; Yahoo bilanço sonrası bir süre eski tarihi verebilir. */
+export function nextEarnings(dates: (Date | undefined)[], now = Date.now()): string | null {
+  const t = dates.map((d) => (d ? new Date(d).getTime() : NaN)).filter((x) => x >= now);
+  return t.length ? new Date(Math.min(...t)).toISOString() : null;
+}
+
 /** Yahoo'nun günlük bar zaman damgasını borsa saat dilimindeki güne çevirir. */
 export function barDate(d: Date, timeZone: string): string {
   return d.toLocaleDateString("sv-SE", { timeZone });
@@ -41,6 +47,7 @@ export class YahooProvider implements PriceProvider {
       time: q.regularMarketTime ? new Date(q.regularMarketTime).toISOString() : null,
       currency: q.currency ?? null,
       name: q.longName ?? q.shortName ?? null,
+      earnings: nextEarnings([q.earningsTimestampStart, q.earningsTimestamp]),
     }));
   }
 

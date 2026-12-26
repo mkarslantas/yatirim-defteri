@@ -17,7 +17,7 @@ const MOBILE: { href: string; label: string; icon: IconName }[] = [
 ];
 
 /** "Diğer" sekmesi altındaki sayfalar aktif sayılır. */
-const MORE = ["/hedefler", "/ya-oyle", "/yil", "/uyarilar", "/bildirimler", "/risk", "/analiz", "/rapor", "/kurallar", "/simulator", "/porttech", "/altin", "/fonlar", "/kripto", "/bes", "/islemler", "/kapananlar", "/hesaplar", "/vergi", "/yedekler", "/diger"];
+const MORE = ["/hedefler", "/ya-oyle", "/yil", "/koruma", "/uyarilar", "/bildirimler", "/risk", "/analiz", "/rapor", "/kurallar", "/simulator", "/porttech", "/altin", "/fonlar", "/kripto", "/bes", "/islemler", "/kapananlar", "/hesaplar", "/vergi", "/yedekler", "/diger"];
 
 function useActive() {
   const path = usePathname();
@@ -209,7 +209,7 @@ export function MobileTabs({ ust }: { ust?: React.ReactNode }) {
  * Sayfa başlığı: yalnız büyük başlık (üstteki bölüm etiketi kalktı). Kendi <h1>'i olan sayfalarda
  * hiçbir şey çizilmez; Genel Bakış da kendi başlığını çizer.
  */
-const OWN_H1 = ["/analiz", "/islemler", "/kapananlar", "/kurallar", "/porttech", "/rapor", "/risk", "/simulator", "/uyarilar", "/yedekler", "/yil"];
+const OWN_H1 = ["/analiz", "/islemler", "/kapananlar", "/koruma", "/kurallar", "/porttech", "/rapor", "/risk", "/simulator", "/uyarilar", "/yedekler", "/yil"];
 export function SayfaBasligi() {
   const path = usePathname();
   if (path === "/") return null;

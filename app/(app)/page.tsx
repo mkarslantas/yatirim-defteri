@@ -15,6 +15,7 @@ import { money, moneyShort, pct, tone, trDay } from "@/lib/format";
 import { getPrefs } from "@/lib/prefs";
 import { listOwners } from "@/lib/portfolio";
 import { RuleAlerts } from "@/components/RuleAlerts";
+import { KorumaSeridi } from "@/components/KorumaSeridi";
 import { getRisk } from "@/lib/risk";
 import { classShares, evaluateRules, getRules } from "@/lib/rules";
 import { liveBook } from "@/lib/family";
@@ -71,6 +72,7 @@ export default async function OverviewPage() {
   return (
     <div className="space-y-4">
       <RuleAlerts violations={violations} compact />
+      <KorumaSeridi db={db} scope={scope} />
       {o.missing.length > 0 && (
         <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-300">Fiyatı bulunamayan: {o.missing.join(", ")}. Bu varlıklar toplama 0 olarak katıldı.</p>
       )}

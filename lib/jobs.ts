@@ -6,6 +6,7 @@ import { addDays } from "./engine";
 import { activeAlerts, checkAlerts, quoteTickersFor } from "./alerts";
 import type { Quote } from "./data";
 import { writeMonthNotification } from "./report";
+import { korumaJob } from "./koruma";
 import { writeBackupNotification, writeNotifications, writeSplitNotifications } from "./today";
 import { catchUpSnapshots, ledgerStart, rebuildSnapshots } from "./snapshots";
 
@@ -22,6 +23,11 @@ export async function dailyJob(db: DB, provider: PriceProvider = getProvider(), 
     if (writeMonthNotification(db, now)) notes++;
   } catch (e) {
     console.error("bildirim yazılamadı:", e);
+  }
+  try {
+    notes += await korumaJob(db, provider, now);
+  } catch (e) {
+    console.error("kayıp alarmları hesaplanamadı:", e);
   }
   return { sync, snaps, profiles, notes };
 }
