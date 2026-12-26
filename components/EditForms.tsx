@@ -3,11 +3,9 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { submitCashEdit, submitTxEdit, type FormState } from "@/app/actions";
-import { Result, TradeDateInput, input, label } from "./EntryForms";
+import { Result, TradeDateInput, input, label, useKeepOnError } from "./EntryForms";
 import { TickerInput } from "./TickerInput";
-
-/** Saklanan "6.913796768" → "6,913796768": ayrıştırıcı virgülü ondalık okur, nokta binlik sanılmaz. */
-const tr = (v: string) => v.replace(".", ",");
+import { toTrInput } from "@/lib/number-input";
 
 const TX_TYPES = [
   ["BUY", "Alış"],
@@ -42,9 +40,10 @@ export interface TxRow {
 
 export function TxEditForm({ row }: { row: TxRow }) {
   const [state, action, pending] = useActionState<FormState, FormData>(submitTxEdit, null);
+  const form = useKeepOnError(action, state);
   const stock = !row.ticker.startsWith("XAU_") && !row.ticker.startsWith("TEFAS:");
   return (
-    <form action={action} className="space-y-3">
+    <form ref={form.ref} onSubmit={form.onSubmit} className="space-y-3">
       <input type="hidden" name="id" value={row.id} />
       <p className="text-sm text-muted">
         {row.account}
@@ -71,15 +70,15 @@ export function TxEditForm({ row }: { row: TxRow }) {
         </label>
         <label className={label}>
           <span className="text-muted">Adet</span>
-          <input name="qty" inputMode="decimal" defaultValue={tr(row.qty)} required className={`${input} num`} />
+          <input name="qty" inputMode="decimal" defaultValue={toTrInput(row.qty)} required className={`${input} num`} />
         </label>
         <label className={label}>
           <span className="text-muted">Fiyat ({row.currency})</span>
-          <input name="price" inputMode="decimal" defaultValue={tr(row.price)} required className={`${input} num`} />
+          <input name="price" inputMode="decimal" defaultValue={toTrInput(row.price)} required className={`${input} num`} />
         </label>
         <label className={label}>
           <span className="text-muted">Ücret</span>
-          <input name="fee" inputMode="decimal" defaultValue={tr(row.fee)} className={`${input} num`} />
+          <input name="fee" inputMode="decimal" defaultValue={toTrInput(row.fee)} className={`${input} num`} />
         </label>
         <label className={`${label} sm:col-span-2`}>
           <span className="text-muted">Not</span>
@@ -105,8 +104,9 @@ export interface CashRow {
 
 export function CashEditForm({ row }: { row: CashRow }) {
   const [state, action, pending] = useActionState<FormState, FormData>(submitCashEdit, null);
+  const form = useKeepOnError(action, state);
   return (
-    <form action={action} className="space-y-3">
+    <form ref={form.ref} onSubmit={form.onSubmit} className="space-y-3">
       <input type="hidden" name="id" value={row.id} />
       <p className="text-sm text-muted">{row.account}</p>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -126,7 +126,7 @@ export function CashEditForm({ row }: { row: CashRow }) {
         </label>
         <label className={label}>
           <span className="text-muted">Tutar ({row.currency})</span>
-          <input name="amount" inputMode="decimal" defaultValue={tr(row.amount)} required className={`${input} num`} />
+          <input name="amount" inputMode="decimal" defaultValue={toTrInput(row.amount)} required className={`${input} num`} />
         </label>
         <label className={label}>
           <span className="text-muted">Sembol (temettü/stopaj)</span>

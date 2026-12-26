@@ -337,7 +337,10 @@ function assetMoves(db: DB, scope: Scope, display: Currency, startDate: string, 
 function monthActivity(db: DB, scope: Scope, display: Currency, month: string): Activity {
   const { shares } = loadLedger(db);
   const fx = new DbPriceBook(db).fx.map((r) => ({ date: r.date, rate: r.v }));
-  const ccy = new Map(db.select().from(accounts).all().map((a) => [a.id, a.currency as Currency]));
+  const accs = db.select().from(accounts).all();
+  const ccy = new Map(accs.map((a) => [a.id, a.currency as Currency]));
+  // BES'te devlet katkısı INTEREST satırı olarak yatar: gelir değil, birikime eklenen para
+  const bes = new Set(accs.filter((a) => a.kind === "BES").map((a) => a.id));
   const from = `${month}-01`;
   const to = `${month}-31`;
   const conv = (v: Decimal, c: Currency, date: string) => (c === display ? v : fx.length ? toDisplay(v, c, display, date, fx) : ZERO);
@@ -353,7 +356,7 @@ function monthActivity(db: DB, scope: Scope, display: Currency, month: string): 
   }
   for (const c of db.select().from(cashMovements).where(and(gte(cashMovements.date, from), lte(cashMovements.date, to))).all()) {
     const sign = c.type === "DIVIDEND" || c.type === "INTEREST" ? 1 : c.type === "WITHHOLDING_TAX" ? -1 : 0;
-    if (!sign) continue;
+    if (!sign || bes.has(c.accountId)) continue;
     const wgt = weightOf(scope, c.accountId, c.date, shares);
     if (wgt.isZero()) continue;
     act.income = act.income.plus(conv(D(c.amount).times(wgt).times(sign), c.currency, c.date));

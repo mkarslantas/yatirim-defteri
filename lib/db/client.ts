@@ -18,9 +18,12 @@ export function openDb(file: string = DEFAULT_DB_PATH): DB {
   sqlite.pragma("foreign_keys = ON");
   sqlite.pragma("busy_timeout = 5000");
   const db = drizzle(sqlite, { schema }) as DB;
-  migrate(db, { migrationsFolder: MIGRATIONS });
+  applyMigrations(db);
   return db;
 }
+
+/** Eksik göçleri uygular. Açılışta ve eski bir yedek geri yüklendikten sonra (yedekte yeni tablolar yoktur). */
+export const applyMigrations = (db: DB) => migrate(db, { migrationsFolder: MIGRATIONS });
 
 let shared: DB | undefined;
 /** Uygulama içi tek bağlantı. */

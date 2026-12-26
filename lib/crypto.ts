@@ -7,7 +7,8 @@ import { eq } from "drizzle-orm";
 import { getProvider, type PriceProvider } from "./data";
 import { syncPrices } from "./data/sync";
 import { D, Decimal, GOLD_TOKENS, ZERO, addDays, replayLedger, sum, weightOf, type Scope } from "./engine";
-import { LedgerError, addTransaction, date, plainDecimal } from "./ledger-write";
+import { LedgerError, addTransaction, optionalDecimal, pastDate } from "./ledger-write";
+import { toTrInput } from "./number-input";
 import { goldSpread, rebuildSnapshots } from "./snapshots";
 
 /**
@@ -20,7 +21,7 @@ export const coinSymbol = (ticker: string) => ticker.replace(/-USD$/, "");
 
 export const cryptoTxSchema = z.object({
   accountId: z.string().min(1),
-  date,
+  date: pastDate,
   coin: z
     .string()
     .trim()
@@ -28,11 +29,11 @@ export const cryptoTxSchema = z.object({
     .regex(/^[A-Z0-9]{2,10}(-USD)?$/, "Coin sembolü 2–10 harf/rakam olmalı (ör. BTC, ETH, XAUT)"),
   type: z.enum(["OPEN", "BUY", "SELL"]),
   /** Adet; boşsa tutar / fiyat (borsalar çoğu zaman yalnız ödenen tutarı gösterir) */
-  qty: z.union([z.literal(""), plainDecimal]).optional(),
+  qty: optionalDecimal,
   /** Ödenen / alınan tutar, USD (USDT). Adet boşsa adet bundan hesaplanır. */
-  amount: z.union([z.literal(""), plainDecimal]).optional(),
+  amount: optionalDecimal,
   /** Birim fiyat, USD. Boşsa o günün kapanışı (Yahoo). */
-  price: z.union([z.literal(""), plainDecimal]).optional(),
+  price: optionalDecimal,
   note: z.string().trim().max(200).optional(),
 });
 export type CryptoTxForm = z.input<typeof cryptoTxSchema>;
@@ -46,7 +47,7 @@ export async function addCryptoTx(db: DB, form: CryptoTxForm, provider: PricePro
   const hasQty = f.qty !== undefined && f.qty !== "" && Number(f.qty) > 0;
   const hasAmount = f.amount !== undefined && f.amount !== "" && Number(f.amount) > 0;
   if (!hasQty && !hasAmount) throw new LedgerError("Adet ya da tutar girin");
-  let price: string | undefined = form.price === undefined || form.price === "" ? undefined : String(form.price);
+  let price: string | undefined = f.price === undefined || f.price === "" ? undefined : f.price;
   if (!price) {
     if (provider)
       try {
@@ -62,8 +63,7 @@ export async function addCryptoTx(db: DB, form: CryptoTxForm, provider: PricePro
   // Tutardan adet hesaplandıysa fiyat = tutar / adet (maliyet kuruşu kuruşuna tutsun)
   if (!hasQty) price = D(String(f.amount)).div(qty).toDecimalPlaces(10).toString();
   // addTransaction sayıyı tr-TR olarak yeniden okur: "1.234" binlik sanılmasın diye virgülle verilir
-  const tr = (v: string) => v.replace(".", ",");
-  const r = addTransaction(db, { accountId: f.accountId, date: f.date, ticker, type: f.type, qty: tr(qty), price: tr(price), pocketId: "P1", note: f.note, coverShortfall: true }, source);
+  const r = addTransaction(db, { accountId: f.accountId, date: f.date, ticker, type: f.type, qty: toTrInput(qty), price: toTrInput(price), pocketId: "P1", note: f.note, coverShortfall: true }, source);
   rebuildSnapshots(db, { from: f.date });
   return r;
 }

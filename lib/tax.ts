@@ -29,7 +29,7 @@ export interface SaleRow {
 export interface IncomeRow {
   date: string;
   account: string;
-  kind: "Mevduat faizi" | "Temettü" | "Stopaj";
+  kind: "Mevduat faizi" | "Faiz" | "Temettü" | "Stopaj";
   detail: string;
   currency: Currency;
   gross: Decimal;
@@ -121,24 +121,26 @@ export function taxReport(db: DB, ownerId: string, year: number) {
     }
   }
   for (const c of db.select().from(cashMovements).all()) {
-    if ((c.type !== "DIVIDEND" && c.type !== "WITHHOLDING_TAX") || c.date.slice(0, 4) !== y) continue;
+    if ((c.type !== "DIVIDEND" && c.type !== "WITHHOLDING_TAX" && c.type !== "INTEREST") || c.date.slice(0, 4) !== y) continue;
+    // BES'te INTEREST satırı devlet katkısıdır, faiz geliri değil
+    if (c.type === "INTEREST" && accs.get(c.accountId)?.kind === "BES") continue;
     const w = weightOf(scope, c.accountId, c.date, shares);
     if (w.isZero()) continue;
     const acc = accs.get(c.accountId)!;
     const amt = D(c.amount).times(w);
     const fx = acc.currency === "USD" ? fxOn(c.date) : D(1);
-    const isDiv = c.type === "DIVIDEND";
+    const isGain = c.type !== "WITHHOLDING_TAX";
     income.push({
       date: c.date,
       account: acc.name,
-      kind: isDiv ? "Temettü" : "Stopaj",
-      detail: c.ticker ?? "",
+      kind: c.type === "DIVIDEND" ? "Temettü" : isGain ? "Faiz" : "Stopaj",
+      detail: c.ticker ?? (c.type === "INTEREST" ? (c.note ?? "").replace(/\s*\[midas:[^\]]*\]/, "") : ""),
       currency: acc.currency,
-      gross: isDiv ? amt : ZERO,
-      withheld: isDiv ? ZERO : amt,
-      net: isDiv ? amt : amt.neg(),
+      gross: isGain ? amt : ZERO,
+      withheld: isGain ? ZERO : amt,
+      net: isGain ? amt : amt.neg(),
       fx,
-      netTry: fx ? (isDiv ? amt : amt.neg()).times(fx) : null,
+      netTry: fx ? (isGain ? amt : amt.neg()).times(fx) : null,
     });
   }
 

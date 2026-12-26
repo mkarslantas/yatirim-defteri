@@ -11,7 +11,7 @@ export const metadata = { title: "Bildirimler" };
 
 export const dynamic = "force-dynamic";
 
-const TONE: Record<string, string> = { ozet: "text-seafoam", hareket: "text-amber-300", vade: "text-amber-300", kural: "text-down", midas: "text-accent", yedek: "text-down", rapor: "text-seafoam", fiyat: "text-accent", hedef: "text-up" };
+const TONE: Record<string, string> = { ozet: "text-seafoam", hareket: "text-amber-300", vade: "text-amber-300", kural: "text-down", midas: "text-accent", yedek: "text-down", rapor: "text-seafoam", fiyat: "text-accent", hedef: "text-up", bolunme: "text-accent" };
 /** Kayıt zamanı UTC; İstanbul saatiyle gösterilir. */
 const when = (s: string) =>
   new Date(s).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" });

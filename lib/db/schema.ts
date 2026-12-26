@@ -121,6 +121,11 @@ export const cashMovements = sqliteTable(
     ticker: text("ticker"),
     /** ADJUST için gerekçe zorunlu (uygulama katmanında denetlenir). */
     note: text("note"),
+    /**
+     * Bu hareketi doğuran işlem: alımın eksik nakdi için eklenen para yatırma ya da BES katkısının nakit
+     * bacağı. İşlem silinir ya da değişirse hareket de birlikte silinir / güncellenir.
+     */
+    linkedTxId: integer("linked_tx_id"),
     createdAt: text("created_at").notNull().default(now),
   },
   (t) => [index("cash_account_date").on(t.accountId, t.date)],

@@ -66,7 +66,7 @@ function setup() {
       account: opts.people![0] === "es" ? "Reyhan · Midas" : "Mustafa · Midas",
       created: false,
       gaps: [],
-      report: { statements: files.length, from: "", to: "", trades: 2, cash: 1, dividends: 0, adjustments: [], duplicates: 5, adopted: 0, mismatches: [], skipped: [], splitsApplied: [], endCash: "0", endPositions: {} },
+      report: { statements: files.length, from: "", to: "", trades: 2, cash: 1, dividends: 0, adjustments: [], duplicates: 5, adopted: 0, adoptedCash: 0, coversRemoved: 0, mismatches: [], cashDiff: null, positionDiffs: [], skipped: [], splitsApplied: [], endCash: "0", endPositions: {} },
     };
   };
   const opts: AutoOptions = { root, inbox: [inbox], statePath: path.join(dir, "data", "midas-otomatik.json"), read, importer };

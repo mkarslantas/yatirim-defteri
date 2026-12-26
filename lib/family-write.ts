@@ -4,10 +4,10 @@ import { z } from "zod";
 import { defaultWithholding } from "../config/tax";
 import type { DB } from "./db/client";
 import { accountOwners, accounts, appSettings, cashMovements, deposits, fundPrices, goldPriceOverrides, instruments, owners } from "./db/schema";
-import { D, Decimal, GOLD_UNITS, addDays, cashBalance, daysBetween, depositCashOn, depositCycles, valueDeposit } from "./engine";
-import { loadLedger } from "./db/ledger";
-import { LedgerError, addTransaction, audit, date, plainDecimal, type TxForm } from "./ledger-write";
-import { goldSpread, loadDeposits, rebuildSnapshots } from "./snapshots";
+import { D, Decimal, GOLD_UNITS, addDays, daysBetween, depositCycles, valueDeposit } from "./engine";
+import { LedgerError, addTransaction, audit, date, freeCashOn, istanbulToday, optionalDecimal, pastDate, plainDecimal, type TxForm } from "./ledger-write";
+import { toTrInput } from "./number-input";
+import { goldSpread, rebuildSnapshots } from "./snapshots";
 import { DbPriceBook } from "./db/pricebook";
 
 /** Yüzde girişi: "42,5" → "0.425" */
@@ -30,7 +30,7 @@ export const ACCOUNT_KINDS = {
 } as const;
 export type AccountKind = keyof typeof ACCOUNT_KINDS;
 
-export const istanbulToday = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" });
+export { freeCashOn, istanbulToday };
 
 function getAccount(db: DB, id: string) {
   const a = db.select().from(accounts).where(eq(accounts.id, id)).get();
@@ -185,7 +185,7 @@ export const transferSchema = z
   .object({
     fromId: z.string().min(1, "Kaynak hesabı seçin"),
     toId: z.string().min(1, "Hedef hesabı seçin"),
-    date,
+    date: pastDate,
     amount: plainDecimal.refine((v) => Number(v) > 0, "Tutar sıfırdan büyük olmalı"),
     /** Para birimleri farklıysa hedefe geçen tutar (yoksa kurdan hesaplanmaz: zorunlu) */
     toAmount: plainDecimal.optional(),
@@ -251,7 +251,7 @@ export function addDeposit(db: DB, form: DepositForm, source = "form") {
 
   const id = db.transaction((tx) => {
     const t = tx as unknown as DB;
-    if (!f.isOpening && f.coverShortfall) coverCash(t, acc, f.startDate, D(f.principal), "Mevduat için yatırılan para");
+    if (!f.isOpening && f.coverShortfall) coverCash(t, acc, f.startDate, D(f.principal), "Mevduat için yatırılan para", source);
     const row = t
       .insert(deposits)
       .values({
@@ -280,18 +280,15 @@ export function addDeposit(db: DB, form: DepositForm, source = "form") {
  * Hesabın `date` günündeki serbest nakdi `need` tutarına yetmiyorsa farkı para yatırma olarak ekler.
  * Mevduat anaparası ve altın/fon alımı aynı kuralı kullanır (§4.2).
  */
-export function freeCashOn(db: DB, accountId: string, day: string): Decimal {
-  const l = loadLedger(db);
-  return cashBalance(accountId, l.txs, l.cash, day).plus(depositCashOn(loadDeposits(db), accountId, day));
-}
-
-function coverCash(t: DB, acc: { id: string; currency: "USD" | "TRY" }, day: string, need: Decimal, note: string) {
-  const free = freeCashOn(t, acc.id, day);
-  const short = need.minus(free);
-  if (short.gt(0))
-    t.insert(cashMovements)
-      .values({ accountId: acc.id, date: day, type: "DEPOSIT", amount: short.toDecimalPlaces(2, 0).toString(), currency: acc.currency, note })
-      .run();
+function coverCash(t: DB, acc: { id: string; currency: "USD" | "TRY" }, day: string, need: Decimal, note: string, source: string) {
+  const short = need.minus(freeCashOn(t, acc.id, day));
+  if (short.lte(0)) return;
+  const row = t
+    .insert(cashMovements)
+    .values({ accountId: acc.id, date: day, type: "DEPOSIT", amount: short.toDecimalPlaces(2, 0).toString(), currency: acc.currency, note })
+    .returning()
+    .get();
+  audit(t, "cash_movements", row.id, "INSERT", null, row, source);
 }
 
 type DepositRowDb = typeof deposits.$inferSelect;
@@ -430,12 +427,12 @@ export function breakDeposit(db: DB, form: BreakForm, source = "form") {
 
 export const goldTxSchema = z.object({
   accountId: z.string().min(1),
-  date,
+  date: pastDate,
   unit: z.string().refine((u) => u in GOLD_UNITS, "Altın türünü seçin"),
   type: z.enum(["OPEN", "BUY", "SELL"]),
   qty: plainDecimal,
   /** Birim fiyatı, TL (çeyrek başına, gram başına…). Boşsa o günün fiyatı (ons × kur × has gram). */
-  price: z.union([z.literal(""), plainDecimal]).optional(),
+  price: optionalDecimal,
   note: optText,
 });
 export type GoldTxForm = z.input<typeof goldTxSchema>;
@@ -443,15 +440,15 @@ export type GoldTxForm = z.input<typeof goldTxSchema>;
 export function addGoldTx(db: DB, form: GoldTxForm, source = "form") {
   const f = goldTxSchema.parse(form);
   if (getAccount(db, f.accountId).currency !== "TRY") throw new LedgerError("Altın, TL hesabında tutulur");
-  let price = form.price;
-  if (f.price === undefined || f.price === "") {
+  let price = f.price;
+  if (price === undefined || price === "") {
     // Fiyat bilinmiyorsa: o günün (ya da öncesindeki son kapanışın) ons × USDTRY fiyatı, has grama göre
     const p = new DbPriceBook(db, goldSpread(db)).priceOn(f.unit, f.date);
     if (!p) throw new LedgerError("Bu tarih için altın fiyatı bulunamadı; birim fiyatı elle girin");
     price = p.price.toDecimalPlaces(2).toString();
   }
-  // Sayılar ham haliyle aktarılır: addTransaction tr-TR biçimini kendisi okur (iki kez okumak "1.912"yi 1912 yapar).
-  const tx: TxForm = { accountId: f.accountId, date: f.date, ticker: f.unit, type: f.type, qty: form.qty, price: price!, pocketId: "P1", note: f.note ?? undefined, coverShortfall: true };
+  // addTransaction sayıyı tr-TR olarak yeniden okur: "1.912" binlik sanılmasın diye virgülle verilir
+  const tx: TxForm = { accountId: f.accountId, date: f.date, ticker: f.unit, type: f.type, qty: toTrInput(f.qty), price: toTrInput(price), pocketId: "P1", note: f.note ?? undefined, coverShortfall: true };
   return addTransaction(db, tx, source);
 }
 
@@ -463,7 +460,7 @@ export const fundCode = z
 
 export const fundTxSchema = z.object({
   accountId: z.string().min(1),
-  date,
+  date: pastDate,
   code: fundCode,
   name: optText,
   fundType: optText,
@@ -479,7 +476,7 @@ export function addFundTx(db: DB, form: FundTxForm, source = "form") {
   const f = fundTxSchema.parse(form);
   const ticker = `TEFAS:${f.code}`;
   db.insert(fundPrices).values({ fundCode: f.code, date: f.date, price: f.price, source: "MANUAL" }).onConflictDoNothing().run();
-  const r = addTransaction(db, { accountId: f.accountId, date: f.date, ticker, type: f.type, qty: form.qty, price: form.price, pocketId: "P1", note: f.note ?? undefined, coverShortfall: true }, source);
+  const r = addTransaction(db, { accountId: f.accountId, date: f.date, ticker, type: f.type, qty: toTrInput(f.qty), price: toTrInput(f.price), pocketId: "P1", note: f.note ?? undefined, coverShortfall: true }, source);
   const set: Partial<typeof instruments.$inferInsert> = {};
   if (f.name) set.name = f.name;
   if (f.fundType) set.fundType = f.fundType;

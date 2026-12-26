@@ -4,6 +4,7 @@ import { alertJob, backupJob, dailyJob } from "../lib/jobs";
 import { deliverPending } from "../lib/push";
 import { lastDueTradingDay } from "../lib/snapshots";
 import { newsJob } from "../lib/news";
+import { DailyRetry } from "../lib/retry";
 import { defaultAutoOptions, midasAutoRun } from "../lib/import/midas-auto";
 
 /**
@@ -17,7 +18,7 @@ import { defaultAutoOptions, midasAutoRun } from "../lib/import/midas-auto";
 const db = openDb();
 const log = (...a: unknown[]) => console.log(new Date().toISOString(), ...a);
 
-let lastDone = "";
+const retry = new DailyRetry();
 let lastBackup = "";
 let backupRetryAt = 0;
 let running = false;
@@ -44,13 +45,22 @@ async function tick() {
       }
     }
     const due = lastDueTradingDay();
-    if (due !== lastDone) {
-      const { sync, snaps } = await dailyJob(db);
+    if (retry.due(due, Date.now())) {
+      let result: Awaited<ReturnType<typeof dailyJob>>;
+      try {
+        result = await dailyJob(db);
+      } catch (e) {
+        retry.record(due, Date.now(), { ok: 0, failed: 1 });
+        throw e;
+      }
+      const { sync, snaps } = result;
       const failed = Object.keys(sync.failed);
       log(`eşitleme: ${Object.keys(sync.updated).length} sembol`, failed.length ? `hata: ${failed.join(",")}` : "");
       if (snaps) log(`değer kaydı ${snaps.from}→${snaps.to}, ${snaps.rows} satır`);
-      // Fiyat çekilemediyse bir sonraki dakikada yeniden dene.
-      if (!failed.length) lastDone = due;
+      for (const s of sync.splits) log(`bölünme: ${s.ticker} ${s.date} ×${s.ratio}, ${s.trades} işlem düzeltildi`);
+      if (snaps?.missing.length) log(`fiyatı eksik: ${snaps.missing.join(",")} (${snaps.blockedFrom} gününden itibaren değer yazılmadı)`);
+      const next = retry.record(due, Date.now(), { ok: Object.keys(sync.updated).length, failed: failed.length });
+      if (next) log(`eşitleme ${new Date(next).toLocaleTimeString("tr-TR", { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit" })} saatinde yeniden denenecek`);
     }
   } catch (e) {
     log("hata:", e instanceof Error ? e.message : e);

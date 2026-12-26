@@ -12,7 +12,7 @@ import { setting } from "./snapshots";
  * uyarısı…) worker her dakika yeni satırları buradan gönderir; böylece tek kaynak bildirimler tablosudur.
  */
 
-export const PUSH_KINDS = ["fiyat", "hedef", "kural", "hareket", "vade", "ozet", "midas", "yedek", "rapor"] as const;
+export const PUSH_KINDS = ["fiyat", "hedef", "kural", "hareket", "vade", "ozet", "midas", "yedek", "rapor", "bolunme"] as const;
 const LAST_ID = "push_last_id";
 const KINDS = "push_kinds";
 const MAC = "mac_notify";

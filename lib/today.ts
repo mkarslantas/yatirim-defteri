@@ -85,8 +85,8 @@ export function todayBrief(db: DB, scope: Scope, book: DbPriceBook, today: strin
 
 // ── Bildirimler ──────────────────────────────────────────────────────────────
 
-export type NotificationKind = "ozet" | "hareket" | "vade" | "kural" | "midas" | "yedek" | "fiyat" | "hedef";
-export const KIND_LABEL: Record<string, string> = { ozet: "Günlük özet", hareket: "Sert hareket", vade: "Vade", kural: "Kural", midas: "Midas ekstresi", yedek: "Yedek", rapor: "Aylık rapor", fiyat: "Fiyat uyarısı", hedef: "Hedef" };
+export type NotificationKind = "ozet" | "hareket" | "vade" | "kural" | "midas" | "yedek" | "fiyat" | "hedef" | "bolunme";
+export const KIND_LABEL: Record<string, string> = { ozet: "Günlük özet", hareket: "Sert hareket", vade: "Vade", kural: "Kural", midas: "Midas ekstresi", yedek: "Yedek", rapor: "Aylık rapor", fiyat: "Fiyat uyarısı", hedef: "Hedef", bolunme: "Bölünme" };
 /** Bir varlık bir günde bu oranı aşarsa "sert hareket" bildirimi yazılır. */
 export const SHARP_MOVE = 0.05;
 
@@ -120,6 +120,21 @@ export function writeRuleNotifications(db: DB, violations: RuleNote[], now: Date
   return n;
 }
 
+/** Deftere işlenen hisse bölünmeleri: adetler değiştiği için kullanıcı bilsin. */
+export function writeSplitNotifications(db: DB, splits: { ticker: string; date: string; ratio: string; trades: number }[], now: Date = new Date()): number {
+  let n = 0;
+  for (const s of splits) {
+    const r = D(s.ratio);
+    const [title, how] = r.gte(1)
+      ? [`${s.ticker}: 1 hisse ${qtyText(r)} hisseye bölündü`, `adedi ${qtyText(r)} ile çarpıldı, fiyatı ${qtyText(r)} ile bölündü`]
+      : [`${s.ticker}: ${qtyText(D(1).div(r))} hisse 1 hissede birleşti`, `adedi ${qtyText(D(1).div(r))} ile bölündü, fiyatı ${qtyText(D(1).div(r))} ile çarpıldı`];
+    if (push(db, "bolunme", title, `Tarih ${trDay(s.date)}. Bölünmeden önceki ${s.trades} işlemin ${how}; tutarlar değişmedi.`, 30, now)) n++;
+  }
+  return n;
+}
+
+const qtyText = (v: Decimal) => v.toDecimalPlaces(2).toString().replace(".", ",");
+
 /** Yedek hatası bildirimi (aynı başlık günde bir kez). */
 export const writeBackupNotification = (db: DB, title: string, body: string, now: Date = new Date()) => push(db, "yedek", title, body, 1, now);
 
@@ -148,8 +163,12 @@ export function writeNotifications(db: DB, opts: { now?: Date } = {}): number {
       if (push(db, "hareket", `${m.label} ${pct(m.pct, 1, true)} · ${trDay(last.date)}`, `Portföye etkisi ${money(m.changeTry, "TRY", 0, true)}; pozisyon değeri ${money(m.valueTry, "TRY", 0)}.`, 400, now)) n++;
   }
 
-  for (const d of depositsView(db, scope, today).rows.filter((x) => x.daysLeft <= 7 && !x.daily)) {
-    const title = d.daysLeft <= 0 ? `Vadesi doldu: ${d.accountName}` : `Vade yaklaşıyor: ${d.accountName}`;
+  const soon = depositsView(db, scope, today).rows.filter((x) => x.daysLeft <= 7 && !x.daily);
+  for (const d of soon) {
+    // Aynı bankada birden çok mevduat olabilir: başlıkta vade (gerekirse anapara) olmazsa ikincisi tekrar sayılıp yazılmaz
+    const twin = soon.some((x) => x !== d && x.accountName === d.accountName && x.maturityDate === d.maturityDate);
+    const name = `${d.accountName} · ${trDay(d.maturityDate)}${twin ? ` · ${money(d.principal, d.currency, 0)}` : ""}`;
+    const title = d.daysLeft <= 0 ? `Vadesi doldu: ${name}` : `Vade yaklaşıyor: ${name}`;
     const body = `${money(d.principal, d.currency, 0)} · vade ${trDay(d.maturityDate)}${d.daysLeft > 0 ? ` (${d.daysLeft} gün)` : ""}${d.autoRenew ? " · otomatik yenilenir" : " · yenile ya da kapat"}`;
     if (push(db, "vade", title, body, 20, now)) n++;
   }

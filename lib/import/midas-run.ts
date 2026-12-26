@@ -1,12 +1,14 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
-import { and, eq, inArray, ne } from "drizzle-orm";
+import { and, eq, inArray, min, ne } from "drizzle-orm";
 import type { DB } from "../db/client";
 import { accountOwners, accounts, owners, transactions } from "../db/schema";
 import { getProvider, type PriceProvider } from "../data";
+import { upsertBars } from "../data/sync";
 import { backfillFrom } from "../jobs";
 import { createAccount } from "../family-write";
 import { LedgerError } from "../ledger-write";
+import { checkSplits, fetchSplits, knownSplits, registerSplits } from "../splits";
 import { pdfLines } from "./pdf-lines";
 import { orderStatements, parseMidas } from "./midas";
 import { importMidas, type ImportReport, type Split } from "./midas-import";
@@ -81,11 +83,17 @@ export async function runMidasImport(db: DB, files: string[], opts: MidasRunOpti
   const provider = opts.provider ?? getProvider();
   const tickers = [...new Set(statements.flatMap((s) => s.rows.flatMap((r) => (r.kind === "TRADE" ? [r.ticker] : []))))].sort();
   const splits: Record<string, Split[]> = {};
+  const asked: string[] = [];
   for (const t of tickers) {
     try {
-      const list = (await provider.splits?.(t, statements[0].from)) ?? [];
-      if (list.length) splits[t] = list;
+      const first = db.select({ d: min(transactions.date) }).from(transactions).where(eq(transactions.ticker, t)).get()?.d;
+      const list = await fetchSplits(provider, t, first && first < statements[0].from ? first : statements[0].from);
+      // Defterdeki eski işlemler de yeni bölünmeye göre düzeltilmiş olmalı: elle girilenler ekstreyle adetten eşleşir
+      if (!opts.dry && first) await checkSplits(db, provider, t, { list, save: (tx, bars) => upsertBars(tx, t, bars) });
+      splits[t] = list;
+      asked.push(t);
     } catch (e) {
+      splits[t] = knownSplits(db, t);
       log(`  ! ${t} bölünme bilgisi alınamadı: ${e instanceof Error ? e.message : e}`);
     }
   }
@@ -117,6 +125,7 @@ export async function runMidasImport(db: DB, files: string[], opts: MidasRunOpti
       log(`Hesap açıldı: ${name} (${people.join(" + ")})`);
     }
     report = importMidas(db, acc.id, statements, splits);
+    for (const t of asked) registerSplits(db, t, splits[t]);
     log("Fiyat geçmişi çekiliyor…");
     await backfillFrom(db, statements[0].from, provider);
   }
@@ -143,15 +152,26 @@ function findAccount(db: DB, people: string[], name?: string) {
   return list.length === 1 ? list[0] : undefined;
 }
 
+/** Defterin son ekstreyle tutmayan yerleri (ekstrede olmayan elle girilmiş kayıt, eksik ay…). */
+export function ledgerDiffs(r: ImportReport): string[] {
+  return [
+    ...(r.cashDiff ? [`${r.cashDiff.date} nakdi defterde ${r.cashDiff.ledger} $, ekstrede ${r.cashDiff.statement} $`] : []),
+    ...r.positionDiffs.map((p) => `${p.ticker} adedi defterde ${p.ledger}, ekstrede ${p.statement}`),
+  ];
+}
+
 export function formatReport(r: ImportReport): string[] {
   const out = [
     `${r.statements} ekstre (${r.from} → ${r.to})`,
     `  ${r.trades} alım/satım, ${r.cash} para hareketi, ${r.dividends} temettü eklendi; ${r.duplicates} satır zaten vardı`,
   ];
   if (r.adopted) out.push(`  ${r.adopted} elle girilmiş işlem ekstreyle eşleşti ve ekstredeki tutara göre düzeltildi`);
+  if (r.adoptedCash) out.push(`  ${r.adoptedCash} elle girilmiş para hareketi ekstreyle eşleşti, ikinci kez eklenmedi`);
+  if (r.coversRemoved) out.push(`  ${r.coversRemoved} "eksik nakit" yatırması silindi (gerçek para girişi ekstrede)`);
   for (const s of r.splitsApplied) out.push(`  Bölünme: ${s.ticker} ${s.date} ×${s.ratio} (${s.trades} işlem düzeltildi)`);
   for (const a of r.adjustments) out.push(`  Nakit farkı düzeltmesi ${a.date}: ${a.amount} $`);
   for (const m of r.mismatches) out.push(`  ! ${m.month} ${m.ticker}: bizde ${m.ours}, ekstrede ${m.statement}`);
+  for (const l of ledgerDiffs(r)) out.push(`  ! ${l}`);
   for (const s of r.skipped) out.push(`  atlandı: ${s}`);
   out.push(`  Son nakit: ${r.endCash} $`);
   out.push(`  Son pozisyonlar: ${Object.entries(r.endPositions).map(([k, v]) => `${k} ${Number(v).toFixed(4)}`).join(", ")}`);

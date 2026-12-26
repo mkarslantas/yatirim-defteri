@@ -6,7 +6,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { ZodError } from "zod";
 import { getDb } from "@/lib/db/client";
+import { D } from "@/lib/engine";
 import { ensureBrokerAccount } from "@/lib/family-write";
+import { money, qty } from "@/lib/format";
 import { backfillFrom } from "@/lib/jobs";
 import { LedgerError, addCash, addTransaction, deleteCash, deleteTransaction, updateCash, updateTransaction } from "@/lib/ledger-write";
 import { CURRENCY_COOKIE, SCOPE_COOKIE } from "@/lib/prefs";
@@ -63,7 +65,9 @@ export async function submitTransaction(_: FormState, fd: FormData): Promise<For
     });
     await backfillFrom(db, String(fd.get("date")));
     revalidatePath("/", "layout");
-    return { ok: true, message: Number(r.shortfall) > 0 ? `Kaydedildi. Eksik nakit ${r.shortfall} para yatırma olarak eklendi.` : "Kaydedildi." };
+    // Okunan sayılar geri yazılır: "1.912" binlik mi ondalık mı, yanlış okunduysa hemen görülsün
+    const read = `${qty(D(r.qty))} × ${money(D(r.price), r.currency)} = ${money(D(r.qty).times(r.price), r.currency)}`;
+    return { ok: true, message: `Kaydedildi: ${read}.${Number(r.shortfall) > 0 ? ` Eksik nakit ${money(D(r.shortfall), r.currency)} para yatırma olarak eklendi.` : ""}` };
   } catch (e) {
     return { ok: false, message: errorMessage(e) };
   }

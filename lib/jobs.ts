@@ -6,7 +6,7 @@ import { addDays } from "./engine";
 import { activeAlerts, checkAlerts, quoteTickersFor } from "./alerts";
 import type { Quote } from "./data";
 import { writeMonthNotification } from "./report";
-import { writeBackupNotification, writeNotifications } from "./today";
+import { writeBackupNotification, writeNotifications, writeSplitNotifications } from "./today";
 import { catchUpSnapshots, ledgerStart, rebuildSnapshots } from "./snapshots";
 
 /** Fiyatları eşitler ve eksik değer kayıtlarını yazar. Worker ve elle çalıştırma aynı yolu kullanır. */
@@ -17,7 +17,8 @@ export async function dailyJob(db: DB, provider: PriceProvider = getProvider(), 
   const profiles = await fillProfiles(db, provider);
   let notes = 0;
   try {
-    notes = writeNotifications(db, { now });
+    notes = writeSplitNotifications(db, sync.splits, now);
+    notes += writeNotifications(db, { now });
     if (writeMonthNotification(db, now)) notes++;
   } catch (e) {
     console.error("bildirim yazılamadı:", e);
@@ -32,7 +33,9 @@ export async function dailyJob(db: DB, provider: PriceProvider = getProvider(), 
 export async function backfillFrom(db: DB, date: string, provider: PriceProvider = getProvider()) {
   try {
     const sync = await syncPrices(db, provider, { from: addDays(date, -5), backfillOnly: true });
-    if (Object.keys(sync.updated).length) rebuildSnapshots(db, { from: date });
+    if (sync.splits.length) rebuildSnapshots(db);
+    else if (Object.keys(sync.updated).length) rebuildSnapshots(db, { from: date });
+    writeSplitNotifications(db, sync.splits);
     // Yeni sembolün sektörü hemen dolsun (dağılım kartı ve risk sayfası)
     await fillProfiles(db, provider);
     return sync;

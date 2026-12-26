@@ -8,7 +8,7 @@ import { accounts, besContracts, cashMovements, fundPrices, instruments, owners,
 import { D, Decimal, ZERO, replayLedger, sum, weightOf, type Scope } from "./engine";
 import { accountOwnersMap } from "./family";
 import { createAccount } from "./family-write";
-import { LedgerError, audit, date, decimal, plainDecimal } from "./ledger-write";
+import { LedgerError, audit, date, optionalDecimal, pastDate, plainDecimal } from "./ledger-write";
 import { goldSpread, rebuildSnapshots } from "./snapshots";
 
 /**
@@ -23,11 +23,7 @@ import { goldSpread, rebuildSnapshots } from "./snapshots";
 
 export const besTicker = (accountId: string, part: "K" | "D") => `BES:${accountId.toUpperCase()}:${part}`;
 
-const optDec = z
-  .union([z.number(), z.string()])
-  .optional()
-  .transform((v) => (v === undefined || String(v).trim() === "" ? undefined : String(v)))
-  .pipe(z.union([z.undefined(), decimal]));
+const optDec = optionalDecimal;
 const optText = z
   .string()
   .trim()
@@ -91,12 +87,6 @@ function buyUnits(
   const nav = navOn(t, ticker, day);
   if (!t.select().from(fundPrices).where(and(eq(fundPrices.fundCode, ticker), eq(fundPrices.date, day))).get()) setNav(t, ticker, day, nav);
   const qty = amount.div(nav).toDecimalPlaces(10);
-  const cash = t
-    .insert(cashMovements)
-    .values({ accountId: acc.id, date: day, type: part === "K" ? "DEPOSIT" : "INTEREST", amount: amount.toString(), currency: "TRY", note })
-    .returning()
-    .get();
-  audit(t, "cash_movements", cash.id, "INSERT", null, cash, source);
   // Birim fiyatı = tutar / birim: nakit tam sıfırlanır (yuvarlama artığı kalmaz).
   const row = t
     .insert(transactions)
@@ -104,6 +94,13 @@ function buyUnits(
     .returning()
     .get();
   audit(t, "transactions", row.id, "INSERT", null, row, source);
+  // Nakit bacağı birim alımına bağlı: biri silinir ya da düzeltilirse öteki de değişir
+  const cash = t
+    .insert(cashMovements)
+    .values({ accountId: acc.id, date: day, type: part === "K" ? "DEPOSIT" : "INTEREST", amount: amount.toString(), currency: "TRY", note, linkedTxId: row.id })
+    .returning()
+    .get();
+  audit(t, "cash_movements", cash.id, "INSERT", null, cash, source);
 }
 
 function ensureInstruments(db: DB, accountId: string, name: string) {
@@ -204,7 +201,7 @@ export function updateBesContract(db: DB, form: BesSettingsForm, source = "form"
 
 export const besContributionSchema = z.object({
   accountId: z.string().min(1),
-  date,
+  date: pastDate,
   amount: optDec,
   /** Devlet katkısını da tahminen ekle (ödeme gününün oranıyla) */
   withState: z.boolean().default(true),
@@ -232,7 +229,7 @@ export function addBesContribution(db: DB, form: BesContributionForm, source = "
   return { amount: amount.toString(), state: state.toString() };
 }
 
-export const besStateSchema = z.object({ accountId: z.string().min(1), date, amount: plainDecimal.refine((v) => Number(v) > 0, "Tutar girin") });
+export const besStateSchema = z.object({ accountId: z.string().min(1), date: pastDate, amount: plainDecimal.refine((v) => Number(v) > 0, "Tutar girin") });
 export type BesStateForm = z.input<typeof besStateSchema>;
 
 /** Devlet katkısı (dökümde görünen gerçek yatış). */
@@ -245,7 +242,7 @@ export function addBesState(db: DB, form: BesStateForm, source = "form") {
 
 export const besValueSchema = z.object({
   accountId: z.string().min(1),
-  date,
+  date: pastDate,
   ownValue: plainDecimal,
   stateValue: optDec,
 });
@@ -256,7 +253,8 @@ export type BesValueForm = z.input<typeof besValueSchema>;
  * Devlet katkısı biriminde hiç birim yoksa ve değer girildiyse, aradaki fark yatmış devlet katkısı sayılır.
  */
 export function setBesValue(db: DB, form: BesValueForm, source = "form") {
-  const f = besValueSchema.parse(form);
+  // Ekstrenin dönem sonu bugünden ileri olabilir: elle girişteki tarih kuralı ona uygulanmaz
+  const f = (source.startsWith("import:") ? besValueSchema.extend({ date }) : besValueSchema).parse(form);
   const { account } = contract(db, f.accountId);
   if (f.date < account.openedAt) throw new LedgerError("Hesabın açılışından önceye değer girilemez");
   db.transaction((tx) => {

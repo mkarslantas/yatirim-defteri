@@ -88,7 +88,7 @@ export async function commitImageRows(input: CommitInput): Promise<{ ok: boolean
     for (const r of rows) {
       addTransaction(
         db,
-        { accountId, date: r.date, ticker: r.ticker, type: r.type, qty: r.qty.replace(",", "."), price: r.price.replace(",", "."), fee: (r.fee || "0").replace(",", "."), pocketId: f.pocketId, note: "Görüntüden eklendi", coverShortfall: true },
+        { accountId, date: r.date, ticker: r.ticker, type: r.type, qty: r.qty, price: r.price, fee: r.fee || "0", pocketId: f.pocketId, note: "Görüntüden eklendi", coverShortfall: true },
         "goruntu",
       );
       saved++;

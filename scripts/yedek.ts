@@ -7,8 +7,7 @@
  */
 import "../lib/env-file";
 import path from "node:path";
-import { migrate } from "drizzle-orm/better-sqlite3/migrator";
-import { DEFAULT_DB_PATH, openDb } from "../lib/db/client";
+import { DEFAULT_DB_PATH, applyMigrations, openDb } from "../lib/db/client";
 import { backupConfig, listBackups, restoreBackup, snapshotBackup } from "../lib/db/backup";
 
 const { dir } = backupConfig();
@@ -48,7 +47,7 @@ async function main() {
   const db = openDb();
   const r = await restoreBackup(db.$client, DEFAULT_DB_PATH, dir, b.name);
   // Eski bir yedekte sonradan eklenen tablolar yoksa göçleri yeniden uygula
-  migrate(db, { migrationsFolder: path.join(process.cwd(), "drizzle") });
+  applyMigrations(db);
   db.$client.close();
   console.log(`Geri yüklendi: ${r.restored}`);
   console.log(`Önceki hâl şurada duruyor (geri almak için): pnpm geri-yukle ${r.safety} --evet`);
