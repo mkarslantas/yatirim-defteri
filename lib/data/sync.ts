@@ -10,7 +10,7 @@ export function isExchangeTicker(t: string): boolean {
   return !t.startsWith("XAU_") && !t.startsWith("TEFAS:") && !t.startsWith("BES:");
 }
 
-export const BENCHMARK_TICKERS = [SYMBOLS.spx, SYMBOLS.ndx, SYMBOLS.ixic, SYMBOLS.vix, SYMBOLS.vix3m, SYMBOLS.gold, SYMBOLS.usdtry] as const;
+export const BENCHMARK_TICKERS = [SYMBOLS.spx, SYMBOLS.ndx, SYMBOLS.ixic, SYMBOLS.vix, SYMBOLS.vix3m, SYMBOLS.gold, SYMBOLS.usdtry, SYMBOLS.qqqm] as const;
 
 export interface SyncReport {
   updated: Record<string, number>;

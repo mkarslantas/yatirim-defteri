@@ -71,4 +71,6 @@ export const SYMBOLS = {
   vxn: "^VXN",
   usdtry: "USDTRY=X",
   gold: "GC=F",
+  /** Nasdaq 100 ETF'i (Invesco): "ETF'e karşı" karşılaştırması gerçekten alınabilir bir fiyatla yapılsın diye */
+  qqqm: "QQQM",
 } as const;
