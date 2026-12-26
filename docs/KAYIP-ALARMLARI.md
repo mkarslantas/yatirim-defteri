@@ -63,6 +63,7 @@ Eşikler değiştirilmeden, sonradan indirilen Yahoo `^IXIC` verisiyle (24 Aral�
 - Alarmda satmak düşüşü yarıya yakın azalttı ama her kuralda getiri al ve tutun altında kaldı.
 - Yalnız oynaklık kuralının 1999–2018 üstünlüğü başka dönemlerde tekrarlanmadı: 1973–74 gibi yavaş çöküşte hiç korumadı. Ana yön ile birlikte kullanılması bu yüzden gerekli.
 - "Yüksek risk" sonraki 3 ayda daha derin düşüşle birlikte görüldü (ortanca −%7,3, sakinde −%4,4). Tek başına "Dikkat" ise bu dönemde ayırt edici değildi (−%2,2).
+- %3 bant yanlış geçişleri zaten süzüyor: 200 günlük ortalamanın ham geçişi 2019–2026'da 19 kez, bantlı alarm 5 kez açıldı. Kasım 2026'da ham geçiş 3 kez, bantlı alarm bir kez (5 Kasım) açıldı. Banda 3 ya da 5 günlük teyit eklemek 2019–2026'da en büyük düşüşü %20'den %27–30'a çıkardı, bu yüzden eklenmedi.
 
 ## Kaynaklar ne diyor
 
