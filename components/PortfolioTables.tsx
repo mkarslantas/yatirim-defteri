@@ -74,7 +74,9 @@ export function PositionsTable({ rows, cash, total }: { rows: PosRow[]; cash: nu
           {sorted.map((r) => (
             <tr key={r.ticker} className="group border-t border-border hover:bg-surface-2/60">
               <td className={`border-l-[3px] px-3 py-2 ${r.unrealized > 0 ? "border-l-[var(--up)]" : r.unrealized < 0 ? "border-l-[var(--down)]" : "border-l-transparent"}`}>
-                <span className="font-bold">{r.ticker}</span>
+                <Link href={`/porttech/${encodeURIComponent(r.ticker)}`} title={`${r.ticker} grafiği ve teknik göstergeleri`} className="font-bold hover:text-seafoam">
+                  {r.ticker}
+                </Link>
                 <span className="ml-2 text-xs text-muted">{r.pockets}</span>
               </td>
               <Td gizle>{qtyFmt(r.qty)}</Td>
