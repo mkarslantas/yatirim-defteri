@@ -16,6 +16,8 @@ import { getPrefs } from "@/lib/prefs";
 import { listOwners } from "@/lib/portfolio";
 import { RuleAlerts } from "@/components/RuleAlerts";
 import { KorumaSeridi } from "@/components/KorumaSeridi";
+import { EtfKarsi } from "@/components/EtfKarsi";
+import { versusByOwner } from "@/lib/versus";
 import { getRisk } from "@/lib/risk";
 import { classShares, evaluateRules, getRules } from "@/lib/rules";
 import { liveBook } from "@/lib/family";
@@ -187,6 +189,8 @@ export default async function OverviewPage() {
           </ul>
         </section>
       )}
+
+      <EtfKarsi people={versusByOwner(db, scope)} />
 
       <GunHaberleri items={haberler} />
 

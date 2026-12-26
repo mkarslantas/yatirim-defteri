@@ -97,6 +97,7 @@ export const NAV_GROUPS: { title: string; icon: IconName; color: string; items: 
     color: C.mor,
     items: [
       { href: "/risk", label: "Risk", sub: "Sağlık skoru, beta, yoğunluk, zirveden uzaklık", icon: "shield", color: C.kirmizi },
+      { href: "/etf", label: "ETF'e karşı", short: "ETF", sub: "Hisselerin Nasdaq 100 ETF'ini geçti mi, tek hisse yoğunlaşması", icon: "swap", color: C.pembe },
       { href: "/kurallar", label: "Kurallarım", short: "Kurallar", sub: "Tek hisse, sektör, nakit, beta, zarar/kâr sınırların", icon: "rules", color: C.mavi },
       { href: "/simulator", label: "Simülatör", sub: "Satsam / alsam portföy riski nasıl değişir?", icon: "sliders", color: C.amber },
       { href: "/porttech", label: "Teknik durum", short: "Teknik", sub: "Uzun vade sinyali, trend puanı, iz süren stop, hisse grafikleri", icon: "candle", color: C.yesil },

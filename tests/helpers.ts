@@ -38,7 +38,7 @@ export const series = (from: string, to: string, price: (date: string) => number
     const v = price(date);
     return { date, open: v, high: v, low: v, close: v, adjClose: v, volume: 1 };
   });
-export const benchmarks = (from: string, to: string) => Object.fromEntries(["^GSPC", "^NDX", "^IXIC", "^VIX", "^VIX3M", "GC=F", "USDTRY=X"].map((t) => [t, series(from, to, () => 40)]));
+export const benchmarks = (from: string, to: string) => Object.fromEntries(["^GSPC", "^NDX", "^IXIC", "^VIX", "^VIX3M", "GC=F", "USDTRY=X", "QQQM"].map((t) => [t, series(from, to, () => 40)]));
 
 const cells = (x: string) => x.split("|");
 /** Yeni biçimde (Kasım 2026) uydurma Midas ekstresi */
