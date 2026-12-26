@@ -38,9 +38,14 @@ export default async function AlertsPage({ searchParams }: { searchParams: Promi
           <h1 className="text-lg font-bold">Fiyat ve hedef uyarıları</h1>
           <p className="text-xs text-muted">Seviye geçilince bildirim kutusuna yazılır ve telefonuna gönderilir. Fiyatlar 2 dakikada bir denetlenir.</p>
         </div>
-        <Link href="/bildirimler#telefon" className="text-sm text-seafoam hover:underline">
-          Telefona bildirim ayarı →
-        </Link>
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          <Link href="/koruma" className="text-seafoam hover:underline">
+            Kayıp alarmları →
+          </Link>
+          <Link href="/bildirimler#telefon" className="text-seafoam hover:underline">
+            Telefona bildirim ayarı →
+          </Link>
+        </div>
       </div>
 
       {hata && <p className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-down">{hata}</p>}

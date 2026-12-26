@@ -10,6 +10,8 @@ export interface Quote {
   time: string | null;
   currency: string | null;
   name: string | null;
+  /** Sıradaki bilanço tarihi (ISO), biliniyorsa. Yahoo tahmini olabilir, birkaç gün oynar. */
+  earnings?: string | null;
 }
 
 export interface Bar {
@@ -65,6 +67,7 @@ export const SYMBOLS = {
   ndx: "^NDX",
   ixic: "^IXIC",
   vix: "^VIX",
+  vix3m: "^VIX3M",
   vxn: "^VXN",
   usdtry: "USDTRY=X",
   gold: "GC=F",

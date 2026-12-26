@@ -13,3 +13,4 @@ export * from "./calendar";
 export * from "./periods";
 export * from "./snapshot";
 export * from "./technical";
+export * from "./alarm";

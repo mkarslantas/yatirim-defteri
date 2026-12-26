@@ -12,7 +12,7 @@ import { setting } from "./snapshots";
  * uyarısı…) worker her dakika yeni satırları buradan gönderir; böylece tek kaynak bildirimler tablosudur.
  */
 
-export const PUSH_KINDS = ["fiyat", "hedef", "kural", "hareket", "vade", "ozet", "midas", "yedek", "rapor", "bolunme"] as const;
+export const PUSH_KINDS = ["fiyat", "koruma", "hedef", "kural", "hareket", "vade", "ozet", "midas", "yedek", "rapor", "bolunme"] as const;
 const LAST_ID = "push_last_id";
 const KINDS = "push_kinds";
 const MAC = "mac_notify";
@@ -33,6 +33,11 @@ export function pushKinds(db: DB): string[] {
   }
 }
 export const setPushKinds = (db: DB, kinds: string[]) => put(db, KINDS, JSON.stringify(kinds.filter((k) => (PUSH_KINDS as readonly string[]).includes(k))));
+
+/** Yeni eklenen bir tür: gönderilecekleri önceden seçip kaydetmiş kullanıcıda kapalı kalmasın. */
+export function enablePushKind(db: DB, kind: (typeof PUSH_KINDS)[number]) {
+  if (setting(db, KINDS)) setPushKinds(db, [...pushKinds(db), kind]);
+}
 
 export const macNotifyOn = (db: DB) => setting(db, MAC) === "1";
 export const setMacNotify = (db: DB, on: boolean) => put(db, MAC, on ? "1" : "0");
@@ -126,7 +131,7 @@ export function macNotify(title: string, body: string): Promise<void> {
   return new Promise((resolve) => execFile("osascript", ["-e", script], () => resolve()));
 }
 
-const URL_OF: Record<string, string> = { fiyat: "/uyarilar", hedef: "/uyarilar", kural: "/kurallar", vade: "/mevduat", hareket: "/", ozet: "/", rapor: "/rapor", yedek: "/yedekler", midas: "/islemler" };
+const URL_OF: Record<string, string> = { koruma: "/koruma", fiyat: "/uyarilar", hedef: "/uyarilar", kural: "/kurallar", vade: "/mevduat", hareket: "/", ozet: "/", rapor: "/rapor", yedek: "/yedekler", midas: "/islemler" };
 /** Bildirime tıklanınca gidilecek sayfa (telefon bildirimi ve Bildirimler listesi aynı yeri açar). */
 export const notificationUrl = (kind: string) => URL_OF[kind] ?? "/bildirimler";
 

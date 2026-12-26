@@ -35,6 +35,7 @@ export class FixtureProvider implements PriceProvider {
           time: q?.time ?? null,
           currency: q?.currency ?? "USD",
           name: q?.name ?? null,
+          earnings: q?.earnings ?? null,
         };
       });
   }
